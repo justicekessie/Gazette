@@ -7,6 +7,11 @@
 //
 // Usage: node scripts/with-db-env.mjs <command> [args...]
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+
+// Prisma reads .env itself, but only after this script has run, so load it here first
+// (variables that are already set win, as they do in Prisma).
+if (existsSync(".env")) process.loadEnvFile(".env");
 
 const env = { ...process.env };
 if (!env.DIRECT_URL) {
