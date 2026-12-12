@@ -40,9 +40,13 @@ export function similarity(a: string, b: string): number {
   return inter / (A.size + B.size - inter);
 }
 
-/** Split clause text into subsection paragraphs: "(1) ... (2) ...". */
+/**
+ * Split clause text into subsection paragraphs: "(1) ... (2) ...". A number in brackets only starts
+ * a subsection at the start or after the end of a sentence, so "contravenes subsection (1) commits"
+ * stays in one paragraph.
+ */
 export function subsections(text: string): string[] {
-  return text.split(/(?=\(\d+\)\s)/).map((s) => s.trim()).filter(Boolean);
+  return text.split(/(?<=^|[.;:]\s)(?=\(\d+\)\s)/).map((s) => s.trim()).filter(Boolean);
 }
 
 export function normaliseSpace(s: string): string {

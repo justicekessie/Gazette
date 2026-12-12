@@ -35,6 +35,7 @@ export async function bill(opts: { open?: boolean } = {}) {
       },
     },
   });
+  await db.$executeRaw`UPDATE "Clause" SET "gazettedText" = "text" WHERE "billId" = ${b.id}`;
   await recordVersion(db, b, "1.0", "gazette");
   return b;
 }

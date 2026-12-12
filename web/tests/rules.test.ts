@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { consistencyHeuristics, dayPeriods, structuralChecks, type CheckInput } from "@/lib/ai/rules";
 import { diffWords, similarity, subsections } from "@/lib/text";
 
+describe("subsections", () => {
+  it("splits at numbered subsections but not at cross-references", () => {
+    expect(subsections("(1) A landlord shall not demand rent. (2) A person who contravenes subsection (1) commits an offence.")).toEqual([
+      "(1) A landlord shall not demand rent.",
+      "(2) A person who contravenes subsection (1) commits an offence.",
+    ]);
+  });
+});
+
 const clauses = [
   { key: "s1", num: 1, heading: "Duty to publish", text: "Datasets shall be published in an open, machine-readable format." },
   { key: "s2", num: 2, heading: "Fees", text: "A public institution may charge a reasonable fee for access to a dataset." },

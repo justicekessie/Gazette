@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { subsections } from "@/lib/text";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
 
@@ -10,7 +11,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const parts = [...new Set(bill.clauses.map((c) => c.part))];
   const body = parts.map((p, pi) => {
     const sections = bill.clauses.filter((c) => c.part === p).map((c) => {
-      const subs = c.text.split(/(?=\(\d+\)\s)/).map((s) => s.trim()).filter(Boolean);
+      const subs = subsections(c.text);
       const content = subs.length > 1
         ? subs.map((s, i) => `        <subsection eId="sec_${c.num}__subsec_${i + 1}"><num>(${i + 1})</num><content><p>${esc(s.replace(/^\(\d+\)\s*/, ""))}</p></content></subsection>`).join("\n")
         : `        <content><p>${esc(c.text)}</p></content>`;
