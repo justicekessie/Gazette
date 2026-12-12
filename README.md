@@ -100,6 +100,12 @@ The **Drafting Room** and **Merge Panel** also work on a phone, so drafters and 
 |---|---|---|
 | <img src="docs/screenshots/10-mobile-drafting.png" width="250" alt="Mobile Drafting Room"> | <img src="docs/screenshots/11-mobile-queue.png" width="250" alt="Mobile review queue"> | <img src="docs/screenshots/12-mobile-review.png" width="250" alt="Mobile change request review"> |
 
+The **Leadership dashboard** works on a phone too. It has a 2×2 grid of headline figures, sticky section chips (Overview · Pipeline · Citizens say · Regions) that highlight as you scroll, a pipeline you swipe sideways, theme bars with the label above each bar, and the top 6 regions with a *Show all 16 regions* toggle.
+
+| Overview | What citizens are saying |
+|---|---|
+| <img src="docs/screenshots/13-mobile-dashboard.png" width="250" alt="Mobile leadership dashboard"> | <img src="docs/screenshots/14-mobile-dashboard-themes.png" width="250" alt="Mobile dashboard themes and AI briefing"> |
+
 ## Key features
 
 - **Clause-level everything.** Bills are stored as structured Parts, Sections and Subsections, and are exportable as Akoma Ntoso XML.

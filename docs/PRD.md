@@ -322,6 +322,7 @@ Priority: **P0** = MVP, **P1** = next release, **P2** = later.
 | DASH-6 | Appointment management: appoint or revoke drafters per bill with an expiry date | P0 |
 | DASH-7 | Constituency view for MPs (what my constituents said) | P1 |
 | DASH-8 | Demographic balance indicators (age band, gender, urban/rural), aggregated with k-anonymity ≥ 50 | P2 |
+| DASH-9 | Mobile dashboard (≤ 860 px): 2×2 KPI grid, sticky section chips, swipeable pipeline, stacked bar labels, top-6 regions with expand | P1 |
 
 ### 9.7 Notifications (`NOTIF`)
 | ID | Requirement | Priority |
@@ -544,7 +545,22 @@ Drafters and Clerk's officers mostly work at a desk, but they need to review and
 | Action bar | ‹ back to queue · card (AI status · linked proposals · supporters) that opens the evidence sheet · **Decide** (scrolls to the decision options; hidden once decided) |
 | After deciding | Stays on the request with the recorded outcome at the top; Back returns to the queue |
 
-The Leadership dashboard keeps its simple stacked layout on phones.
+### 12.3c Mobile Leadership dashboard (≤ 860 px)
+
+The Speaker and leadership often check participation between sittings, on a phone. The mobile dashboard puts the headline numbers first and keeps everything else one tap away.
+
+| Element | Mobile behaviour |
+|---|---|
+| Header | Eyebrow and title on full width; session pill and **Export briefing** on the line below |
+| Section chips | Sticky under the top bar: *Overview · Pipeline · Citizens say · Regions*. Tapping scrolls to the section, and the active chip updates as you scroll |
+| KPIs | 2 × 2 grid of compact tiles (value 21 px) |
+| Pipeline | One horizontal, snap-scrolling row of stage cards (128 px each) with a "Swipe ›" hint; empty stages are dimmed |
+| What citizens are saying | Title, subtitle and a full-width bill picker stacked; each theme shows its label and count on one line with a full-width bar below |
+| AI weekly briefing | Full width under the themes |
+| Participation by region | Sorted by participation; the top 6 regions are shown, with a **Show all 16 regions** toggle |
+| Prototype disclaimer | Becomes a static line at the bottom of the page instead of a floating label |
+
+There is no horizontal page scrolling at 360–430 px. The only sideways scroll is the pipeline row, which is clearly marked.
 
 ### 12.4 Interaction details
 - Keyboard: `/` focuses search, `Esc` closes modals and `Enter` selects a clause. The focus ring is always visible.

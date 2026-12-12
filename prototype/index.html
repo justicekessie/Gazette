@@ -247,7 +247,9 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}
 .kpi{padding:12px 16px}
 .kpi .v{font-size:23px;font-weight:700;letter-spacing:-.02em;margin:2px 0 0}
 .kpi .d{font-size:11.5px;color:var(--brand)}
-.dash-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
+.dash-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+.region-row{grid-template-columns:120px 1fr 56px!important}
+.dash-jump,.pipe-hint,.reg-more{display:none}
 .panel{padding:14px 18px}
 .panel h3{margin:0 0 2px;font-size:14px}
 .bars{display:flex;flex-direction:column;gap:6px;margin-top:12px}
@@ -517,6 +519,45 @@ body.comfortable .toast{font-size:13.5px;padding:11px 16px}
   .m-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 8px -6px;height:36px;padding:0 8px;border:0;background:none;color:var(--brand);font-weight:600}
   .mbar .mb-ai{display:inline-flex;align-items:center;gap:4px}
 
+
+  /* ---------- mobile leadership dashboard ---------- */
+  body .dash,body.comfortable .dash{padding:12px 16px 40px}
+  .dash-head{flex-wrap:wrap;gap:8px!important}
+  .dash-head > div:first-child{flex-basis:100%}
+  .dash-head h1{font-size:22px!important;line-height:1.2}
+  .dash-head .spacer{display:none}
+  .dash-head .btn{margin-left:auto}
+  .dash-jump{display:flex;gap:6px;position:sticky;top:var(--top-h);z-index:6;margin:10px -16px 0;padding:8px 16px;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+  .dash-jump::-webkit-scrollbar{display:none}
+  .dash-jump button{flex:none;height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+  .dash-jump button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .dash section,.dash .panel{scroll-margin-top:calc(var(--top-h) + 56px)}
+  body .kpis,body.comfortable .kpis{grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  body .kpi,body.comfortable .kpi{padding:11px 12px}
+  body .kpi .v,body.comfortable .kpi .v{font-size:21px}
+  .kpi .muted{font-size:11.5px!important;line-height:1.3}
+  .kpi .d{font-size:11px;line-height:1.3;margin-top:2px}
+  body .panel,body.comfortable .panel{padding:14px 14px}
+  body .dash-grid{display:block}
+  body .dash-grid > .panel{margin-bottom:12px}
+  .pipe-hint{display:inline;float:right;font-size:11.5px;color:var(--faint);font-weight:500}
+  body .pipeline{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px -14px 0;padding:0 14px 4px;scrollbar-width:none}
+  .pipeline::-webkit-scrollbar{display:none}
+  body .pipe,body.comfortable .pipe{flex:0 0 128px;min-height:84px;scroll-snap-align:start}
+  .pipe.pipe-empty{opacity:.6}
+  .panel-head{flex-direction:column;align-items:stretch!important;gap:8px!important}
+  .panel-head .spacer{display:none}
+  .panel-head .select{width:100%;height:36px}
+  body .bar-row,body.comfortable .bar-row,body .region-row{grid-template-columns:1fr auto!important;grid-template-areas:"label val" "track track";gap:3px 10px;font-size:13px}
+  .bar-row > span:first-child{grid-area:label}
+  .bar-row .val{grid-area:val}
+  .bar-row .track{grid-area:track}
+  body .bars{gap:10px}
+  .dash .ai-box{margin-top:14px!important}
+  .region-row.more{display:none}
+  .regions-all .region-row.more{display:grid}
+  .reg-more{display:flex;width:100%;margin-top:12px;height:40px}
+
   /* sticky action bar */
   .mbar{display:flex;align-items:center;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:35;height:calc(var(--mbar-h) + env(safe-area-inset-bottom));
     padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
@@ -525,6 +566,7 @@ body.comfortable .toast{font-size:13.5px;padding:11px 16px}
   .mbar .mb-clause > span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mbar .btn{height:44px}
   .mbar .mb-toc{width:44px;padding:0}
+  .footer-note{position:static;display:table;margin:0 auto 20px;background:none}
   body.has-mbar .footer-note{display:none}
   body.has-mbar .toast-wrap{bottom:calc(var(--mbar-h) + 14px)}
 
@@ -1345,16 +1387,17 @@ function viewDash(){
   const merged=DB.crs.filter(r=>r.status==='Merged').length;
   $('#app').innerHTML=`
   <div class="dash">
-    <div class="row"><div><div class="faint" style="font-size:12px;font-weight:600">OFFICE OF THE SPEAKER · LEADERSHIP VIEW</div><h1 style="font-size:21px;margin:0;letter-spacing:-.015em">Public participation at a glance</h1></div><span class="spacer"></span><span class="pill outline">Session: Third Meeting, 2026</span><button class="btn sm" onclick="toast('Briefing exported as PDF (prototype)','download')">${ic('download',14)} Export briefing</button></div>
-    <div class="kpis">
+    <div class="row dash-head"><div><div class="faint" style="font-size:12px;font-weight:600">OFFICE OF THE SPEAKER · LEADERSHIP VIEW</div><h1 style="font-size:21px;margin:0;letter-spacing:-.015em">Public participation at a glance</h1></div><span class="spacer"></span><span class="pill outline">Session: Third Meeting, 2026</span><button class="btn sm" onclick="toast('Briefing exported as PDF (prototype)','download')">${ic('download',14)} Export briefing</button></div>
+    <nav class="dash-jump" aria-label="Dashboard sections">${[['kpis','Overview'],['pipeline','Pipeline'],['themes','Citizens say'],['regions','Regions']].map(([k,l],i)=>`<button data-jump="${k}" class="${i===0?'on':''}">${l}</button>`).join('')}</nav>
+    <div class="kpis" id="sec-kpis">
       ${[['Verified participants',fmt(98412),'▲ 18% this week'],['Citizen proposals',fmt(DB.proposals.length+12891),'▲ 2,104 this week'],['Proposals answered','74%','Target: 90% before Consideration'],['Change requests',openCR+' open',merged+' merged this session']]
         .map(([l,v,d])=>`<div class="card kpi"><div class="muted" style="font-size:12.5px;font-weight:500">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('')}
     </div>
-    <div class="card panel" style="margin-bottom:16px"><h3>Legislative pipeline</h3><div class="muted" style="font-size:13px">Bills on the platform by stage</div>
-      <div class="pipeline">${STAGES.map((s,i)=>{const bs=DB.bills.filter(x=>x.stage===i);return `<div class="pipe" style="${bs.length?'background:var(--brand-soft)':''}"><div class="pn">${bs.length}</div><div class="pl">${s}</div>${bs.map(x=>`<div class="pb">${esc(x.title.replace(/ Bill, 2026/,''))}</div>`).join('')}</div>`}).join('')}</div></div>
+    <div class="card panel" id="sec-pipeline" style="margin-bottom:16px"><h3>Legislative pipeline <span class="pipe-hint">Swipe ›</span></h3><div class="muted" style="font-size:13px">Bills on the platform by stage</div>
+      <div class="pipeline">${STAGES.map((s,i)=>{const bs=DB.bills.filter(x=>x.stage===i);return `<div class="pipe ${bs.length?'':'pipe-empty'}" style="${bs.length?'background:var(--brand-soft)':''}"><div class="pn">${bs.length}</div><div class="pl">${s}</div>${bs.map(x=>`<div class="pb">${esc(x.title.replace(/ Bill, 2026/,''))}</div>`).join('')}</div>`}).join('')}</div></div>
     <div class="dash-grid">
-      <div class="card panel">
-        <div class="row"><div><h3>What citizens are saying</h3><div class="muted" style="font-size:13px">Themes grouped by AI from all proposals and comments</div></div><span class="spacer"></span>
+      <div class="card panel" id="sec-themes">
+        <div class="row panel-head"><div><h3>What citizens are saying</h3><div class="muted" style="font-size:13px">Themes grouped by AI from all proposals and comments</div></div><span class="spacer"></span>
           <select class="select" id="dashBill">${DB.bills.map(x=>`<option value="${x.id}" ${x.id===b.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select></div>
         <div class="bars">${b.themes.map(([t,v])=>`<div class="bar-row"><span>${esc(t)}</span><div class="track"><div class="fill" style="width:0" data-w="${v/maxT*100}"></div></div><span class="val">${fmt(v)}</span></div>`).join('')}</div>
         <div class="ai-box" style="margin-top:20px"><span class="ai-mark">${ic('spark',13)} AI weekly briefing — ${esc(b.title)}</span>
@@ -1366,11 +1409,20 @@ function viewDash(){
           </ul>
           <div class="faint" style="font-size:11.5px">Generated from ${fmt(b.participants)} contributions · every claim links to source proposals · reviewed by the Clerk’s office</div></div>
       </div>
-      <div class="card panel"><h3>Participation by region</h3><div class="muted" style="font-size:13px">Verified participants, all bills</div>
-        <div class="bars">${reg.map(([r,v])=>`<div class="bar-row" style="grid-template-columns:120px 1fr 56px"><span>${r}</span><div class="track"><div class="fill" style="width:0;background:#3c8f6c" data-w="${v/maxR*100}"></div></div><span class="val">${fmt(v)}</span></div>`).join('')}</div>
+      <div class="card panel ${UI.regAll?'regions-all':''}" id="sec-regions"><h3>Participation by region</h3><div class="muted" style="font-size:13px">Verified participants, all bills</div>
+        <div class="bars">${reg.slice().sort((a,b)=>b[1]-a[1]).map(([r,v],i)=>`<div class="bar-row region-row ${i>=6?'more':''}"><span>${r}</span><div class="track"><div class="fill" style="width:0;background:#3c8f6c" data-w="${v/maxR*100}"></div></div><span class="val">${fmt(v)}</span></div>`).join('')}</div>
+        <button class="btn reg-more" id="regMore">${UI.regAll?'Show top 6 regions':'Show all 16 regions'}</button>
       </div>
     </div>
   </div>`;
+  $('#regMore').onclick=()=>{ UI.regAll=!UI.regAll; $('#sec-regions').classList.toggle('regions-all',UI.regAll); $('#regMore').textContent=UI.regAll?'Show top 6 regions':'Show all 16 regions'; };
+  const jumps=$$('[data-jump]');
+  jumps.forEach(j=>j.onclick=()=>{ $('#sec-'+j.dataset.jump).scrollIntoView({behavior:'smooth',block:'start'}); });
+  if(window._dashObs) window._dashObs.disconnect();
+  if('IntersectionObserver' in window){
+    window._dashObs=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ const k=e.target.id.replace('sec-',''); jumps.forEach(j=>j.classList.toggle('on',j.dataset.jump===k)); } }); },{rootMargin:'-45% 0px -50% 0px'});
+    ['kpis','pipeline','themes','regions'].forEach(k=>window._dashObs.observe($('#sec-'+k)));
+  }
   requestAnimationFrame(()=>$$('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));
   $('#dashBill').onchange=e=>{UI.dashBill=e.target.value; viewDash();};
 }
