@@ -14,7 +14,7 @@ import { openChangeRequest, runChecks, type NewChangeRequest } from "@/lib/servi
 import { decideChangeRequest, type DecisionInput } from "@/lib/services/merge";
 import { appointDrafter, revokeAppointment } from "@/lib/services/appointments";
 import { latestNotifications, markAllRead, markRead, toggleFollow } from "@/lib/services/notifications";
-import { appealRemoval, decideAppeal, moderateProposal, reportProposal, type ModerationAction } from "@/lib/services/moderation";
+import { appealRemoval, bulkModerate, claimProposal, decideAppeal, escalateProposal, moderateProposal, releaseClaim, reportProposal, resubmitProposal, type ModerationAction } from "@/lib/services/moderation";
 import { intakeGazettedBill, recordStage, revokeAffiliation, setInputWindow, verifyAffiliation, type AffiliationInput, type IntakeInput, type StageInput } from "@/lib/services/clerk";
 import { searchPeople } from "@/lib/queries";
 import { canVerifyAffiliations } from "@/lib/permissions";
@@ -153,6 +153,30 @@ export async function reportAction(proposalId: string, category: string, note: s
 export async function moderateAction(proposalId: string, action: ModerationAction, category: string, reason: string, billSlug: string): Promise<ActionResult> {
   const r = await toResult(async () => { await moderateProposal(await requireUser(), proposalId, action, category, reason); return undefined; });
   if (r.ok) { revalidatePath("/moderation"); revalidatePath(`/bills/${billSlug}`); }
+  return r;
+}
+
+export async function bulkModerateAction(ids: string[], action: ModerationAction, category: string, reason: string): Promise<ActionResult<{ done: number; failed: { id: string; error: string }[] }>> {
+  const r = await toResult(async () => { const out = await bulkModerate(await requireUser(), ids, action, category, reason); return { done: out.done.length, failed: out.failed }; });
+  revalidatePath("/moderation");
+  return r;
+}
+
+export async function claimAction(proposalId: string, release = false): Promise<ActionResult> {
+  const r = await toResult(async () => { const u = await requireUser(); if (release) await releaseClaim(u, proposalId); else await claimProposal(u, proposalId); return undefined; });
+  if (r.ok) revalidatePath("/moderation");
+  return r;
+}
+
+export async function escalateAction(proposalId: string, note: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await escalateProposal(await requireUser(), proposalId, note); return undefined; });
+  if (r.ok) revalidatePath("/moderation");
+  return r;
+}
+
+export async function resubmitAction(proposalId: string, text: string, reason: string, billSlug: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await resubmitProposal(await requireUser(), proposalId, { text, reason }); return undefined; });
+  if (r.ok) { revalidatePath(`/bills/${billSlug}`); revalidatePath("/moderation"); }
   return r;
 }
 
