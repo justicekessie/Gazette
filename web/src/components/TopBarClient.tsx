@@ -21,7 +21,7 @@ export function NavLinks({ links }: { links: L[] }) {
   );
 }
 
-const ROLE_LABEL: Record<string, string> = { citizen: "Verified citizen", clerk: "Merge Panel (Clerk)", speaker: "Speaker & leadership", admin: "Administrator" };
+const ROLE_LABEL: Record<string, string> = { citizen: "Verified citizen", clerk: "Merge Panel (Clerk)", speaker: "Speaker & leadership", moderator: "Moderator", admin: "Administrator" };
 
 export function UserMenu({ initials, name, label, role }: { initials: string; name: string; label: string; role: string }) {
   const [open, setOpen] = useState(false);
@@ -40,6 +40,7 @@ export function UserMenu({ initials, name, label, role }: { initials: string; na
           <div className="muted">{ROLE_LABEL[role] ?? role}</div>
           <div className="faint" style={{ marginTop: 6 }}>Shown publicly as: {label}</div>
           <hr />
+          <Link href="/notifications" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Notifications</Link>
           <form action={signOut}><button className="signout" type="submit"><Icon name="arrow" size={14} /> Sign out</button></form>
         </div>
       )}

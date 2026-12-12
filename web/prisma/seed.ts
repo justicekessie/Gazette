@@ -9,6 +9,9 @@ import { REGIONS } from "../src/lib/domain";
 import { recordVersion } from "../src/lib/services/versions";
 import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
 import { respondToProposal } from "../src/lib/services/merge";
+import { createProposal } from "../src/lib/services/proposals";
+import { appealRemoval, moderateProposal, reportProposal } from "../src/lib/services/moderation";
+import { toggleFollow } from "../src/lib/services/notifications";
 import { DEMO_ACCOUNTS } from "../src/lib/demo";
 
 
@@ -124,7 +127,7 @@ const REFERENCES = [
 
 async function main() {
   // Wipe in dependency order.
-  await db.auditEvent.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
+  await db.auditEvent.deleteMany(); await db.notification.deleteMany(); await db.follow.deleteMany(); await db.appeal.deleteMany(); await db.report.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
   await db.changeRequest.deleteMany(); await db.aICheckRun.deleteMany(); await db.support.deleteMany(); await db.proposal.deleteMany();
   await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.clause.deleteMany();
   await db.bill.deleteMany(); await db.session.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
@@ -143,7 +146,9 @@ async function main() {
     });
     accounts.set(a.card, u);
   }
-  const [citizen, mp, cso, expert, clerk, speaker] = DEMO_ACCOUNTS.map((a) => accounts.get(a.card)!);
+  const [citizen, mp, cso, expert, clerk, , speaker] = DEMO_ACCOUNTS.map((a) => accounts.get(a.card)!);
+  // A second moderator, so seeded removals can be appealed to the demo moderator.
+  const mod2 = await db.user.create({ data: { ghanaCardHash: hmac("seed-moderator-2"), phoneHash: hmac("seed-moderator-2"), region: "Greater Accra", role: "moderator", fullName: "Esi Mensah", title: "Moderation team (sample)", displayMode: "full" } });
 
   // Synthetic citizens, weighted towards populous regions.
   const weights = REGIONS.map((_, i) => 1 / (1 + i * 0.35));
@@ -209,7 +214,20 @@ async function main() {
 
   await respondToProposal(clerk, created[6], "not_adopted", "Outside the scope of this Bill. The Committee has referred the matter to the relevant Ministry for separate legislation.");
 
-  console.log(`Seeded ${BILLS.length} bills, ${PROPOSALS.length} proposals, ${synth.length + DEMO_ACCOUNTS.length} users, ${crs.length} change requests.`);
+  // Moderation examples (screening runs rule-based only at seed time).
+  const noAI = { useAI: false };
+  const slug = "public-data-access";
+  await createProposal(synth[3], { billSlug: slug, clauseKey: "s7", type: "amend", text: "A person may request a dataset not yet published, and the public institution shall respond within seven days of receipt of the request.", reason: "Thirty days is far too long. Call me on 024 555 0192 and I will explain how our district office handles requests." }, noAI);
+  await reportProposal(synth[10], created[2], "off_topic", "This is about timing, not the duty itself");
+  await reportProposal(synth[11], created[2], "spam");
+  const offTopic = await createProposal(synth[20], { billSlug: slug, clauseKey: "s8", type: "keep", reason: "Fix the potholes on the Kintampo road before passing any more laws." }, noAI);
+  await moderateProposal(mod2, offTopic.id, "remove", "off_topic", "This is about road repairs, not the Data Commissioner’s monitoring role.");
+  await appealRemoval(synth[20], offTopic.id, "Monitoring should include infrastructure data like road conditions, which is why I raised it here.");
+  const abenas = await createProposal(citizen, { billSlug: slug, clauseKey: "s9", type: "keep", reason: "Keep the offence clause. Heads of institutions must be accountable, otherwise nobody will publish anything." }, noAI);
+  await moderateProposal(mod2, abenas.id, "remove", "other", "Removed in error during a test of the moderation tools; the author can appeal to restore it.");
+  await toggleFollow(citizen, "community-water-management");
+
+  console.log(`Seeded ${BILLS.length} bills, ${await db.proposal.count()} proposals, ${await db.user.count()} users, ${crs.length} change requests, ${await db.notification.count()} notifications.`);
 }
 
 main().then(() => db.$disconnect()).catch(async (e) => { console.error(e); await db.$disconnect(); process.exit(1); });

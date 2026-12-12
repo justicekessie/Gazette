@@ -5,10 +5,12 @@ import { LIMITS, PROPOSAL_TYPES, type ProposalType } from "../domain";
 import { canPropose, inputOpen, isOfficial, ensure } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
+import { followBill } from "./notifications";
+import { screenProposal } from "../ai/screening";
 
 export interface NewProposal { billSlug: string; clauseKey: string; type: string; text?: string; reason: string }
 
-export async function createProposal(user: User, input: NewProposal) {
+export async function createProposal(user: User, input: NewProposal, opts: { useAI?: boolean } = {}) {
   const bill = await db.bill.findUnique({ where: { slug: input.billSlug } });
   if (!bill) throw new DomainError("Bill not found.", "not_found");
   ensure(!isOfficial(user), "Officials cannot submit proposals in an official capacity.");
@@ -31,12 +33,19 @@ export async function createProposal(user: User, input: NewProposal) {
   const recent = await db.proposal.count({ where: { authorId: user.id, billId: bill.id, createdAt: { gt: since } } });
   if (recent >= LIMITS.proposalsPerBillPerDay) throw new DomainError("You have reached today’s limit of proposals for this bill.", "rate_limited");
 
+  // Automatic screening: anything flagged is held for a moderator, never removed automatically.
+  const flags = await screenProposal({ billTitle: bill.title, clauseHeading: clause.heading, text: `${text}\n${reason}` }, opts);
+
   return db.$transaction(async (tx) => {
     const p = await tx.proposal.create({
-      data: { billId: bill.id, clauseId: clause.id, authorId: user.id, type, text, reason, supportCount: 1 },
+      data: {
+        billId: bill.id, clauseId: clause.id, authorId: user.id, type, text, reason, supportCount: 1,
+        moderation: flags.length ? "held" : "visible", screenFlags: JSON.stringify(flags),
+      },
     });
     await tx.support.create({ data: { proposalId: p.id, userId: user.id } });
-    await audit(user.id, "proposal.create", `proposal:${p.id}`, { bill: bill.slug, clause: clause.key, type }, tx);
+    await followBill(tx, user.id, bill.id);
+    await audit(user.id, "proposal.create", `proposal:${p.id}`, { bill: bill.slug, clause: clause.key, type, held: flags.length > 0 }, tx);
     return p;
   });
 }

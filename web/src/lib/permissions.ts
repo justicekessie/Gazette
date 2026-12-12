@@ -6,7 +6,7 @@ import { DomainError } from "./errors";
 type U = Pick<User, "id" | "role"> | null | undefined;
 
 export function isOfficial(u: U) {
-  return !!u && (u.role === "clerk" || u.role === "speaker" || u.role === "admin");
+  return !!u && (u.role === "clerk" || u.role === "speaker" || u.role === "moderator" || u.role === "admin");
 }
 
 /** Public input is open while the bill is at the public-input stage and before the window closes. */
@@ -21,6 +21,7 @@ export function canPropose(u: U, bill: Pick<Bill, "stage" | "inputOpensAt" | "in
 
 export const canMerge = (u: U) => !!u && u.role === "clerk";
 export const canViewDashboard = (u: U) => !!u && ["clerk", "speaker", "admin"].includes(u.role);
+export const canModerate = (u: U) => !!u && (u.role === "moderator" || u.role === "admin");
 export const canAppoint = (u: U) => !!u && (u.role === "speaker" || u.role === "admin");
 
 /** Clerks can draft on any bill; others need an active appointment for this bill. */

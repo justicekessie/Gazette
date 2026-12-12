@@ -18,7 +18,7 @@ export const REGIONS = [
 ] as const;
 export type Region = (typeof REGIONS)[number];
 
-export const ROLES = ["citizen", "clerk", "speaker", "admin"] as const;
+export const ROLES = ["citizen", "clerk", "speaker", "moderator", "admin"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const PROPOSAL_TYPES = ["keep", "amend", "delete", "insert"] as const;
@@ -41,6 +41,18 @@ export const OUTCOME_LABEL: Record<string, string> = {
   adopted_with_edits: "Adopted with edits",
   not_adopted: "Not adopted",
 };
+
+export const REPORT_CATEGORIES = ["spam", "abuse", "personal_info", "off_topic", "other"] as const;
+export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
+export const CATEGORY_LABEL: Record<string, string> = {
+  spam: "Spam or advertising",
+  abuse: "Abuse, hate or threats",
+  personal_info: "Personal information about someone",
+  off_topic: "Not about this clause",
+  other: "Something else",
+};
+
+export interface ScreenFlag { category: ReportCategory; reason: string }
 
 export const DISPLAY_MODES = ["region", "initials", "full"] as const;
 export type DisplayMode = (typeof DISPLAY_MODES)[number];

@@ -13,6 +13,8 @@ import { createProposal, toggleSupport, type NewProposal } from "@/lib/services/
 import { openChangeRequest, runChecks, type NewChangeRequest } from "@/lib/services/drafting";
 import { decideChangeRequest, type DecisionInput } from "@/lib/services/merge";
 import { appointDrafter, revokeAppointment } from "@/lib/services/appointments";
+import { latestNotifications, markAllRead, markRead, toggleFollow } from "@/lib/services/notifications";
+import { appealRemoval, decideAppeal, moderateProposal, reportProposal, type ModerationAction } from "@/lib/services/moderation";
 
 async function requireUser() {
   const u = await currentUser();
@@ -53,12 +55,16 @@ export async function demoSignIn(formData: FormData) {
   if (!user) throw new Error("Demo account missing: run npm run db:seed");
   await setSessionCookie(await createSession(user.id));
   const next = String(formData.get("next") || "");
-  redirect(next.startsWith("/") ? next : user.role === "clerk" ? "/merge" : user.role === "speaker" ? "/dashboard" : "/");
+  const home: Record<string, string> = { clerk: "/merge", speaker: "/dashboard", moderator: "/moderation" };
+  redirect(next.startsWith("/") ? next : home[user.role] ?? "/");
 }
 
 /* ---------- public input ---------- */
-export async function submitProposal(input: NewProposal): Promise<ActionResult<{ id: string }>> {
-  const r = await toResult(async () => ({ id: (await createProposal(await requireUser(), input)).id }));
+export async function submitProposal(input: NewProposal): Promise<ActionResult<{ id: string; held: boolean }>> {
+  const r = await toResult(async () => {
+    const p = await createProposal(await requireUser(), input);
+    return { id: p.id, held: p.moderation === "held" };
+  });
   if (r.ok) revalidatePath(`/bills/${input.billSlug}`);
   return r;
 }
@@ -100,5 +106,54 @@ export async function appoint(userId: string, billSlug: string, days: number): P
 export async function revoke(appointmentId: string): Promise<ActionResult> {
   const r = await toResult(async () => { await revokeAppointment(await requireUser(), appointmentId); return undefined; });
   if (r.ok) revalidatePath("/dashboard");
+  return r;
+}
+
+/* ---------- notifications ---------- */
+export async function loadNotifications(): Promise<ActionResult<{ unread: number; items: { id: string; title: string; body: string; link: string; read: boolean; createdAt: string }[] }>> {
+  return toResult(async () => {
+    const r = await latestNotifications((await requireUser()).id);
+    return { unread: r.unread, items: r.items.map((n) => ({ id: n.id, title: n.title, body: n.body, link: n.link, read: !!n.readAt, createdAt: n.createdAt.toISOString() })) };
+  });
+}
+
+export async function readAllNotifications(): Promise<ActionResult> {
+  const r = await toResult(async () => { await markAllRead((await requireUser()).id); return undefined; });
+  if (r.ok) revalidatePath("/notifications");
+  return r;
+}
+
+export async function readNotification(id: string): Promise<ActionResult> {
+  return toResult(async () => { await markRead((await requireUser()).id, id); return undefined; });
+}
+
+export async function followBillAction(billSlug: string): Promise<ActionResult<{ following: boolean }>> {
+  const r = await toResult(async () => toggleFollow(await requireUser(), billSlug));
+  if (r.ok) revalidatePath(`/bills/${billSlug}`);
+  return r;
+}
+
+/* ---------- moderation ---------- */
+export async function reportAction(proposalId: string, category: string, note: string, billSlug: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await reportProposal(await requireUser(), proposalId, category, note); return undefined; });
+  if (r.ok) { revalidatePath(`/bills/${billSlug}`); revalidatePath("/moderation"); }
+  return r;
+}
+
+export async function moderateAction(proposalId: string, action: ModerationAction, category: string, reason: string, billSlug: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await moderateProposal(await requireUser(), proposalId, action, category, reason); return undefined; });
+  if (r.ok) { revalidatePath("/moderation"); revalidatePath(`/bills/${billSlug}`); }
+  return r;
+}
+
+export async function appealAction(proposalId: string, text: string, billSlug: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await appealRemoval(await requireUser(), proposalId, text); return undefined; });
+  if (r.ok) { revalidatePath(`/bills/${billSlug}`); revalidatePath("/moderation"); }
+  return r;
+}
+
+export async function decideAppealAction(appealId: string, outcome: "upheld" | "overturned", reason: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await decideAppeal(await requireUser(), appealId, outcome, reason); return undefined; });
+  if (r.ok) revalidatePath("/moderation");
   return r;
 }

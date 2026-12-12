@@ -5,6 +5,7 @@ import { DECISION_OUTCOMES, type DecisionOutcome, LIMITS } from "../domain";
 import { canMerge, ensure } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
+import { followersOf, notifyTiered } from "./notifications";
 import { nextVersion, recordVersion } from "./versions";
 
 export interface DecisionInput { crCode: string; outcome: string; reason: string; finalText?: string }
@@ -49,6 +50,17 @@ export async function decideChangeRequest(user: User, input: DecisionInput) {
     const decision = await tx.decision.create({
       data: { billId: cr.billId, clauseId: cr.clauseId, targetType: "change_request", targetRef: cr.code, outcome, reason, decidedById: user.id, version },
     });
+
+    const link = `/bills/${cr.bill.slug}?clause=${cr.clause.key}`;
+    const label = outcome === "not_adopted" ? "not adopted" : outcome === "adopted_with_edits" ? "adopted with edits" : "adopted";
+    const proposalIds = cr.links.map((l) => l.proposalId);
+    const supporters = (await tx.support.findMany({ where: { proposalId: { in: proposalIds } }, select: { userId: true } })).map((s) => s.userId);
+    await notifyTiered(tx, [
+      { userIds: [cr.authorId], notice: { type: "cr_decided", link: `/merge?cr=${cr.code}`, title: `${cr.code} ${label}`, body: reason } },
+      { userIds: cr.links.map((l) => l.proposal.authorId), notice: { type: "proposal_decided", link, title: `Decision on your proposal: ${label}`, body: reason } },
+      { userIds: supporters, notice: { type: "proposal_decided", link, title: `Decision on a proposal you supported: ${label}`, body: reason } },
+      ...(outcome === "not_adopted" ? [] : [{ userIds: await followersOf(tx, cr.billId), notice: { type: "bill_updated", link: `/bills/${cr.bill.slug}?tab=versions`, title: `${cr.bill.title} updated to v${version}`, body: `Section ${cr.clause.num} (${cr.clause.heading}) was amended.` } }]),
+    ], [user.id]);
     await audit(user.id, "change_request.decide", `cr:${cr.code}`, { outcome, version }, tx);
     return { decision, version, supporters: cr.links.reduce((s, l) => s + l.proposal.supportCount, 0) };
   });
@@ -65,6 +77,13 @@ export async function respondToProposal(user: User, proposalId: string, outcome:
     if (p.status !== "under_review") throw new DomainError("This proposal already has a decision.", "conflict");
     await tx.proposal.update({ where: { id: p.id }, data: { status: outcome, reply: r } });
     await tx.decision.create({ data: { billId: p.billId, clauseId: p.clauseId, targetType: "proposal", targetRef: p.id, outcome, reason: r, decidedById: user.id, version: p.bill.currentVersion } });
+    const clause = await tx.clause.findUniqueOrThrow({ where: { id: p.clauseId } });
+    const link = `/bills/${p.bill.slug}?clause=${clause.key}`;
+    const supporters = (await tx.support.findMany({ where: { proposalId: p.id }, select: { userId: true } })).map((s) => s.userId);
+    await notifyTiered(tx, [
+      { userIds: [p.authorId], notice: { type: "proposal_decided", link, title: "Decision on your proposal: not adopted", body: r } },
+      { userIds: supporters, notice: { type: "proposal_decided", link, title: "Decision on a proposal you supported: not adopted", body: r } },
+    ], [user.id]);
     await audit(user.id, "proposal.respond", `proposal:${p.id}`, { outcome }, tx);
   });
 }

@@ -12,6 +12,7 @@ const WHAT: Record<string, string> = {
   "Drafter (CSO)": "Civil society drafter appointed to the Public Data Access Bill.",
   "Drafter (expert)": "Legislative drafting expert appointed to two bills.",
   "Merge Panel (Clerk)": "Reviews change requests and records decisions with public reasons.",
+  "Moderator": "Reviews held and reported proposals, and decides appeals.",
   "Speaker & leadership": "Leadership dashboard and drafter appointments.",
 };
 
