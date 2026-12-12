@@ -449,6 +449,21 @@ The interactive prototype in [`prototype/index.html`](../prototype/index.html) i
 | Serif | Source Serif 4 | Bill text, titles |
 | Radius | 8–16 px | Cards, inputs, modals |
 
+**Density: information-rich but calm.** Officials and power readers should see a lot of the bill at once without the page feeling cramped. Text is compact, and white space is kept between sections rather than inside components.
+
+| Element | Size / line height |
+|---|---|
+| Interface base | 13 px / 1.45 (no text below 10.5 px) |
+| Bill text (serif) | 15 px / 1.58, reading measure up to 780 px (~100 characters) |
+| Clause heading | 14.5 px serif bold |
+| Proposal and AI text | 12.5–13.5 px |
+| Page titles | 19–24 px (bill), 40 px (home hero) |
+| Top bar | 52 px; bill header ~160 px |
+| Desktop panes | outline 236 px · text flexible · contribution panel 384 px |
+| Controls | 34 px buttons (28 px small), 20 px pills |
+
+At 1440 × 900, the bill reader shows about 7 clauses at once (about 3 at the earlier, looser scale), and the home grid shows 4 bill cards per row.
+
 A subtle red, gold and green stripe in the logo mark is the only national-colour reference. The platform does not use official parliamentary insignia unless Parliament authorises it.
 
 ### 12.3 Key screens (desktop, 1440 × 900 reference)
