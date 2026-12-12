@@ -260,6 +260,7 @@ Priority: **P0** = MVP, **P1** = next release, **P2** = later.
 | READ-9 | Download as PDF or Akoma Ntoso XML; deep links to any clause and version | P1 |
 | READ-10 | Text-to-speech for each clause and summary | P1 |
 | READ-12 | Compact / Comfortable density switch, remembered per device | P0 |
+| READ-13 | Mobile bill reader (≤ 860 px): full-width text, sticky action bar, clause list and proposals as bottom sheets | P0 |
 | READ-11 | "Amended" marker on clauses changed since v1.0 | P0 |
 
 ### 9.3 Public proposals (`PROP`)
@@ -494,6 +495,26 @@ A subtle red, gold and green stripe in the logo mark is the only national-colour
 6. **Merge Panel:** review queue with AI-status icons and support totals on the left; diff, rationale and three decision cards with a required public reason in the centre; AI checks and the proposals addressed on the right.
 7. **Leadership dashboard:** KPI tiles, pipeline by stage, AI themes per bill with an animated bar chart, a cited weekly brief, and participation by region.
 8. **How it works:** lifecycle flow, the two lanes and the roles.
+
+### 12.3a Mobile bill reader (≤ 860 px)
+
+Most citizens will read bills on a phone, so the bill reader has its own mobile layout rather than a squeezed desktop one.
+
+| Element | Mobile behaviour |
+|---|---|
+| Top bar | Logo mark, density switch, role menu, notifications and a short **Sign in** button. The wordmark is hidden below 400 px. Stays sticky. |
+| Bill header | Title (21 px), wrapped metadata, a one-line stage summary ("Stage 2 of 8 · Public input · 11 days left") above a labelless progress bar, and a compact countdown card with Follow and download buttons |
+| Tabs | Horizontally scrollable |
+| Reading toolbar | Plain-language toggle and language picker stay sticky under the top bar |
+| Bill text | Full width with a 16 px gutter, 16 px serif (17.5 px in Comfortable), proposal counts shown above each clause heading |
+| **Action bar** (sticky bottom, 64 px plus the safe area) | ☰ clause list · selected clause card ("Clause 6 · 2 proposals / Fees"), which opens its proposals · **Propose** (primary) |
+| **Clause list** | Bottom sheet (up to 86% of the screen height) with a sticky header and 44 px rows; tapping a clause closes the sheet and scrolls to that clause |
+| **Proposals panel** | Opens as a bottom sheet when a clause or the action-bar card is tapped; contains everything in the desktop side panel |
+| Sheets | Drag handle, close button, backdrop tap, swipe down (> 90 px) or `Esc` to close; page scroll is locked while a sheet is open |
+| Modals (propose, sign-up) | Become bottom sheets with full-width 44 px buttons |
+| Toasts | Sit above the action bar, at most 2 at a time |
+
+Touch targets are at least 44 px. There is no horizontal scrolling at 360–430 px widths. The layout respects `env(safe-area-inset-bottom)` for phones with a home indicator.
 
 ### 12.4 Interaction details
 - Keyboard: `/` focuses search, `Esc` closes modals and `Enter` selects a clause. The focus ring is always visible.

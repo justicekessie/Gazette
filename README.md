@@ -83,6 +83,14 @@ Changes persist in your browser's local storage. Choose *↺ Reset demo data* in
 
 ![Leadership dashboard](docs/screenshots/06-leadership.png)
 
+### On a phone
+
+The bill reader adapts below 860 px. To try it, open the prototype in your browser's device mode, or on a phone. The bill text uses the full width, and a sticky action bar at the bottom gives access to the clause list, the selected clause's proposals and **Propose**. Proposals and the clause list open as bottom sheets you can swipe down to close.
+
+| Reading | Proposals (bottom sheet) | Clause list |
+|---|---|---|
+| <img src="docs/screenshots/07-mobile-reader.png" width="250" alt="Mobile bill reader"> | <img src="docs/screenshots/08-mobile-proposals.png" width="250" alt="Mobile proposals sheet"> | <img src="docs/screenshots/09-mobile-clauses.png" width="250" alt="Mobile clause list"> |
+
 ## Key features
 
 - **Clause-level everything.** Bills are stored as structured Parts, Sections and Subsections, and are exportable as Akoma Ntoso XML.

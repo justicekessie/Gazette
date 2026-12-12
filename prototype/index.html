@@ -23,7 +23,7 @@
   --serif:'Source Serif 4',Georgia,serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:13px/1.45 var(--sans);font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
 input,textarea,select{font:inherit;color:inherit}
@@ -313,6 +313,7 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- density switch ---------- */
+.stage-mobile,.mbar,.sheet-x,.toc-head,.sheet-backdrop{display:none}
 .density{display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);padding:2px;border-radius:8px}
 .density button{width:28px;height:24px;border:0;border-radius:6px;background:none;display:grid;place-items:center;color:var(--faint)}
 .density button:hover{color:var(--ink)}
@@ -403,13 +404,103 @@ body.comfortable .toast{font-size:13.5px;padding:11px 16px}
 }
 @media (max-width:860px){
   .reader,.ws{grid-template-columns:1fr;height:auto}
-  .toc,.ws-left{display:none}
+  .ws-left{display:none}
   .nav{display:none}
   .head-grid,.dash-grid,.lanes,.kpis,.how-band,.roles{grid-template-columns:1fr}
   .bill-grid{grid-template-columns:1fr}
   .hero h1{font-size:36px}
   .pipeline{grid-template-columns:repeat(4,1fr)}
 }
+
+/* ---------- mobile bill reader (≤ 860px) ---------- */
+@media (max-width:860px){
+  :root{--mbar-h:64px}
+  .top{padding:0 12px;gap:8px}
+  .logo small,.rs-label,.signin-long{display:none}
+  .role-switch{padding:2px;border-style:solid}
+  .role-switch select{max-width:118px;padding:5px 6px}
+  .home,.dash,.how{padding-left:16px;padding-right:16px}
+
+  /* header */
+  body .bill-head{padding:10px 16px 0}
+  body .bill-head h1{font-size:21px;line-height:1.2}
+  body .bill-meta{gap:4px 12px;font-size:11.5px}
+  .bill-meta span:first-child{flex-basis:100%}
+  .head-grid{gap:10px!important}
+  .stepper{margin-top:10px!important}
+  .step{font-size:0!important;padding-bottom:0!important}
+  .step::before{margin:0 2px!important}
+  .stage-mobile{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:6px 0 2px}
+  .stage-mobile b{color:var(--brand-ink)}
+  body .countdown{flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:8px 10px;box-shadow:none}
+  body .countdown .big{font-size:17px}
+  .countdown > .row:first-child{display:none}
+  .countdown .progress{flex-basis:100%;order:2}
+  .countdown > .row:last-child{margin-left:auto;order:1}
+  #dlBtn .dl-long{display:none}
+  .tabs{overflow-x:auto;scrollbar-width:none;margin:2px -16px 0;padding:0 8px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{white-space:nowrap;flex:none}
+
+  /* document */
+  body .reader{display:block;height:auto}
+  body .reader > *{overflow:visible}
+  body .doc{padding:12px 16px calc(var(--mbar-h) + 28px)}
+  .doc-tools{position:sticky;top:var(--top-h);z-index:5;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);margin:0 -16px 6px!important;padding:8px 16px;border-bottom:1px solid var(--line)}
+  body .clause{margin:0 -16px 2px;padding:10px 16px;border-radius:0;border-left-width:3px}
+  body .clause .badges{position:static;margin-bottom:2px}
+  body .clause .c-text{font-size:16px}
+  body.comfortable .clause .c-text{font-size:17.5px}
+  body.comfortable .doc{padding:12px 16px calc(var(--mbar-h) + 28px)}
+  body.comfortable .bill-head{padding:12px 16px 0}
+  body.comfortable .bill-head h1{font-size:24px}
+  body.comfortable .clause{margin:0 -16px 2px;padding:12px 16px}
+  body.comfortable .toc{padding:0 10px 24px}
+  body.comfortable .side-head{padding:6px 16px 12px}
+  body.comfortable .side-body{padding:12px 16px 28px}
+  .clause:hover{background:transparent}
+  .clause.on{background:var(--brand-soft)}
+  .t{display:block;overflow-x:auto}
+
+  /* bottom sheets: clause list + contribution panel */
+  .sheet-backdrop{display:block;position:fixed;inset:0;background:rgba(15,26,20,.4);z-index:44;opacity:0;pointer-events:none;transition:opacity .2s}
+  body.sheet-open .sheet-backdrop{opacity:1;pointer-events:auto}
+  body.sheet-open{overflow:hidden}
+  body .toc,body .side{position:fixed;left:0;right:0;bottom:0;z-index:45;max-height:86vh;overflow:auto!important;overscroll-behavior:contain;
+    border:0;border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(15,26,20,.2);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);background:#fff;
+    padding-bottom:env(safe-area-inset-bottom)}
+  body .toc{padding:0 10px 24px;background:#fff}
+  body.sheet-toc .toc,body.sheet-side .side{transform:none}
+  .toc::before,.side::before{content:"";display:block;width:40px;height:4px;border-radius:99px;background:var(--line-strong);margin:8px auto 0;position:sticky;top:8px;z-index:3}
+  .toc-head{display:flex;align-items:center;position:sticky;top:0;background:#fff;padding:12px 6px 8px;margin:-4px 0 4px;z-index:2;border-bottom:1px solid var(--line)}
+  .toc-head b{font-size:15px}
+  .toc button{padding:10px 8px!important;font-size:14px!important}
+  .sheet-x{display:grid;margin-left:auto}
+  .toc .toc-head .sheet-x{width:36px;height:36px;padding:0!important;flex:none;display:grid;place-items:center;justify-content:center}
+  .toast-wrap{width:max-content;max-width:calc(100vw - 32px)}
+  body .side-head{padding:6px 16px 12px;top:0;border-radius:18px 18px 0 0}
+  body .side-body{padding:12px 16px 28px}
+  .side-head .row:first-child{align-items:flex-start}
+
+  /* sticky action bar */
+  .mbar{display:flex;align-items:center;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:35;height:calc(var(--mbar-h) + env(safe-area-inset-bottom));
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+  .mbar .mb-clause{flex:1;min-width:0;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px;line-height:1.25}
+  .mbar .mb-clause small{display:block;color:var(--muted);font-size:11px}
+  .mbar .mb-clause span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .btn{height:44px}
+  .mbar .mb-toc{width:44px;padding:0}
+  body.has-mbar .footer-note{display:none}
+  body.has-mbar .toast-wrap{bottom:calc(var(--mbar-h) + 14px)}
+
+  /* modals become bottom sheets */
+  .overlay{padding:0;place-items:end center}
+  .modal{width:100%;max-height:94vh;border-radius:18px 18px 0 0;animation:sheetUp .25s cubic-bezier(.2,.8,.2,1)}
+  .modal-foot .btn{flex:1;height:44px}
+  .notif{position:fixed;left:12px;right:12px;top:calc(var(--top-h) + 4px);width:auto}
+}
+@media (max-width:400px){ .logo > span:last-child{display:none} .role-switch select{max-width:104px} .top-right{gap:6px} }
+@keyframes sheetUp{from{transform:translateY(40%);opacity:.6}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -596,7 +687,7 @@ const can = {
 /* ---------------- helpers ---------------- */
 function toast(msg, icon='check'){
   const t=document.createElement('div'); t.className='toast'; t.innerHTML=ic(icon)+'<span>'+msg+'</span>';
-  $('#toasts').appendChild(t); setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s'},2800); setTimeout(()=>t.remove(),3200);
+  const tw=$('#toasts'); while(tw.children.length>=2) tw.firstChild.remove(); tw.appendChild(t); setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s'},2800); setTimeout(()=>t.remove(),3200);
 }
 function modal(html, mount){
   const o=document.createElement('div'); o.className='overlay'; o.innerHTML='<div class="modal" role="dialog" aria-modal="true">'+html+'</div>';
@@ -679,14 +770,14 @@ function renderTop(){
         </div>
         <span class="density-hint">${UI.density==='compact'?'Compact — more on screen':'Comfortable — larger, roomier'}</span>
       </div>
-      <label class="role-switch" title="Prototype only: switch role to see each experience">Demo — view as
+      <label class="role-switch" title="Prototype only: switch role to see each experience"><span class="rs-label">Demo — view as</span>
         <select id="roleSel">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===UI.role?'selected':''}>${v.label}</option>`).join('')}<option value="__reset">↺ Reset demo data</option></select>
       </label>
       <div style="position:relative">
         <button class="icon-btn" id="bellBtn" aria-label="Notifications">${ic('bell',18)}${UI.role!=='guest'?'<span class="dot"></span>':''}</button>
         ${UI.notifOpen?notifHTML():''}
       </div>
-      ${UI.role==='guest' ? `<button class="btn primary sm" id="signinBtn">${ic('shield',14)} Sign in with Ghana Card</button>` : `<div class="avatar" title="${esc(role.name)} — ${esc(role.display)}">${role.initials}</div>`}
+      ${UI.role==='guest' ? `<button class="btn primary sm" id="signinBtn">${ic('shield',14)} Sign in<span class="signin-long">&nbsp;with Ghana Card</span></button>` : `<div class="avatar" title="${esc(role.name)} — ${esc(role.display)}">${role.initials}</div>`}
     </div>`;
   $('#roleSel').onchange = e => {
     if(e.target.value==='__reset'){ DB=seed(); save(); toast('Demo data reset'); route(); return; }
@@ -785,6 +876,7 @@ function viewBill(id){
   const b=bill(id); if(!b){ location.hash='#/'; return; }
   if(!UI.sel[id]){ const w=c=>propsFor(id,c.id).reduce((s,p)=>s+p.support,0); UI.sel[id]=b.clauses.slice().sort((x,y)=>w(y)-w(x))[0].id; }
   const open=isOpen(b);
+  closeSheets(); document.body.classList.add('has-mbar');
   const parts=[...new Set(b.clauses.map(c=>c.part))];
   const changed = new Set(b.history.map(h=>h.clauseId));
   $('#app').innerHTML = `
@@ -796,6 +888,7 @@ function viewBill(id){
         <div class="bill-meta">
           <span>Sponsor <b>${esc(b.sponsor)}</b></span><span>Gazetted <b>${b.gazetted}</b></span><span>First reading <b>${b.firstReading}</b></span><span>Version <b>v${b.version}</b></span>
         </div>
+        <div class="stage-mobile">Stage ${b.stage+1} of ${STAGES.length} · <b>${STAGES[b.stage]}</b>${isOpen(b)?` · ${b.daysLeft} days left`:''}</div>
         <div class="stepper">${STAGES.map((s,i)=>`<div class="step ${i<b.stage?'done':i===b.stage?'now':''}">${s}</div>`).join('')}</div>
       </div>
       <div class="card countdown">
@@ -805,7 +898,7 @@ function viewBill(id){
         :`<div class="row"><span class="pill blue">${STAGES[b.stage]}</span></div><div class="muted" style="font-size:13px">Public input has closed. You can still read the bill, follow it and see the decision log.</div>`}
         <div class="row">
           <button class="btn sm ${DB.follows[id]&&UI.role!=='guest'?'':'primary'}" id="followBtn">${DB.follows[id]&&UI.role!=='guest'?ic('check',14)+' Following':ic('bell',14)+' Follow bill'}</button>
-          <button class="btn sm ghost" id="dlBtn">${ic('download',14)} PDF / Akoma Ntoso</button>
+          <button class="btn sm ghost" id="dlBtn">${ic('download',14)}<span class="dl-long"> PDF / Akoma Ntoso</span></button>
         </div>
       </div>
     </div>
@@ -815,19 +908,41 @@ function viewBill(id){
   </div>
   <div class="reader">
     <aside class="toc" aria-label="Clauses">
+      <div class="toc-head"><b>Clauses</b><span class="faint" style="margin-left:8px;font-size:12px">${b.clauses.length} in ${parts.length} parts</span><button class="icon-btn sheet-x" data-sheet-close aria-label="Close clause list">${ic('x')}</button></div>
       ${parts.map(p=>`<h5>${esc(p)}</h5>`+b.clauses.filter(c=>c.part===p).map(c=>{const n=propsFor(id,c.id).length;return `<button data-c="${c.id}" class="${UI.sel[id]===c.id?'on':''}"><span class="num">${c.num}</span><span>${esc(c.heading)}</span>${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('')).join('')}
     </aside>
     <section class="doc" id="doc"></section>
-    <aside class="side" id="side"></aside>
-  </div>`;
+    <aside class="side" id="side" aria-label="Contributions"></aside>
+  </div>
+  <div class="sheet-backdrop" data-sheet-close></div>
+  <nav class="mbar" aria-label="Bill actions">
+    <button class="btn mb-toc" data-open="toc" aria-label="Clause list">${ic('dense',20)}</button>
+    <button class="mb-clause" data-open="side" id="mbClause"></button>
+    <button class="btn primary" id="mbPropose" ${open?'':'disabled'}>${ic('plus',16)} Propose</button>
+  </nav>`;
   document.documentElement.style.setProperty('--head-h', $('#billHead').offsetHeight+'px');
   $$('.tab').forEach(t=>t.onclick=()=>{UI.tab=t.dataset.t; viewBill(id);});
-  $$('.toc button').forEach(t=>t.onclick=()=>{selectClause(id,t.dataset.c,true)});
+  $$('.toc button[data-c]').forEach(t=>t.onclick=()=>{ closeSheets(); selectClause(id,t.dataset.c,true); });
+  $$('[data-open]').forEach(x=>x.onclick=()=>openSheet(x.dataset.open));
+  $$('[data-sheet-close]').forEach(x=>x.onclick=closeSheets);
+  $('#mbPropose').onclick=()=>{ const c=clause(b,UI.sel[id]); can.propose() ? proposeModal(b,c) : signup(()=>proposeModal(b,c)); };
+  sheetSwipe($('.toc')); sheetSwipe($('#side'));
   $('#followBtn').onclick=()=>{ if(UI.role==='guest') return signup(()=>{DB.follows[id]=true;save();viewBill(id)}); DB.follows[id]=!DB.follows[id]; save(); toast(DB.follows[id]?'You will get updates on this bill by SMS and email':'Unfollowed', 'bell'); viewBill(id); };
   $('#dlBtn').onclick=()=>toast('Export is not available in the prototype','info');
   drawDoc(b, changed); drawSide(b);
-  const se=$(`.clause[data-c="${UI.sel[id]}"]`); if(se && UI.tab==='text' && b.clauses[0].id!==UI.sel[id]) $('#doc').scrollTop = se.offsetTop - 120;
+  const se=$(`.clause[data-c="${UI.sel[id]}"]`);
+  if(se && UI.tab==='text' && b.clauses[0].id!==UI.sel[id]){ if(isMobile()) se.scrollIntoView({block:'center'}); else $('#doc').scrollTop = se.offsetTop - 120; }
 }
+const isMobile = () => matchMedia('(max-width:860px)').matches;
+function openSheet(which){ closeSheets(); document.body.classList.add('sheet-open','sheet-'+which); const el=which==='toc'?$('.toc'):$('#side'); if(el){ el.scrollTop=0; const f=$('[data-sheet-close]',el); f&&f.focus({preventScroll:true}); } }
+function closeSheets(){ document.body.classList.remove('sheet-open','sheet-toc','sheet-side'); $$('.toc,#side').forEach(e=>e.style.transform=''); }
+function sheetSwipe(el){
+  if(!el) return; let y0=null, dy=0;
+  el.addEventListener('touchstart',e=>{ if(!isMobile()||el.scrollTop>0) return; y0=e.touches[0].clientY; dy=0; el.style.transition='none'; },{passive:true});
+  el.addEventListener('touchmove',e=>{ if(y0===null) return; dy=Math.max(0,e.touches[0].clientY-y0); el.style.transform=dy?`translateY(${dy}px)`:''; },{passive:true});
+  el.addEventListener('touchend',()=>{ if(y0===null) return; el.style.transition=''; el.style.transform=''; if(dy>90) closeSheets(); y0=null; });
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && document.body.classList.contains('sheet-open') && !$('.overlay')) closeSheets(); });
 function selectClause(id,cid,scroll){
   UI.sel[id]=cid;
   $$('.toc button').forEach(x=>x.classList.toggle('on',x.dataset.c===cid));
@@ -874,7 +989,7 @@ function drawDoc(b, changed){
     </div>`;
   $('#plainT').onchange=e=>{UI.plain=e.target.checked; drawDoc(b,changed);};
   $('#langSel').onchange=e=>{UI.lang=e.target.value; drawDoc(b,changed);};
-  $$('.clause').forEach(el=>{ el.onclick=()=>selectClause(b.id,el.dataset.c); el.onkeydown=e=>{if(e.key==='Enter')selectClause(b.id,el.dataset.c)}; });
+  $$('.clause').forEach(el=>{ el.onclick=()=>{ selectClause(b.id,el.dataset.c); if(isMobile()) openSheet('side'); }; el.onkeydown=e=>{if(e.key==='Enter')selectClause(b.id,el.dataset.c)}; });
 }
 function drawSide(b){
   const c=clause(b,UI.sel[b.id]), side=$('#side'); if(!side) return;
@@ -883,8 +998,8 @@ function drawSide(b){
   const open=isOpen(b);
   side.innerHTML=`
     <div class="side-head">
-      <div class="faint" style="font-size:12px;font-weight:600">CLAUSE ${c.num}</div>
-      <h3>${esc(c.heading)}</h3>
+      <div class="row"><div style="flex:1;min-width:0"><div class="faint" style="font-size:12px;font-weight:600">CLAUSE ${c.num}</div>
+      <h3>${esc(c.heading)}</h3></div><button class="icon-btn sheet-x" data-sheet-close aria-label="Close">${ic('x')}</button></div>
       <div class="row" style="margin-top:12px">
         <button class="btn primary" id="proposeBtn" ${open?'':'disabled'} style="flex:1">${ic('plus',15)} Propose a change</button>
       </div>
@@ -898,6 +1013,8 @@ function drawSide(b){
       ${ps.map(propHTML).join('') || '<div class="empty">Nothing here yet.</div>'}
     </div>`;
   $('#proposeBtn').onclick=()=> can.propose() ? proposeModal(b,c) : signup(()=>proposeModal(b,c));
+  $$('[data-sheet-close]',side).forEach(x=>x.onclick=closeSheets);
+  const mb=$('#mbClause'); if(mb) mb.innerHTML=`<small>Clause ${c.num} · ${ps.length} proposal${ps.length===1?'':'s'}</small><span>${esc(c.heading)}</span>`;
   $$('.sort button',side).forEach(s=>s.onclick=()=>{UI.sort=s.dataset.s; drawSide(b);});
   $$('.support',side).forEach(s=>s.onclick=()=>toggleSupport(s.dataset.p,b));
 }
@@ -911,7 +1028,7 @@ function summaryFor(ps){
 function propHTML(p){
   const on=DB.supported[p.id];
   return `<div class="prop">
-    <div class="row"><span class="pill ${typePill(p.type)}">${p.type}</span><span class="pill ${statusPill(p.status)}">${p.status}</span><span class="spacer"></span><span class="faint" style="font-size:11.5px">${p.ago} ago</span></div>
+    <div class="row"><span class="pill ${typePill(p.type)}">${p.type}</span><span class="pill ${statusPill(p.status)}">${p.status}</span><span class="spacer"></span><span class="faint" style="font-size:11.5px">${p.ago==='just now'?'just now':p.ago+' ago'}</span></div>
     ${p.type==='Delete'?`<div class="ptext del">Delete this clause</div>`: p.text?`<div class="ptext">${esc(p.text)}</div>`:''}
     <div class="reason">${esc(p.reason)}</div>
     ${p.reply?`<div class="reply"><b>Response from the Merge Panel</b>${esc(p.reply)}</div>`:''}
@@ -961,7 +1078,7 @@ function proposeModal(b,c){
       if(type==='Amend' && ta.value.trim()===c.text){ toast('Change the wording, or choose “Keep”','info'); return; }
       DB.proposals.push({id:'p'+Date.now(),billId:b.id,clauseId:c.id,type,text:(type==='Delete'||type==='Keep')?'':ta.value.trim(),reason:rs.value.trim(),author:ROLES[UI.role].display.split(' · ')[0],region:'Ashanti',support:1,status:'Under review',reply:'',ago:'just now'});
       DB.supported[DB.proposals[DB.proposals.length-1].id]=1;
-      save(); close(); UI.sort='new'; toast('Proposal submitted. You will be notified when it is reviewed.'); viewBill(b.id);
+      save(); close(); UI.sort='new'; toast('Proposal submitted. You will be notified when it is reviewed.'); viewBill(b.id); if(isMobile()) openSheet('side');
     };
   });
 }
@@ -1203,7 +1320,7 @@ function viewHow(){
 
 /* ---------------- router ---------------- */
 function route(){
-  UI.notifOpen=false; renderTop();
+  UI.notifOpen=false; renderTop(); closeSheets(); document.body.classList.remove('has-mbar');
   const h=location.hash||'#/', parts=h.slice(2).split('/');
   window.scrollTo(0,0);
   if(parts[0]==='bill') viewBill(parts[1]);
