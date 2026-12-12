@@ -1,0 +1,40 @@
+/* Contribution heatmap. Sequential scale on the brand green, light to dark, lightness strictly decreasing.
+   The empty cell has a darker outline so it reads against the white card (WCAG 1.4.11), and every cell's
+   count is also given in text (tooltip, accessible name, table), so colour is never the only cue. */
+.wrap { --cell: 11px; --gap: 3px; --l0: #eef1ef; --l1: #b5dfc6; --l2: #5fb98a; --l3: #1f8a57; --l4: #0a5a3a; }
+.title { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+.card { position: relative; padding: 14px 16px 10px; }
+.scroller { overflow-x: auto; padding: 2px 2px 4px; }
+.grid { display: grid; gap: var(--gap); grid-auto-rows: var(--cell); width: max-content; }
+.rowContents { display: contents; }
+.corner, .blank { width: var(--cell); }
+.month { font-size: 11px; color: var(--ink-2); line-height: var(--cell); white-space: nowrap; overflow: visible; width: var(--cell); }
+.weekday { font-size: 10.5px; color: var(--ink-2); line-height: var(--cell); position: sticky; left: -2px; background: #fff; z-index: 1; }
+.corner { position: sticky; left: -2px; background: #fff; z-index: 1; }
+.cell { display: block; width: var(--cell); height: var(--cell); border-radius: 2px; background: var(--l0); outline: 1px solid rgba(15, 26, 20, .08); outline-offset: -1px; }
+.cell[data-level="0"] { outline-color: rgba(15, 26, 20, .18); }
+.cell[data-level="1"] { background: var(--l1); }
+.cell[data-level="2"] { background: var(--l2); }
+.cell[data-level="3"] { background: var(--l3); }
+.cell[data-level="4"] { background: var(--l4); }
+.grid .cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.grid .cell:hover { outline: 1px solid var(--ink-2); }
+.tip { position: absolute; transform: translate(-50%, calc(-100% - 6px)); background: var(--ink); color: #fff; font-size: 12px; padding: 6px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none; z-index: 5; box-shadow: var(--shadow); }
+.tip::after { content: ""; position: absolute; left: 50%; bottom: -4px; margin-left: -4px; border: 4px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+.tipSub { color: #cfd8d3; font-size: 11.5px; margin-top: 1px; }
+.foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.how { flex: 1; min-width: 220px; }
+.how summary { cursor: pointer; color: var(--ink-2); }
+.how p { margin: 6px 0 0; max-width: 560px; }
+.legend { display: flex; align-items: center; gap: 3px; }
+.legend span { margin: 0 4px; }
+.kinds { display: flex; gap: 22px; margin: 12px 2px 0; flex-wrap: wrap; font-size: 13px; }
+.table { margin-top: 12px; font-size: 12.5px; }
+.table summary { cursor: pointer; color: var(--ink-2); }
+.table table { border-collapse: collapse; margin-top: 8px; }
+.table th, .table td { padding: 4px 12px 4px 0; text-align: right; border-bottom: 1px solid var(--line); }
+.table th:first-child { text-align: left; }
+.table thead th { color: var(--muted); font-weight: 600; }
+@media (forced-colors: active) {
+  .cell { forced-color-adjust: none; }
+}

@@ -42,7 +42,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
           <DensitySwitch />
           {user && <NotificationBell initialUnread={unread} />}
           {user ? (
-            <UserMenu initials={initials} name={user.fullName ?? "Verified citizen"} label={publicName(user)} role={user.role} />
+            <UserMenu initials={initials} name={user.fullName ?? "Verified citizen"} label={publicName(user)} role={user.role} profileHref={`/people/${user.id}`} />
           ) : (
             <Link className="btn primary sm" href="/signin"><Icon name="shield" size={14} /> Sign in<span className="signin-long">&nbsp;with Ghana Card</span></Link>
           )}

@@ -302,7 +302,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                 {p.type === "delete" ? <div className="ptext del">Delete this clause</div> : p.text ? <div className="ptext">{p.text}</div> : null}
                 <div className="reason">{p.reason}</div>
                 {p.reply && <div className="reply"><b>Response from the Merge Panel</b>{p.reply}</div>}
-                <div className="row"><span className="who"><Icon name="shield" size={13} /> {p.author}{p.mine ? " (you)" : ""}</span><span className="spacer" />
+                <div className="row"><span className="who"><Icon name="shield" size={13} /> <Link href={`/people/${p.authorId}`} style={{ color: "inherit" }}>{p.author}</Link>{p.mine ? " (you)" : ""}</span><span className="spacer" />
                   {!p.mine && p.moderation === "visible" && (p.reported ? <span className="faint" style={{ fontSize: 11.5 }}>Reported</span>
                     : <button className="linkish" style={{ color: "var(--faint)", fontWeight: 500 }} onClick={() => (signedIn ? setReporting(p) : needSignIn())}>Report</button>)}
                   <button className={`support ${p.supported ? "on" : ""}`} aria-pressed={p.supported} disabled={pending || !view.open || isOfficial || p.moderation !== "visible"} onClick={() => onSupport(p)}><Icon name="up" size={14} /> {fmtNum(p.supportCount)}</button></div>
