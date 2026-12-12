@@ -3,7 +3,7 @@ import type { User } from "@prisma/client";
 import { canMerge, canModerate, canRecordHouseSteps, canViewDashboard } from "@/lib/permissions";
 import { publicName } from "@/lib/domain";
 import { db } from "@/lib/db";
-import { draftableBillIds } from "@/lib/permissions";
+import { draftableBillIds, isMP } from "@/lib/permissions";
 import { Icon } from "./Icon";
 import { DensitySwitch } from "./Density";
 import { NavLinks, UserMenu } from "./TopBarClient";
@@ -20,6 +20,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
     { href: "/", label: "Bills", icon: "book" as const, match: ["/", "/bills"] },
     ...(drafting === "all" || drafting.length ? [{ href: "/drafting", label: "Drafting Room", icon: "branch" as const, match: ["/drafting"] }] : []),
     ...(canRecordHouseSteps(user) ? [{ href: "/clerk", label: "Clerk's Office", icon: "doc" as const, match: ["/clerk"] }] : []),
+    ...(!canRecordHouseSteps(user) && (await isMP(user)) ? [{ href: "/import", label: "Import bill", icon: "download" as const, match: ["/import"] }] : []),
     ...(canMerge(user) ? [{ href: "/merge", label: "Merge Panel", icon: "merge" as const, match: ["/merge"], count: openCRs }] : []),
     ...(canModerate(user) ? [{ href: "/moderation", label: "Moderation", icon: "shield" as const, match: ["/moderation"], count: modQueue }] : []),
     ...(canViewDashboard(user) ? [{ href: "/dashboard", label: "Leadership", icon: "chart" as const, match: ["/dashboard"] }] : []),

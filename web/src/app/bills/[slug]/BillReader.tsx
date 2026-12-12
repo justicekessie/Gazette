@@ -258,8 +258,8 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                   <div key={v.number} className="card" style={{ padding: "14px 16px", marginBottom: 10 }}>
                     <div className="row" style={{ marginBottom: v.oldText ? 10 : 4, flexWrap: "wrap" }}>
                       <span className={`pill ${v.source === "gazette" ? "outline" : "green"}`}>v{v.number}</span>
-                      <b>{v.source === "gazette" ? "As published in the Gazette" : `Clause ${c?.num} · ${c?.heading}`}</b>
-                      <span className="spacer" /><span className="faint" style={{ fontSize: 12 }}>{v.source !== "gazette" && `${v.source} · `}{fmtDate(v.createdAt)}</span>
+                      <b>{v.source === "gazette" ? "As published in the Gazette" : v.source.startsWith("import: ") ? `Whole text: ${v.source.slice(8)}` : v.source === "import" || v.source === "draft" ? "First draft" : `Clause ${c?.num} · ${c?.heading}`}</b>
+                      <span className="spacer" /><span className="faint" style={{ fontSize: 12 }}>{v.source !== "gazette" && !v.source.startsWith("import") && v.source !== "draft" && `${v.source} · `}{v.source.startsWith("import") && "Imported from a file · "}{fmtDate(v.createdAt)}</span>
                     </div>
                     {v.oldText && v.newText && <Diff from={v.oldText} to={v.newText} />}
                     <div className="hash" style={{ marginTop: 6 }}>sha256 {v.hash}</div>

@@ -693,3 +693,9 @@ body.demo{--banner-h:31px}
 .tr-grid span{color:var(--muted);font-size:12px}
 .tr-bar{display:grid;grid-template-columns:200px 1fr 40px;gap:10px;align-items:center;font-size:12.5px;margin:5px 0}
 .tr-bar i{display:block;height:8px;border-radius:99px;background:var(--ink-2)}
+
+/* Bill import */
+.file-import{padding:12px 14px;border:1px dashed var(--brand-line);border-radius:10px;background:var(--brand-soft);margin:6px 0 4px}
+.file-import input[type=file]{flex:1;min-width:0;font-size:13px}
+.intake-clause.unverified{border-color:var(--gold-line)}
+.import-match{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin-bottom:8px}
