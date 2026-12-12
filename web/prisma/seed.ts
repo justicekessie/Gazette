@@ -126,8 +126,16 @@ const REFERENCES = [
 ];
 
 async function main() {
+  // --on-deploy (used by vercel-build): seed only when SEED_DEMO_DATA=true and the database is empty;
+  // otherwise skip quietly so the build carries on.
+  const onDeploy = process.argv.includes("--on-deploy");
+  if (onDeploy && process.env.SEED_DEMO_DATA !== "true") return;
   // The seed replaces ALL data. Refuse to touch a database that already has data unless asked to.
   const existing = await db.bill.count();
+  if (onDeploy && existing > 0) {
+    console.log(`SEED_DEMO_DATA is set, but the database already has ${existing} bills: not seeding.`);
+    return;
+  }
   if (existing > 0 && !process.argv.includes("--reset")) {
     console.error(`This database already has ${existing} bills. The seed replaces ALL data with sample data.\nRun "npm run db:seed:reset" only if you really mean to erase it.`);
     process.exit(1);

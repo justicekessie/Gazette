@@ -16,13 +16,19 @@ const WHAT: Record<string, string> = {
   "Speaker & leadership": "Leadership dashboard and drafter appointments.",
 };
 
-export default async function Demo({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+const ERRORS: Record<string, string> = {
+  secret: "Demo sign-in can't work yet: APP_SECRET isn't set on the server, or is still the placeholder. Set it to a long random value and redeploy.",
+  missing: "This demo account isn't in the database. Either the database hasn't been seeded, or it was seeded with a different APP_SECRET from the one this server uses (accounts are found by a hash keyed with APP_SECRET). Run \"npm run db:seed\" (or \"npm run db:seed:reset\" to reload) with the same APP_SECRET as the server.",
+};
+
+export default async function Demo({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   if (!demoMode()) notFound();
-  const { next } = await searchParams;
+  const { next, error } = await searchParams;
   return (
     <div className="page">
       <h1>Demo accounts</h1>
       <p className="muted">Sign in as one of the seeded accounts to try each role. This page only exists when <code>DEMO_MODE=true</code>. To try the real Ghana Card flow instead, use any well-formed card number on the sign-in page.</p>
+      {error && ERRORS[error] && <div className="err" role="alert" style={{ marginBottom: 16 }}>{ERRORS[error]}</div>}
       <div className="demo-grid">
         {DEMO_ACCOUNTS.map((a) => (
           <form key={a.card} action={demoSignIn}>

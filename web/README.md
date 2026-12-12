@@ -88,15 +88,20 @@ The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Verc
    | `DIRECT_URL` | Optional. Overrides `DATABASE_URL_UNPOOLED` if set. Without either, migrations fall back to `DATABASE_URL` |
    | `APP_SECRET` | A long random value (`openssl rand -hex 32`). The app refuses the placeholder |
    | `DEMO_MODE` | `true` for a demo with sample data and simulated Ghana Card checks. The mock identity provider refuses to run in production otherwise |
+   | `SEED_DEMO_DATA` | Optional. `true` loads the sample data during the build, only into an empty database (see step 5) |
    | `CRON_SECRET` | A long random value; protects the daily reminders job |
    | `ANTHROPIC_API_KEY` | Optional; enables Claude checks and screening |
 
 4. **Deploy.** The first build creates the tables.
-5. **Load the sample data once**, from your own machine, pointing at the hosted database's **direct** URL:
+5. **Load the sample data once.** The simplest way: add `SEED_DEMO_DATA` = `true` in Vercel's environment variables and redeploy. The build then seeds the database if (and only if) it has no bills yet, using the server's own `APP_SECRET`. You can remove the variable afterwards; it never touches a database that already has data.
+
+   Or seed from your own machine, pointing at the hosted database's **direct** URL:
 
    ```bash
-   DATABASE_URL="<unpooled connection string>" npm run db:seed
+   DATABASE_URL="<unpooled connection string>" APP_SECRET="<the same APP_SECRET as in Vercel>" npm run db:seed
    ```
+
+   Use **exactly the same `APP_SECRET`** as the Vercel project. Accounts are looked up by a hash keyed with it, so with a different secret the demo accounts can't sign in. If that happened, run `npm run db:seed:reset` with the right secret.
 
    This refuses to run if the database already has bills, so it can't wipe real data by accident.
 6. **Reminders.** `vercel.json` schedules `/api/cron/reminders` daily at 06:30 UTC. The route only runs when Vercel sends the `CRON_SECRET`.
