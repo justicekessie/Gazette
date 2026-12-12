@@ -16,6 +16,7 @@ import { appointDrafter, revokeAppointment } from "@/lib/services/appointments";
 import { latestNotifications, markAllRead, markRead, toggleFollow } from "@/lib/services/notifications";
 import { appealRemoval, bulkModerate, claimProposal, decideAppeal, escalateProposal, moderateProposal, releaseClaim, reportProposal, resubmitProposal, type ModerationAction } from "@/lib/services/moderation";
 import { intakeGazettedBill, recordStage, revokeAffiliation, setInputWindow, verifyAffiliation, type AffiliationInput, type IntakeInput, type StageInput } from "@/lib/services/clerk";
+import { importBillVersion, importDraftBill, type DraftImportInput, type VersionImportInput } from "@/lib/services/imports";
 import { searchPeople } from "@/lib/queries";
 import { canVerifyAffiliations } from "@/lib/permissions";
 
@@ -228,5 +229,18 @@ export async function verifyAffiliationAction(input: AffiliationInput): Promise<
 export async function revokeAffiliationAction(id: string, reason: string): Promise<ActionResult> {
   const r = await toResult(async () => { await revokeAffiliation(await requireUser(), id, reason); return undefined; });
   if (r.ok) revalidatePath("/clerk");
+  return r;
+}
+
+/* ---------- Import from a file ---------- */
+export async function importDraftAction(input: DraftImportInput): Promise<ActionResult<{ slug: string }>> {
+  const r = await toResult(async () => ({ slug: (await importDraftBill(await requireUser(), input)).slug }));
+  if (r.ok) revalidatePath("/");
+  return r;
+}
+
+export async function importVersionAction(input: VersionImportInput): Promise<ActionResult<{ slug: string; version: string; summary: string }>> {
+  const r = await toResult(async () => importBillVersion(await requireUser(), input));
+  if (r.ok) { revalidatePath(`/bills/${input.billSlug}`); revalidatePath("/clerk"); revalidatePath("/"); }
   return r;
 }

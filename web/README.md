@@ -91,6 +91,8 @@ The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Verc
    | `SEED_DEMO_DATA` | Optional. `true` loads the sample data during the build, only into an empty database (see step 5) |
    | `CRON_SECRET` | A long random value; protects the daily reminders job |
    | `ANTHROPIC_API_KEY` | Optional; enables Claude checks and screening |
+   | `OPENAI_API_KEY` | Optional; lets OpenAI read uploaded bill files into parts and clauses (see below) |
+   | `OPENAI_MODEL` | Optional; model for reading uploads, `gpt-5.4-mini` by default |
 
 4. **Deploy.** The first build creates the tables.
 5. **Load the sample data once.** The simplest way: add `SEED_DEMO_DATA` = `true` in Vercel's environment variables and redeploy. The build then seeds the database if (and only if) it has no bills yet, using the server's own `APP_SECRET`. You can remove the variable afterwards; it never touches a database that already has data.
@@ -105,6 +107,15 @@ The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Verc
 
    This refuses to run if the database already has bills, so it can't wipe real data by accident.
 6. **Reminders.** `vercel.json` schedules `/api/cron/reminders` daily at 06:30 UTC. The route only runs when Vercel sends the `CRON_SECRET`.
+
+## Importing bills from files
+
+The Clerk (Clerk's Office > New gazetted bill, or **New version** on a bill) and verified MPs (**Import bill**) can upload a PDF, Word (.docx), Markdown or text file of up to 4 MB.
+
+- **With `OPENAI_API_KEY` set:** the server sends the file's text to OpenAI (`gpt-5.4-mini` by default; override with `OPENAI_MODEL`) with instructions to copy every clause word for word into a structured result: title, summary, sponsor, the version the document says it is, Gazette notice and date, and parts and clauses. Scanned PDFs with no text layer are sent as the PDF itself. The key is read on the server only.
+- **Without it, or if the call fails:** the rule-based splitter used for pasted text runs instead, and the page says so.
+- **Checked by a person before saving.** Every clause the app cannot find word for word in the file is marked for review. Nothing is saved until the person ticks that they have checked every clause and confirms. Gazetted text saved this way is frozen as version 1.0, as before.
+- **Versions.** Each upload is compared with bills the person can update (every gazetted bill for the Clerk, their own drafts for an MP). A likely match can be imported as the next version: clauses are paired by heading and text, the person sees what changed, added and removed, and the new version is hash-chained like any other. On a gazetted bill this needs a public reason, never changes the gazetted text, and keeps clauses left out of the new text on the record as omitted.
 
 ## AI contradiction checks
 
