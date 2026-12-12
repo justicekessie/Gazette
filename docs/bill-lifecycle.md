@@ -34,12 +34,12 @@ Gazetted bills are always public. Drafts follow `Bill.visibility`: `private` (sp
 
 - Article 106(2): a bill is published in the Gazette at least 14 days before first reading (`GAZETTE_NOTICE_DAYS`), unless certified urgent.
 - Article 108: a private member's bill cannot impose a tax or charge public funds. The Speaker records a determination on each request.
-- Once gazetted, version 1.0 is the text as gazetted; later changes are amendments (Phase 2).
+- Once gazetted, version 1.0 is the text as gazetted and is kept in `Clause.gazettedText`. Adopted amendments change `Clause.text`, the working draft, and never the gazetted text.
 
 ## Phases
 
-1. Foundations: data model and roles (this change).
-2. Clerk's Office: bill intake, Gazette notices, stage register, frozen gazetted text.
+1. Foundations: data model and roles (PR #6).
+2. Clerk's Office (`/clerk`): bill intake, Gazette notices, stage register, frozen gazetted text (`Clause.gazettedText`), MP and office verification.
 3. Moderation Console.
 4. Drafting Workspace (Track A).
 5. Gazettement Requests and the Speaker's Desk.

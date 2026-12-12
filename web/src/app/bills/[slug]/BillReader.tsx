@@ -38,6 +38,8 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
   const [sel, setSel] = useState(initialClause && view.clauses.some((c) => c.key === initialClause) ? initialClause : mostDiscussed);
   const [tab, setTab] = useState(initialTab === "log" || initialTab === "versions" ? initialTab : "text");
   const [plain, setPlain] = useState(false);
+  const amended = view.clauses.some((c) => c.text !== c.gazettedText);
+  const [asGazetted, setAsGazetted] = useState(false);
   const [lang, setLang] = useState("English");
   const [sort, setSort] = useState<"support" | "new">("support");
   const [proposing, setProposing] = useState(false);
@@ -122,7 +124,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
           <div>
             <h1>{view.title}</h1>
             <div className="bill-meta">
-              <span>Sponsor <b>{view.sponsor}</b></span><span>Gazetted <b>{fmtDate(view.gazettedAt)}</b></span>
+              <span>Sponsor <b>{view.sponsor}</b></span><span>Gazetted <b>{fmtDate(view.gazettedAt)}</b>{view.notice && <> · {view.notice.documentUrl ? <a href={view.notice.documentUrl} target="_blank" rel="noreferrer">{view.notice.number}</a> : view.notice.number}</>}</span>
               <span>First reading <b>{view.firstReadingAt ? fmtDate(view.firstReadingAt) : "Not yet set"}</b></span><span>Version <b>v{view.version}</b></span>
             </div>
             <div className="stage-mobile">Stage {view.stage + 1} of {STAGES.length} · <b>{STAGES[view.stage]}</b>{view.open ? ` · ${view.daysLeft} days left` : ""}</div>
@@ -182,10 +184,17 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
             <>
               <div className="doc-tools">
                 <label className="toggle"><input type="checkbox" checked={plain} onChange={(e) => setPlain(e.target.checked)} /><span className="sw" /><Icon name="spark" size={14} /> Plain-language summary</label>
+                {amended && (
+                  <div className="sort" role="group" aria-label="Which text to show">
+                    <button className={!asGazetted ? "on" : ""} aria-pressed={!asGazetted} onClick={() => setAsGazetted(false)}>Working draft v{view.version}</button>
+                    <button className={asGazetted ? "on" : ""} aria-pressed={asGazetted} onClick={() => setAsGazetted(true)}>As gazetted v1.0</button>
+                  </div>
+                )}
                 <span className="spacer" />
                 <select className="select" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">{LANGS.map((l) => <option key={l}>{l}</option>)}</select>
               </div>
               {lang !== "English" && <div className="lang-note"><Icon name="spark" size={14} /> <b>{lang}</b> translations are being prepared and will be checked by certified translators before they are published. The official text is the English version below.</div>}
+              {amended && <div className="lang-note"><Icon name="info" size={14} /> {asGazetted ? "This is the text as published in the Gazette. It never changes." : "This working draft includes amendments adopted since the bill was gazetted. The House decides them at the Consideration Stage; the gazetted text is unchanged."}</div>}
               <div className="paper">
                 <div style={{ textAlign: "center", marginBottom: 10 }}>
                   <div className="faint" style={{ fontSize: 12, letterSpacing: ".12em", textTransform: "uppercase" }}>A Bill entitled</div>
@@ -199,11 +208,11 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                       const n = forClause(c.key).length;
                       return (
                         <article key={c.key} data-c={c.key} tabIndex={0}
-                          className={`clause ${sel === c.key ? "on" : ""} ${view.changedKeys.includes(c.key) ? "changed" : ""}`}
+                          className={`clause ${sel === c.key ? "on" : ""} ${!asGazetted && c.text !== c.gazettedText ? "changed" : ""}`}
                           onClick={() => select(c.key, { openSheet: true })} onKeyDown={(e) => e.key === "Enter" && select(c.key, { openSheet: true })}>
                           <div className="badges">{n > 0 && <span className="pill gold">{n} proposal{n > 1 ? "s" : ""}</span>}</div>
                           <h3 className="c-head"><span className="n">{c.num}.</span>{c.heading}</h3>
-                          <div className="c-text">{subsections(c.text).map((t, i) => <p key={i}>{t}</p>)}</div>
+                          <div className="c-text">{subsections(asGazetted ? c.gazettedText : c.text).map((t, i) => <p key={i}>{t}</p>)}</div>
                           {plain && c.plain && <div className="plain"><Icon name="spark" size={14} /><span>{c.plain}</span></div>}
                         </article>
                       );
@@ -233,8 +242,15 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
           )}
           {tab === "versions" && (
             <div className="paper">
+              {view.steps.length > 0 && (
+                <>
+                  <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 8px" }}>Steps in the House</h2>
+                  <table className="t" style={{ marginBottom: 22 }}><thead><tr><th>Date</th><th>Step</th><th>Record</th></tr></thead>
+                    <tbody>{view.steps.map((s, i) => <tr key={i}><td>{fmtDate(s.occurredAt)}</td><td><b>{s.stage}</b></td><td className="muted">{s.reference ?? "—"}</td></tr>)}</tbody></table>
+                </>
+              )}
               <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>Version history</h2>
-              <p className="muted" style={{ margin: "0 0 12px" }}>Each merged change creates a new numbered version. Every version is hash-chained to the one before it, so the record cannot be quietly altered.</p>
+              <p className="muted" style={{ margin: "0 0 12px" }}>Version 1.0 is the text as gazetted and never changes. Each adopted amendment creates a new numbered version of the working draft. Every version is hash-chained to the one before it, so the record cannot be quietly altered.</p>
               {view.versions.map((v) => {
                 const c = view.clauses.find((x) => x.key === v.clauseKey);
                 return (

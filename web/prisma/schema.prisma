@@ -285,7 +285,10 @@ model Clause {
   num     Int
   part    String
   heading String
+  /// Current text: the gazetted text plus any adopted amendments (the Committee working draft).
   text    String
+  /// Text as gazetted (version 1.0). Never changes after gazettement. Null on drafts.
+  gazettedText String?
   /// Plain-language summary (AI-drafted, human-checked).
   plain   String?
   order   Int

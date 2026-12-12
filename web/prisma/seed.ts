@@ -181,7 +181,7 @@ async function main() {
       data: {
         slug: b.slug, title: b.title, summary: b.summary, sponsor: b.sponsor, committee: b.committee, tags: b.tags, stage: b.stage,
         gazettedAt: days(b.gazetted), firstReadingAt: days(b.firstReading), inputOpensAt: days(b.gazetted), inputClosesAt: days(b.closes),
-        clauses: { create: b.clauses.map(([key, part, heading, text, plain], i) => ({ key, num: i + 1, part, heading, text, plain, order: i })) },
+        clauses: { create: b.clauses.map(([key, part, heading, text, plain], i) => ({ key, num: i + 1, part, heading, text, gazettedText: text, plain, order: i })) },
         themes: { create: (THEMES[b.slug] ?? []).map(([label, count]) => ({ label, count })) },
       },
     });

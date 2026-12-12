@@ -102,6 +102,8 @@ describe("drafting and merge", () => {
     expect(res.version).toBe("1.1");
     const clause = await db.clause.findFirstOrThrow({ where: { billId: b.id, key: "s2" } });
     expect(clause.text).toBe(NEW_FEES);
+    // The text as gazetted (v1.0) never changes: merges build the working draft.
+    expect(clause.gazettedText).toMatch(/may charge a reasonable fee/);
     expect((await db.proposal.findUniqueOrThrow({ where: { id: p.id } })).status).toBe("adopted");
     expect((await db.bill.findUniqueOrThrow({ where: { id: b.id } })).currentVersion).toBe("1.1");
     expect(await verifyChain(db, b)).toEqual({ valid: true });

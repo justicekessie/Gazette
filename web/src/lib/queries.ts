@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
 import { db } from "./db";
-import { houseStagesThrough, publicName, REGIONS, stageIndex, type CheckFlag, type ScreenFlag } from "./domain";
+import { houseStagesThrough, publicName, REGIONS, stageIndex, stageLabel, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
 import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
@@ -54,6 +54,8 @@ export async function billView(slug: string, user: User | null) {
       },
       decisions: { orderBy: { createdAt: "desc" }, include: { clause: true } },
       versions: { orderBy: { createdAt: "desc" } },
+      gazetteNotice: true,
+      stageEvents: { orderBy: { occurredAt: "asc" } },
     },
   });
   // Drafts (Track A) get their own workspace view in a later phase; the public reader shows gazetted bills only.
@@ -74,7 +76,9 @@ export async function billView(slug: string, user: User | null) {
     ...windowInfo(bill),
     canPropose: canPropose(user, bill),
     canDraft: await canDraft(user, bill.id),
-    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, plain: c.plain })),
+    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: c.plain })),
+    notice: bill.gazetteNotice ? { number: bill.gazetteNotice.number, documentUrl: bill.gazetteNotice.documentUrl } : null,
+    steps: bill.stageEvents.map((e) => ({ stage: stageLabel(e.stage), occurredAt: e.occurredAt.toISOString(), reference: e.reference })),
     changedKeys: [...new Set(bill.versions.filter((v) => v.clauseKey).map((v) => v.clauseKey!))],
     proposals: bill.proposals.map((p) => ({
       id: p.id, clauseKey: clauseKey.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, reply: p.reply,
@@ -192,3 +196,41 @@ export async function moderationQueue() {
   };
 }
 export type ModerationQueue = Awaited<ReturnType<typeof moderationQueue>>;
+
+/** The Clerk's Office: every gazetted bill with its notice and next step, and verified accounts. */
+export async function clerkOffice() {
+  const [bills, affiliations] = await Promise.all([
+    db.bill.findMany({
+      where: { track: "gazetted" },
+      orderBy: { gazettedAt: "desc" },
+      include: { gazetteNotice: true, stageEvents: { orderBy: { occurredAt: "desc" }, take: 1 } },
+    }),
+    db.affiliation.findMany({ where: { revokedAt: null, verifiedAt: { not: null } }, include: { user: true }, orderBy: [{ kind: "asc" }, { createdAt: "desc" }] }),
+  ]);
+  const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
+  return {
+    bills: bills.map((b) => ({
+      slug: b.slug, title: b.title, stage: b.stage, stageIndex: stageIndex(b.stage), committee: b.committee, urgent: b.urgent, billType: b.billType,
+      gazettedAt: iso(b.gazettedAt), firstReadingAt: iso(b.firstReadingAt), inputOpensAt: iso(b.inputOpensAt), inputClosesAt: iso(b.inputClosesAt),
+      notice: b.gazetteNotice ? { number: b.gazetteNotice.number, publishedAt: b.gazetteNotice.publishedAt.toISOString(), documentUrl: b.gazetteNotice.documentUrl } : null,
+      lastStep: b.stageEvents[0] ? { stage: b.stageEvents[0].stage, occurredAt: b.stageEvents[0].occurredAt.toISOString(), reference: b.stageEvents[0].reference } : null,
+    })),
+    affiliations: affiliations.map((a) => ({
+      id: a.id, kind: a.kind, detail: a.detail, extra: a.extra, verifiedAt: iso(a.verifiedAt),
+      name: a.user.fullName ?? publicName(a.user), role: a.user.role,
+    })),
+  };
+}
+export type ClerkOffice = Awaited<ReturnType<typeof clerkOffice>>;
+
+/** People the Clerk can verify, found by name. Synthetic accounts without a name are left out. */
+export async function searchPeople(q: string) {
+  const term = q.trim();
+  if (term.length < 2) return [];
+  const users = await db.user.findMany({
+    where: { fullName: { contains: term, mode: "insensitive" } },
+    take: 10, orderBy: { fullName: "asc" },
+    include: { affiliations: { where: { revokedAt: null, verifiedAt: { not: null } } } },
+  });
+  return users.map((u) => ({ id: u.id, name: u.fullName!, region: u.region, role: u.role, title: u.title ?? u.organisation ?? null, holds: u.affiliations.map((a) => `${a.kind}:${a.detail}`) }));
+}

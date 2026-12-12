@@ -642,3 +642,12 @@ body.demo{--banner-h:31px}
   .mod-actions{flex-direction:column;align-items:stretch}
   .mod-actions .btn{height:42px}
 }
+
+/* Clerk's Office */
+.intake-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px}
+.intake-clause{padding:10px 12px;margin-bottom:8px}
+.intake-clause input,.verify-form input,.verify-form select,.person-row input,.search-input{border:1px solid var(--line-strong);border-radius:8px;padding:6px 9px;background:#fff;height:32px}
+.intake-clause textarea{width:100%;margin-top:8px;min-height:70px;border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;font-family:var(--serif);resize:vertical}
+.person-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);margin-top:10px}
+.verify-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media (max-width:720px){.intake-grid{grid-template-columns:1fr}}

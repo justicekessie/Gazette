@@ -15,6 +15,9 @@ import { decideChangeRequest, type DecisionInput } from "@/lib/services/merge";
 import { appointDrafter, revokeAppointment } from "@/lib/services/appointments";
 import { latestNotifications, markAllRead, markRead, toggleFollow } from "@/lib/services/notifications";
 import { appealRemoval, decideAppeal, moderateProposal, reportProposal, type ModerationAction } from "@/lib/services/moderation";
+import { intakeGazettedBill, recordStage, revokeAffiliation, setInputWindow, verifyAffiliation, type AffiliationInput, type IntakeInput, type StageInput } from "@/lib/services/clerk";
+import { searchPeople } from "@/lib/queries";
+import { canVerifyAffiliations } from "@/lib/permissions";
 
 async function requireUser() {
   const u = await currentUser();
@@ -62,7 +65,7 @@ export async function demoSignIn(formData: FormData) {
   const user = await db.user.findUnique({ where: { ghanaCardHash: hash } });
   if (!user) redirect(`/demo?error=missing${next ? `&next=${encodeURIComponent(next)}` : ""}`);
   await setSessionCookie(await createSession(user.id));
-  const home: Record<string, string> = { clerk: "/merge", speaker: "/dashboard", leader: "/dashboard", moderator: "/moderation" };
+  const home: Record<string, string> = { clerk: "/clerk", speaker: "/dashboard", leader: "/dashboard", moderator: "/moderation" };
   redirect(next.startsWith("/") ? next : home[user.role] ?? "/");
 }
 
@@ -162,5 +165,44 @@ export async function appealAction(proposalId: string, text: string, billSlug: s
 export async function decideAppealAction(appealId: string, outcome: "upheld" | "overturned", reason: string): Promise<ActionResult> {
   const r = await toResult(async () => { await decideAppeal(await requireUser(), appealId, outcome, reason); return undefined; });
   if (r.ok) revalidatePath("/moderation");
+  return r;
+}
+
+/* ---------- Clerk's Office ---------- */
+export async function intakeBillAction(input: IntakeInput): Promise<ActionResult<{ slug: string }>> {
+  const r = await toResult(async () => ({ slug: (await intakeGazettedBill(await requireUser(), input)).slug }));
+  if (r.ok) { revalidatePath("/clerk"); revalidatePath("/"); revalidatePath("/dashboard"); }
+  return r;
+}
+
+export async function recordStageAction(input: StageInput): Promise<ActionResult<{ stage: string }>> {
+  const r = await toResult(async () => recordStage(await requireUser(), input));
+  if (r.ok) { revalidatePath("/clerk"); revalidatePath(`/bills/${input.billSlug}`); revalidatePath("/"); revalidatePath("/dashboard"); }
+  return r;
+}
+
+export async function setInputWindowAction(billSlug: string, opensAt: string, closesAt: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await setInputWindow(await requireUser(), billSlug, opensAt, closesAt); return undefined; });
+  if (r.ok) { revalidatePath("/clerk"); revalidatePath(`/bills/${billSlug}`); }
+  return r;
+}
+
+export async function searchPeopleAction(q: string): Promise<ActionResult<Awaited<ReturnType<typeof searchPeople>>>> {
+  return toResult(async () => {
+    const u = await requireUser();
+    if (!canVerifyAffiliations(u)) throw new DomainError("Only the Clerk can search accounts.", "forbidden");
+    return searchPeople(q);
+  });
+}
+
+export async function verifyAffiliationAction(input: AffiliationInput): Promise<ActionResult> {
+  const r = await toResult(async () => { await verifyAffiliation(await requireUser(), input); return undefined; });
+  if (r.ok) revalidatePath("/clerk");
+  return r;
+}
+
+export async function revokeAffiliationAction(id: string, reason: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await revokeAffiliation(await requireUser(), id, reason); return undefined; });
+  if (r.ok) revalidatePath("/clerk");
   return r;
 }
