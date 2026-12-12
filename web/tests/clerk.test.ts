@@ -82,6 +82,7 @@ describe("bill intake", () => {
     const clerk = await user("clerk");
     await expect(intakeGazettedBill(await user("speaker"), input())).rejects.toThrow(/Only the Clerk/);
     await expect(intakeGazettedBill(clerk, input({ publishedAt: iso(5) }))).rejects.toThrow(/future/);
+    await expect(intakeGazettedBill(clerk, input({ publishedAt: iso(1), inputOpensAt: "", inputClosesAt: "" }))).rejects.toThrow(/future/);
     await expect(intakeGazettedBill(clerk, input({ inputOpensAt: iso(-10) }))).rejects.toThrow(/before the bill is gazetted/);
     await expect(intakeGazettedBill(clerk, input({ inputClosesAt: "" }))).rejects.toThrow(/both dates/);
     await expect(intakeGazettedBill(clerk, input({ clauses: [] }))).rejects.toThrow(/clauses/);
@@ -128,8 +129,19 @@ describe("stage register", () => {
     await expect(recordStage(clerk, { billSlug: b.slug, stage: "committee", occurredAt: iso(-4) })).rejects.toThrow(/Name the committee/);
     await recordStage(clerk, { billSlug: b.slug, stage: "committee", occurredAt: iso(-4), committee: "Committee on Communications" });
     await expect(recordStage(clerk, { billSlug: b.slug, stage: "report_laid", occurredAt: iso(3) })).rejects.toThrow(/once it has happened/);
+    await expect(recordStage(clerk, { billSlug: b.slug, stage: "report_laid", occurredAt: iso(1) })).rejects.toThrow(/once it has happened/);
     const notes = await db.notification.findMany({ where: { userId: follower.id, type: "bill_updated" } });
     expect(notes.map((n) => n.title)).toEqual(expect.arrayContaining([expect.stringMatching(/First reading/), expect.stringMatching(/Committee/)]));
+  });
+
+  it("lets only one of two concurrent steps through", async () => {
+    const { clerk, b } = await gazetted(30);
+    const results = await Promise.allSettled([
+      recordStage(clerk, { billSlug: b.slug, stage: "first_reading", occurredAt: iso(-5) }),
+      recordStage(clerk, { billSlug: b.slug, stage: "committee", occurredAt: iso(-4), committee: "Committee on Communications" }),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await db.stageEvent.count({ where: { billId: b.id, stage: { in: ["first_reading", "committee"] } } })).toBe(1);
   });
 
   it("is for the Clerk only and ignores drafts", async () => {

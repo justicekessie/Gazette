@@ -10,6 +10,9 @@ import { recordVersion } from "./versions";
 
 const DAY = 86_400_000;
 
+/** Dates here are calendar days. Ghana keeps UTC, so "after today" means a later UTC date. */
+const isAfterToday = (d: Date) => d.toISOString().slice(0, 10) > new Date().toISOString().slice(0, 10);
+
 export interface IntakeClause { part: string; heading: string; text: string }
 export interface IntakeInput {
   title: string;
@@ -59,7 +62,7 @@ export async function intakeGazettedBill(clerk: User, input: IntakeInput) {
   const noticeNumber = required(input.noticeNumber, "The Gazette notice number", 1, 100);
   const publishedAt = date(input.publishedAt, "The Gazette date");
   if (!publishedAt) throw new DomainError("The Gazette date is required.");
-  if (publishedAt.getTime() > Date.now() + DAY) throw new DomainError("The Gazette date cannot be in the future. Record the bill once the Gazette is published.");
+  if (isAfterToday(publishedAt)) throw new DomainError("The Gazette date cannot be in the future. Record the bill once the Gazette is published.");
   const documentUrl = normaliseSpace(input.documentUrl ?? "") || null;
   if (documentUrl && !/^https:\/\//.test(documentUrl)) throw new DomainError("The document link must start with https://.");
   const opens = date(input.inputOpensAt, "The input window's start");
@@ -119,7 +122,7 @@ export async function recordStage(clerk: User, input: StageInput) {
   const stage = HOUSE_STAGES[to].key as HouseStage;
   const occurredAt = date(input.occurredAt, "The date");
   if (!occurredAt) throw new DomainError("Give the date of this step.");
-  if (occurredAt.getTime() > Date.now() + DAY) throw new DomainError("Record a step once it has happened, not in advance.");
+  if (isAfterToday(occurredAt)) throw new DomainError("Record a step once it has happened, not in advance.");
   if (bill.gazettedAt && occurredAt < bill.gazettedAt) throw new DomainError("A step cannot be dated before the bill was gazetted.");
   const last = await db.stageEvent.findFirst({ where: { billId: bill.id }, orderBy: { occurredAt: "desc" } });
   if (last && occurredAt < last.occurredAt) throw new DomainError(`This date is before the last recorded step (${stageLabel(last.stage)}).`);
@@ -139,15 +142,20 @@ export async function recordStage(clerk: User, input: StageInput) {
   if (stage === "committee" && !committee && !bill.committee) throw new DomainError("Name the committee the bill is referred to.");
 
   return db.$transaction(async (tx) => {
-    await tx.stageEvent.create({ data: { billId: bill.id, stage, occurredAt, reference, note, recordedById: clerk.id } });
-    await tx.bill.update({
-      where: { id: bill.id },
+    // Move the bill only if no one else recorded a step since it was read above, so two
+    // concurrent requests cannot both pass validation and leave the stages out of order.
+    const moved = await tx.bill.updateMany({
+      where: { id: bill.id, stage: bill.stage },
       data: {
         stage,
         ...(reachesFirstReading ? { firstReadingAt: occurredAt } : {}),
         ...(committee ? { committee } : {}),
       },
     });
+    if (moved.count !== 1) throw new DomainError("Another step was recorded for this bill just now. Reload and try again.", "conflict");
+    const latest = await tx.stageEvent.findFirst({ where: { billId: bill.id }, orderBy: { occurredAt: "desc" } });
+    if (latest && occurredAt < latest.occurredAt) throw new DomainError(`This date is before the last recorded step (${stageLabel(latest.stage)}).`);
+    await tx.stageEvent.create({ data: { billId: bill.id, stage, occurredAt, reference, note, recordedById: clerk.id } });
     const followers = await followersOf(tx, bill.id);
     await notify(tx, followers, { type: "bill_updated", link: `/bills/${bill.slug}`, title: `${bill.title}: ${stageLabel(stage)}`, body: `The Clerk recorded ${stageLabel(stage).toLowerCase()} on ${occurredAt.toISOString().slice(0, 10)}.${reference ? ` ${reference}.` : ""}` });
     await audit(clerk.id, "bill.stage", `bill:${bill.id}`, { from: bill.stage, to: stage, occurredAt: occurredAt.toISOString(), reference }, tx);
