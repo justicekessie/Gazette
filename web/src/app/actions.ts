@@ -51,10 +51,17 @@ export async function demoSignIn(formData: FormData) {
   if (!demoMode()) throw new Error("Demo sign-in is disabled");
   const card = String(formData.get("card"));
   if (!DEMO_ACCOUNTS.some((a) => a.card === card)) throw new Error("Unknown demo account");
-  const user = await db.user.findUnique({ where: { ghanaCardHash: hmac(card) } });
-  if (!user) throw new Error("Demo account missing: run npm run db:seed");
-  await setSessionCookie(await createSession(user.id));
   const next = String(formData.get("next") || "");
+  // Show setup problems on the demo page instead of a generic server error.
+  let hash: string;
+  try {
+    hash = hmac(card);
+  } catch {
+    redirect(`/demo?error=secret`);
+  }
+  const user = await db.user.findUnique({ where: { ghanaCardHash: hash } });
+  if (!user) redirect(`/demo?error=missing${next ? `&next=${encodeURIComponent(next)}` : ""}`);
+  await setSessionCookie(await createSession(user.id));
   const home: Record<string, string> = { clerk: "/merge", speaker: "/dashboard", moderator: "/moderation" };
   redirect(next.startsWith("/") ? next : home[user.role] ?? "/");
 }
