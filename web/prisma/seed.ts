@@ -126,6 +126,12 @@ const REFERENCES = [
 ];
 
 async function main() {
+  // The seed replaces ALL data. Refuse to touch a database that already has data unless asked to.
+  const existing = await db.bill.count();
+  if (existing > 0 && !process.argv.includes("--reset")) {
+    console.error(`This database already has ${existing} bills. The seed replaces ALL data with sample data.\nRun "npm run db:seed:reset" only if you really mean to erase it.`);
+    process.exit(1);
+  }
   // Wipe in dependency order.
   await db.auditEvent.deleteMany(); await db.notification.deleteMany(); await db.follow.deleteMany(); await db.appeal.deleteMany(); await db.report.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
   await db.changeRequest.deleteMany(); await db.aICheckRun.deleteMany(); await db.support.deleteMany(); await db.proposal.deleteMany();

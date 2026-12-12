@@ -51,7 +51,7 @@ AI assists, and people decide. Every AI output is labelled, cited and reviewed b
 The working application is in [`web/`](web/): Next.js, Prisma and TypeScript. It includes Ghana Card sign-in (with a mock NIA provider until a real integration is contracted), the bill reader with proposals and support, the Drafting Room with Claude-powered or rule-based contradiction checks, the Merge Panel with hash-chained versions, and the leadership dashboard with drafter appointments. To run it locally:
 
 ```bash
-cd web && npm install && cp .env.example .env && npm run setup && npm run dev
+cd web && npm install && cp .env.example .env && npm run setup && npm run dev   # needs PostgreSQL; see web/README.md
 ```
 
 Before the first run, set `APP_SECRET` in `web/.env` to a long random value. See [`web/README.md`](web/README.md) for the demo accounts, the architecture and what is needed before production.

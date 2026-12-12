@@ -1,15 +1,16 @@
-// Gazette data model.
-// SQLite for local development. The schema avoids SQLite-only features so it can move to
-// PostgreSQL by changing the provider below. Enum-like fields are strings checked in code
-// (see src/lib/domain.ts) so the same schema works on both databases.
+// Gazette data model (PostgreSQL).
+// Enum-like fields are strings checked in code (see src/lib/domain.ts).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  /// Pooled connection used by the running app (on Vercel / Neon, the pooled URL with ?pgbouncer=true).
+  url       = env("DATABASE_URL")
+  /// Direct (unpooled) connection used by migrations.
+  directUrl = env("DIRECT_URL")
 }
 
 /// A verified person. We never store a Ghana Card number or phone number in clear:
