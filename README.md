@@ -4,7 +4,7 @@
 
 Gazette is a citizen legislative participation and collaborative drafting platform designed for the Parliament of Ghana. Any verified Ghanaian can read a gazetted bill and propose changes clause by clause. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into version-controlled change requests. The Office of the Clerk decides each change, and every decision comes with a public reason.
 
-> **Status:** concept and interactive prototype. All bills, people, organisations and figures shown are **fictional sample data**. This is not an official Parliament of Ghana service.
+> **Status:** working MVP in `web/` (demo data and a mock identity provider), plus the interactive prototype. All bills, people, organisations and figures shown are **fictional sample data**. This is not an official Parliament of Ghana service.
 
 ![Home](docs/screenshots/01-home.png)
 
@@ -46,9 +46,23 @@ Gazette follows GitHub's collaboration pattern, adapted for Parliament:
 
 AI assists, and people decide. Every AI output is labelled, cited and reviewed by a person.
 
+## The app
+
+The working application is in [`web/`](web/): Next.js, Prisma and TypeScript. It includes Ghana Card sign-in (with a mock NIA provider until a real integration is contracted), the bill reader with proposals and support, the Drafting Room with Claude-powered or rule-based contradiction checks, the Merge Panel with hash-chained versions, and the leadership dashboard with drafter appointments. To run it locally:
+
+```bash
+cd web && npm install && cp .env.example .env && npm run setup && npm run dev
+```
+
+Before the first run, set `APP_SECRET` in `web/.env` to a long random value. See [`web/README.md`](web/README.md) for the demo accounts, the architecture and what is needed before production.
+
 ## Interactive prototype
 
+**▶ Live prototype:** https://claude.ai/artifact/GsUnYYxoZzDfKvsTsK7BcD (private until shared; works on desktop and on phones)
+
 A complete, clickable desktop prototype is in [`prototype/index.html`](prototype/index.html). It is a single file with no build step.
+
+To link to a screen directly, add `#bill-pda`, `#drafting`, `#merge`, `#dashboard` or `#how` to the link (the drafting, merge and dashboard screens need the matching role selected).
 
 ```bash
 open prototype/index.html        # macOS
@@ -90,6 +104,21 @@ The bill reader adapts below 860 px. To try it, open the prototype in your brows
 | Reading | Proposals (bottom sheet) | Clause list |
 |---|---|---|
 | <img src="docs/screenshots/07-mobile-reader.png" width="250" alt="Mobile bill reader"> | <img src="docs/screenshots/08-mobile-proposals.png" width="250" alt="Mobile proposals sheet"> | <img src="docs/screenshots/09-mobile-clauses.png" width="250" alt="Mobile clause list"> |
+
+The **Drafting Room** and **Merge Panel** also work on a phone, so drafters and Clerk's officers can work away from their desks:
+
+- **Drafting Room:** a full-width clause editor with a live diff and inline AI check results. The action bar opens the clause list and the citizen proposals (*Use wording* and *Link* work from the sheet), and **Submit** opens the change request.
+- **Merge Panel:** a list-then-detail flow. The review queue is a full-width list; tapping a request opens its review with the diff, rationale and AI checks. The action bar goes back to the queue, opens the evidence sheet (linked proposals and supporters), and **Decide** jumps to the stacked decision options.
+
+| Drafting Room | Review queue | Reviewing a change request |
+|---|---|---|
+| <img src="docs/screenshots/10-mobile-drafting.png" width="250" alt="Mobile Drafting Room"> | <img src="docs/screenshots/11-mobile-queue.png" width="250" alt="Mobile review queue"> | <img src="docs/screenshots/12-mobile-review.png" width="250" alt="Mobile change request review"> |
+
+The **Leadership dashboard** works on a phone too. It has a 2×2 grid of headline figures, sticky section chips (Overview · Pipeline · Citizens say · Regions) that highlight as you scroll, a pipeline you swipe sideways, theme bars with the label above each bar, and the top 6 regions with a *Show all 16 regions* toggle.
+
+| Overview | What citizens are saying |
+|---|---|
+| <img src="docs/screenshots/13-mobile-dashboard.png" width="250" alt="Mobile leadership dashboard"> | <img src="docs/screenshots/14-mobile-dashboard-themes.png" width="250" alt="Mobile dashboard themes and AI briefing"> |
 
 ## Key features
 
@@ -137,8 +166,9 @@ The bill reader adapts below 860 px. To try it, open the prototype in your brows
 ├── docs/
 │   ├── PRD.md              # Product requirements document
 │   └── screenshots/        # Prototype screenshots
-└── prototype/
-    └── index.html          # Interactive desktop prototype (single file, no build)
+├── prototype/
+│   └── index.html          # Interactive prototype (single file, no build): the design reference
+└── web/                    # The application (Next.js + Prisma + TypeScript)
 ```
 
 ## Contributing

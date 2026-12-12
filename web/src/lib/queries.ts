@@ -1,0 +1,149 @@
+import type { User } from "@prisma/client";
+import { db } from "./db";
+import { publicName, REGIONS, type CheckFlag } from "./domain";
+import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
+import { daysBetween } from "./text";
+
+function windowInfo(b: { stage: number; inputOpensAt: Date; inputClosesAt: Date }) {
+  const now = new Date();
+  const open = inputOpen(b, now);
+  const total = Math.max(1, daysBetween(b.inputOpensAt, b.inputClosesAt));
+  const left = Math.max(0, daysBetween(now, b.inputClosesAt));
+  return { open, daysLeft: left, pct: Math.min(100, Math.round(((total - left) / total) * 100)) };
+}
+
+export async function homeBills() {
+  const bills = await db.bill.findMany({
+    orderBy: [{ stage: "asc" }, { gazettedAt: "desc" }],
+    include: { clauses: { orderBy: { order: "asc" }, select: { key: true, num: true, heading: true, text: true } }, _count: { select: { proposals: true } } },
+  });
+  const participants = await db.$queryRaw<{ billId: string; n: bigint }[]>`
+    SELECT p.billId as billId, COUNT(DISTINCT s.userId) as n FROM Support s JOIN Proposal p ON p.id = s.proposalId GROUP BY p.billId`;
+  const pmap = new Map(participants.map((r) => [r.billId, Number(r.n)]));
+  return bills.map((b) => ({
+    slug: b.slug, title: b.title, summary: b.summary, stage: b.stage, tags: b.tags.split(",").filter(Boolean),
+    version: b.currentVersion, clauses: b.clauses, proposals: b._count.proposals, participants: pmap.get(b.id) ?? 0,
+    ...windowInfo(b),
+  }));
+}
+export type HomeBill = Awaited<ReturnType<typeof homeBills>>[number];
+
+export async function platformStats() {
+  const [users, proposals, answered, bills] = await Promise.all([
+    db.user.count({ where: { role: "citizen" } }),
+    db.proposal.count(),
+    db.proposal.count({ where: { status: { not: "under_review" } } }),
+    db.bill.count(),
+  ]);
+  return { users, proposals, bills, answeredPct: proposals ? Math.round((answered / proposals) * 100) : 0 };
+}
+
+export async function billView(slug: string, user: User | null) {
+  const bill = await db.bill.findUnique({
+    where: { slug },
+    include: {
+      clauses: { orderBy: { order: "asc" } },
+      proposals: { where: { moderation: "visible" }, include: { author: true }, orderBy: { createdAt: "desc" } },
+      decisions: { orderBy: { createdAt: "desc" }, include: { clause: true } },
+      versions: { orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!bill) return null;
+  const mine = user
+    ? new Set((await db.support.findMany({ where: { userId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((s) => s.proposalId))
+    : new Set<string>();
+  const clauseKey = new Map(bill.clauses.map((c) => [c.id, c.key]));
+  return {
+    slug: bill.slug, title: bill.title, summary: bill.summary, sponsor: bill.sponsor, committee: bill.committee,
+    stage: bill.stage, version: bill.currentVersion, gazettedAt: bill.gazettedAt.toISOString(), firstReadingAt: bill.firstReadingAt.toISOString(),
+    ...windowInfo(bill),
+    canPropose: canPropose(user, bill),
+    canDraft: await canDraft(user, bill.id),
+    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, plain: c.plain })),
+    changedKeys: [...new Set(bill.versions.filter((v) => v.clauseKey).map((v) => v.clauseKey!))],
+    proposals: bill.proposals.map((p) => ({
+      id: p.id, clauseKey: clauseKey.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, reply: p.reply,
+      supportCount: p.supportCount, supported: mine.has(p.id), author: publicName(p.author), mine: p.authorId === user?.id,
+      createdAt: p.createdAt.toISOString(),
+    })),
+    decisions: bill.decisions.map((d) => ({ id: d.id, clauseNum: d.clause.num, clauseHeading: d.clause.heading, targetType: d.targetType, targetRef: d.targetRef, outcome: d.outcome, reason: d.reason, version: d.version, createdAt: d.createdAt.toISOString() })),
+    versions: bill.versions.map((v) => ({ number: v.number, source: v.source, clauseKey: v.clauseKey, oldText: v.oldText, newText: v.newText, hash: v.hash, createdAt: v.createdAt.toISOString() })),
+  };
+}
+export type BillView = NonNullable<Awaited<ReturnType<typeof billView>>>;
+
+export async function draftingBills(user: User | null) {
+  const ids = await draftableBillIds(user);
+  return db.bill.findMany({ where: ids === "all" ? { stage: { lte: 4 } } : { id: { in: ids } }, orderBy: { gazettedAt: "desc" }, select: { slug: true, title: true } });
+}
+
+export async function draftingView(slug: string, user: User) {
+  const bill = await db.bill.findUnique({
+    where: { slug },
+    include: {
+      clauses: { orderBy: { order: "asc" } },
+      proposals: { where: { moderation: "visible" }, include: { author: true }, orderBy: { supportCount: "desc" } },
+      changeRequests: { orderBy: { createdAt: "desc" }, select: { code: true, title: true, status: true, clauseId: true } },
+    },
+  });
+  if (!bill || !(await canDraft(user, bill.id))) return null;
+  const keyOf = new Map(bill.clauses.map((c) => [c.id, c.key]));
+  return {
+    slug: bill.slug, title: bill.title, version: bill.currentVersion,
+    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, heading: c.heading, text: c.text })),
+    proposals: bill.proposals.map((p) => ({ id: p.id, clauseKey: keyOf.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, supportCount: p.supportCount, author: publicName(p.author) })),
+    changeRequests: bill.changeRequests.map((r) => ({ code: r.code, title: r.title, status: r.status, clauseKey: keyOf.get(r.clauseId)! })),
+  };
+}
+export type DraftingView = NonNullable<Awaited<ReturnType<typeof draftingView>>>;
+
+export async function mergeQueue() {
+  const crs = await db.changeRequest.findMany({
+    orderBy: { createdAt: "desc" },
+    include: { bill: true, clause: true, author: true, checkRun: true, links: { include: { proposal: { include: { author: true } } } } },
+  });
+  const decisions = await db.decision.findMany({ where: { targetType: "change_request" }, include: { decidedBy: true } });
+  const dmap = new Map(decisions.map((d) => [d.targetRef, d]));
+  return Promise.all(crs.map(async (r) => {
+    const others = await db.proposal.findMany({ where: { clauseId: r.clauseId, id: { notIn: r.links.map((l) => l.proposalId) }, moderation: "visible" }, orderBy: { supportCount: "desc" }, take: 10 });
+    const d = dmap.get(r.code);
+    return {
+      code: r.code, title: r.title, status: r.status, billTitle: r.bill.title, billSlug: r.bill.slug, clauseNum: r.clause.num, clauseHeading: r.clause.heading,
+      author: r.author.fullName ?? publicName(r.author), authorRole: r.author.title ?? publicName(r.author), authorId: r.authorId,
+      createdAt: r.createdAt.toISOString(), oldText: r.oldText, newText: r.newText, rationale: r.rationale,
+      currentText: r.clause.text, stale: r.status === "open" && r.clause.text !== r.oldText,
+      flags: (r.checkRun ? JSON.parse(r.checkRun.results) : []) as CheckFlag[],
+      checkEngine: r.checkRun?.engine ?? null, checkModel: r.checkRun?.model ?? null,
+      linked: r.links.map((l) => ({ id: l.proposal.id, type: l.proposal.type, reason: l.proposal.reason, status: l.proposal.status, supportCount: l.proposal.supportCount, author: publicName(l.proposal.author) })),
+      others: others.map((p) => ({ id: p.id, reason: p.reason, supportCount: p.supportCount })),
+      decision: d ? { outcome: d.outcome, reason: d.reason, by: d.decidedBy.fullName ?? "Merge Panel", at: d.createdAt.toISOString() } : null,
+    };
+  }));
+}
+export type QueueItem = Awaited<ReturnType<typeof mergeQueue>>[number];
+
+export async function dashboard() {
+  const [bills, citizens, proposals, answered, openCRs, merged, themes, regionRows, appointments, candidates] = await Promise.all([
+    db.bill.findMany({ orderBy: { gazettedAt: "desc" }, select: { id: true, slug: true, title: true, stage: true } }),
+    db.user.count({ where: { role: "citizen" } }),
+    db.proposal.count(),
+    db.proposal.count({ where: { status: { not: "under_review" } } }),
+    db.changeRequest.count({ where: { status: "open" } }),
+    db.changeRequest.count({ where: { status: "merged" } }),
+    db.theme.findMany({ orderBy: { count: "desc" } }),
+    db.$queryRaw<{ region: string; n: bigint }[]>`
+      SELECT u.region as region, COUNT(DISTINCT u.id) as n FROM User u
+      WHERE u.id IN (SELECT userId FROM Support) OR u.id IN (SELECT authorId FROM Proposal) GROUP BY u.region`,
+    db.appointment.findMany({ where: { revokedAt: null, expiresAt: { gt: new Date() } }, include: { user: true, bill: true }, orderBy: { createdAt: "desc" } }),
+    db.user.findMany({ where: { role: "citizen", OR: [{ title: { not: null } }, { organisation: { not: null } }] }, orderBy: { createdAt: "asc" } }),
+  ]);
+  const rmap = new Map(regionRows.map((r) => [r.region, Number(r.n)]));
+  return {
+    bills,
+    kpis: { citizens, proposals, answeredPct: proposals ? Math.round((answered / proposals) * 100) : 0, openCRs, merged },
+    themes: themes.map((t) => ({ billId: t.billId, label: t.label, count: t.count })),
+    regions: REGIONS.map((r) => ({ region: r, n: rmap.get(r) ?? 0 })).sort((a, b) => b.n - a.n),
+    appointments: appointments.map((a) => ({ id: a.id, name: a.user.fullName ?? publicName(a.user), title: a.user.title ?? a.user.organisation ?? "", bill: a.bill.title, expiresAt: a.expiresAt.toISOString() })),
+    candidates: candidates.map((u) => ({ id: u.id, label: `${u.fullName ?? "Unnamed"} — ${u.title ?? u.organisation}` })),
+  };
+}

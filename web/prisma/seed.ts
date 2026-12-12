@@ -1,0 +1,215 @@
+/**
+ * Seeds the database with fictional sample data: six bills, officials, appointed drafters,
+ * ~300 synthetic citizens, proposals, support, change requests and themes.
+ * Everything here is sample data for development and demos.
+ */
+import { db } from "../src/lib/db";
+import { hmac } from "../src/lib/crypto";
+import { REGIONS } from "../src/lib/domain";
+import { recordVersion } from "../src/lib/services/versions";
+import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
+import { respondToProposal } from "../src/lib/services/merge";
+import { DEMO_ACCOUNTS } from "../src/lib/demo";
+
+
+const DAY = 86_400_000;
+const days = (n: number) => new Date(Date.now() + n * DAY);
+
+/** Deterministic PRNG so every seed produces the same data. */
+let s = 42;
+const rand = () => ((s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+
+type C = [key: string, part: string, heading: string, text: string, plain: string];
+interface SeedBill { slug: string; title: string; summary: string; sponsor: string; committee: string; tags: string; stage: number; gazetted: number; firstReading: number; closes: number; clauses: C[] }
+
+const BILLS: SeedBill[] = [
+  {
+    slug: "public-data-access", title: "Public Data Access Bill, 2026", stage: 1, gazetted: -11, firstReading: 6, closes: 11,
+    summary: "Requires public institutions to publish non-personal datasets in open, machine-readable formats and gives everyone a right to request data.",
+    sponsor: "Minister for Communications", committee: "Committee on Communications", tags: "Technology,Transparency",
+    clauses: [
+      ["s1", "Part I — Preliminary", "Short title and commencement", "This Act may be cited as the Public Data Access Act, 2026 and shall come into force on a date the Minister may, by legislative instrument, appoint.", "Names the law and lets the Minister decide the start date through a legislative instrument."],
+      ["s2", "Part I — Preliminary", "Object", "The object of this Act is to promote transparency and accountability by requiring public institutions to publish non-personal datasets in open, machine-readable formats.", "The purpose: government bodies should publish data (not about individuals) in formats computers can read."],
+      ["s3", "Part I — Preliminary", "Application", "This Act applies to every public institution, including Ministries, Departments, Agencies and Metropolitan, Municipal and District Assemblies.", "Covers all government bodies, including every district assembly."],
+      ["s4", "Part II — Publication of data", "Duty to publish", "(1) A public institution shall publish the datasets listed in the First Schedule within ninety days after the end of each financial year. (2) Datasets shall be published in an open, machine-readable format on the National Open Data Portal.", "Each year, institutions must publish listed data within 90 days, on one national website, in open formats."],
+      ["s5", "Part II — Publication of data", "Exempt data", "A public institution shall not publish data that (a) identifies an individual; (b) would prejudice national security; or (c) is subject to legal professional privilege.", "Personal data, security-sensitive data and legal advice must not be published."],
+      ["s6", "Part II — Publication of data", "Fees", "A public institution may charge a reasonable fee for access to a dataset published under section 4.", "Institutions could charge money to access the published data."],
+      ["s7", "Part II — Publication of data", "Requests for data", "A person may request a dataset not yet published, and the public institution shall respond within thirty days of receipt of the request.", "Anyone can ask for data that is not yet published; the institution has 30 days to reply."],
+      ["s8", "Part III — Oversight", "Monitoring", "The Data Commissioner shall monitor compliance with this Act and submit an annual report to Parliament.", "An official checks that institutions follow the law and reports to Parliament each year."],
+      ["s9", "Part III — Oversight", "Offence", "A head of a public institution who fails to comply with section 4 commits an offence and is liable on summary conviction to a fine of not more than five hundred penalty units.", "Heads of institutions who do not publish can be fined."],
+      ["s10", "Part III — Oversight", "Regulations", "The Minister may, by legislative instrument, make Regulations to give effect to this Act.", "The Minister can make detailed rules to implement the law."],
+    ],
+  },
+  {
+    slug: "community-water-management", title: "Community Water Management Bill, 2026", stage: 1, gazetted: -14, firstReading: 3, closes: 9,
+    summary: "Gives community water boards legal status, sets tariff rules and protects rural boreholes from contamination.",
+    sponsor: "Minister for Sanitation and Water Resources", committee: "Committee on Works and Housing", tags: "Water,Local government",
+    clauses: [
+      ["s1", "Part I — Community water boards", "Establishment of boards", "A District Assembly shall establish a Community Water Board for every community water system serving more than five hundred persons.", "Every water system serving 500+ people gets a local board."],
+      ["s2", "Part I — Community water boards", "Composition", "A Board shall consist of not fewer than five and not more than nine members elected by the community.", "Boards have 5–9 members elected by the community."],
+      ["s3", "Part II — Tariffs", "Tariff setting", "A Board may set tariffs for water supplied, subject to the approval of the District Assembly.", "Boards set water prices, but the District Assembly must approve them."],
+    ],
+  },
+  {
+    slug: "coastal-protection", title: "Coastal Erosion and Shoreline Protection Bill, 2026", stage: 1, gazetted: -8, firstReading: 9, closes: 13,
+    summary: "Creates a coastal setback zone, regulates sand winning on beaches and funds sea-defence works for vulnerable communities.",
+    sponsor: "Minister for Environment, Science and Innovation", committee: "Committee on Environment", tags: "Environment,Climate",
+    clauses: [
+      ["s1", "Part I — Setback zone", "Coastal setback zone", "No person shall erect a permanent structure within one hundred metres of the high-water mark without a permit issued under this Act.", "No permanent building within 100 m of the sea without a permit."],
+      ["s2", "Part I — Setback zone", "Sand winning", "A person shall not win sand from a beach except under a licence issued by the Authority.", "Taking sand from beaches requires a licence."],
+      ["s3", "Part II — Funding", "Shoreline Protection Fund", "There is established a Shoreline Protection Fund to finance sea-defence works and the relocation of affected households.", "Creates a fund for sea defences and moving affected families."],
+    ],
+  },
+  {
+    slug: "small-scale-mining", title: "Small-Scale Mining (Licensing Reform) Bill, 2026", stage: 2, gazetted: -38, firstReading: -22, closes: -22,
+    summary: "Digitises small-scale mining licences, introduces a reclamation bond and tightens penalties for mining in water bodies.",
+    sponsor: "Minister for Lands and Natural Resources", committee: "Committee on Lands and Forestry", tags: "Mining,Environment",
+    clauses: [
+      ["s1", "Part I — Licensing", "Electronic licensing", "An application for a small-scale mining licence shall be made electronically through the Minerals Commission licensing portal.", "Licence applications go online."],
+      ["s2", "Part I — Licensing", "Reclamation bond", "A licence holder shall deposit a reclamation bond of an amount prescribed by the Minerals Commission.", "Miners must pay a deposit to restore land later."],
+      ["s3", "Part II — Offences", "Mining in water bodies", "A person who mines in or within fifty metres of a water body commits an offence.", "Mining in or near rivers and lakes is a crime."],
+    ],
+  },
+  {
+    slug: "road-traffic-amendment", title: "Road Traffic (Amendment) Bill, 2026", stage: 5, gazetted: -70, firstReading: -55, closes: -55,
+    summary: "Introduces points-based licence penalties, camera enforcement and mandatory helmets for commercial motorbike riders.",
+    sponsor: "Minister for Roads and Highways", committee: "Committee on Roads and Transport", tags: "Transport,Safety",
+    clauses: [
+      ["s1", "Part I — Licences", "Penalty points", "The Authority shall record penalty points against the licence of a driver convicted of an offence specified in the Schedule.", "Drivers get penalty points for listed offences."],
+      ["s2", "Part I — Licences", "Camera enforcement", "Evidence from an approved traffic camera is admissible in proceedings for an offence under this Act.", "Traffic camera evidence can be used in court."],
+    ],
+  },
+  {
+    slug: "creative-arts-royalties", title: "Creative Arts Royalties Bill, 2026", stage: 6, gazetted: -130, firstReading: -115, closes: -115,
+    summary: "Sets up a transparent royalties collection system for musicians, film-makers and writers, with digital payment tracking.",
+    sponsor: "Minister for Tourism, Arts and Culture", committee: "Committee on Youth, Sports and Culture", tags: "Culture,Economy",
+    clauses: [
+      ["s1", "Part I — Royalties", "Collective management", "A collective management organisation shall publish a statement of royalties collected and distributed at least once every quarter.", "Royalty collectors must publish statements every quarter."],
+    ],
+  },
+];
+
+
+
+type P = [bill: string, clause: string, type: string, text: string, reason: string, support: number, region?: string];
+const PROPOSALS: P[] = [
+  ["public-data-access", "s6", "delete", "", "Open data should be free. Fees will lock out students, journalists and small businesses — and contradict the “open format” promise in section 4.", 137, "Greater Accra"],
+  ["public-data-access", "s6", "amend", "A public institution shall not charge a fee for access to a dataset published under section 4, but may recover the reasonable cost of preparing a dataset requested under section 7.", "Keeps published data free while allowing cost recovery for special requests.", 44],
+  ["public-data-access", "s4", "amend", "(1) A public institution shall publish the datasets listed in the First Schedule within sixty days after the end of each financial year. (2) Datasets shall be published in an open, machine-readable format on the National Open Data Portal.", "Ninety days is too long; budget data is stale by then.", 29, "Ashanti"],
+  ["public-data-access", "s7", "amend", "A person may request a dataset not yet published, and the public institution shall respond within fourteen days of receipt of the request.", "Align with the Right to Information Act, 2019 (Act 989), which uses fourteen days.", 113, "Northern"],
+  ["public-data-access", "s9", "amend", "A head of a public institution who fails to comply with section 4 commits an offence and is liable on summary conviction to a fine of not more than one thousand penalty units.", "Five hundred penalty units is too small to change behaviour in large agencies.", 74, "Volta"],
+  ["public-data-access", "s5", "insert", "(d) personal data contained in a dataset shall be anonymised in accordance with the Data Protection Act, 2012 (Act 843) before publication.", "Many useful datasets contain some personal data; anonymise rather than withhold everything.", 61, "Central"],
+  ["public-data-access", "s3", "amend", "This Act applies to every public institution and to every traditional council that receives public funds.", "Traditional councils also receive public money.", 4, "Upper East"],
+  ["public-data-access", "s2", "keep", "", "Clear and well-written. Please keep as is.", 18, "Western"],
+  ["public-data-access", "s8", "amend", "The Data Commissioner shall monitor compliance with this Act and submit a report to Parliament every six months.", "Annual is too infrequent to catch problems early.", 10, "Bono"],
+  ["community-water-management", "s3", "amend", "A Board may set tariffs for water supplied, subject to the approval of the District Assembly and a maximum tariff prescribed by the Public Utilities Regulatory Commission.", "Protect poor rural households from very high prices.", 96, "Savannah"],
+  ["community-water-management", "s2", "insert", "At least two members of a Board shall be women.", "Women carry most of the water burden in our communities.", 47, "Upper West"],
+  ["coastal-protection", "s2", "amend", "A person shall not win sand from a beach.", "Licences are abused; ban sand winning entirely.", 77, "Central"],
+  ["small-scale-mining", "s3", "amend", "A person who mines in or within one hundred metres of a water body commits an offence.", "Fifty metres is not enough to protect rivers.", 150, "Western North"],
+];
+
+const THEMES: Record<string, [string, number][]> = {
+  "public-data-access": [["Remove fees for open data", 181], ["Shorten the 30-day response time", 113], ["Stronger sanctions for non-compliance", 74], ["Anonymise personal data first", 61], ["Fund Assemblies to comply", 32]],
+  "community-water-management": [["Cap tariffs for rural households", 96], ["Women on every water board", 47], ["Protect boreholes from mining", 39]],
+  "coastal-protection": [["Ban beach sand winning outright", 77], ["Compensation for relocated households", 53]],
+  "small-scale-mining": [["Ban mining in all water bodies", 150], ["Reclamation bond too low", 85], ["Local community consent", 64]],
+  "road-traffic-amendment": [["Fair appeal process for camera fines", 70], ["Helmet subsidy for riders", 43]],
+  "creative-arts-royalties": [["Publish royalty statements monthly", 101], ["Cover digital streaming", 90]],
+};
+
+const REFERENCES = [
+  { citation: "Act 989, s.23", title: "Right to Information Act, 2019 (Act 989)", text: "An application for access to information shall be dealt with as soon as possible and in any case not later than fourteen days after the date of receipt of the application.", isSample: true },
+  { citation: "Act 843", title: "Data Protection Act, 2012 (Act 843)", text: "A person who processes personal data shall ensure that the data is processed without infringing the privacy rights of the data subject, lawfully and in a reasonable manner.", isSample: true },
+];
+
+async function main() {
+  // Wipe in dependency order.
+  await db.auditEvent.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
+  await db.changeRequest.deleteMany(); await db.aICheckRun.deleteMany(); await db.support.deleteMany(); await db.proposal.deleteMany();
+  await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.clause.deleteMany();
+  await db.bill.deleteMany(); await db.session.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
+  await db.referenceDoc.deleteMany();
+
+  await db.referenceDoc.createMany({ data: REFERENCES });
+
+  const accounts = new Map<string, Awaited<ReturnType<typeof db.user.create>>>();
+  for (const a of DEMO_ACCOUNTS) {
+    const u = await db.user.create({
+      data: {
+        ghanaCardHash: hmac(a.card), phoneHash: hmac("0200000000"), region: a.region, fullName: a.fullName, role: a.role,
+        title: "title" in a ? a.title : null, organisation: "organisation" in a ? a.organisation : null,
+        displayMode: a.role === "citizen" && !("title" in a) && !("organisation" in a) ? "region" : "full",
+      },
+    });
+    accounts.set(a.card, u);
+  }
+  const [citizen, mp, cso, expert, clerk, speaker] = DEMO_ACCOUNTS.map((a) => accounts.get(a.card)!);
+
+  // Synthetic citizens, weighted towards populous regions.
+  const weights = REGIONS.map((_, i) => 1 / (1 + i * 0.35));
+  const wsum = weights.reduce((a, b) => a + b, 0);
+  const pickRegion = () => { let r = rand() * wsum; for (let i = 0; i < REGIONS.length; i++) { r -= weights[i]; if (r <= 0) return REGIONS[i]; } return REGIONS[0]; };
+  const synth = [];
+  for (let i = 0; i < 320; i++) {
+    synth.push(await db.user.create({ data: { ghanaCardHash: hmac(`synthetic-${i}`), phoneHash: hmac(`synthetic-phone-${i}`), region: pickRegion() } }));
+  }
+
+  const bills = new Map<string, { id: string; slug: string }>();
+  for (const b of BILLS) {
+    const bill = await db.bill.create({
+      data: {
+        slug: b.slug, title: b.title, summary: b.summary, sponsor: b.sponsor, committee: b.committee, tags: b.tags, stage: b.stage,
+        gazettedAt: days(b.gazetted), firstReadingAt: days(b.firstReading), inputOpensAt: days(b.gazetted), inputClosesAt: days(b.closes),
+        clauses: { create: b.clauses.map(([key, part, heading, text, plain], i) => ({ key, num: i + 1, part, heading, text, plain, order: i })) },
+        themes: { create: (THEMES[b.slug] ?? []).map(([label, count]) => ({ label, count })) },
+      },
+    });
+    await recordVersion(db, bill, "1.0", "gazette");
+    bills.set(b.slug, bill);
+  }
+
+  // Proposals with support from distinct synthetic citizens.
+  const created: string[] = [];
+  for (const [i, [slug, key, type, text, reason, support, region]] of PROPOSALS.entries()) {
+    const bill = bills.get(slug)!;
+    const clause = await db.clause.findUniqueOrThrow({ where: { billId_key: { billId: bill.id, key } } });
+    const pool = synth.filter((u) => !region || u.region === region);
+    const author = (pool.length ? pool : synth)[Math.floor(rand() * (pool.length || synth.length))];
+    const supporters = new Set<string>([author.id]);
+    while (supporters.size < Math.min(support, synth.length)) supporters.add(synth[Math.floor(rand() * synth.length)].id);
+    const p = await db.proposal.create({
+      data: {
+        billId: bill.id, clauseId: clause.id, authorId: author.id, type, text, reason, supportCount: supporters.size,
+        createdAt: new Date(Date.now() - (i + 1) * 7 * 3600_000),
+        supports: { create: [...supporters].map((userId) => ({ userId })) },
+      },
+    });
+    created.push(p.id);
+  }
+
+  // Appointments: drafters for the open bills.
+  const pda = bills.get("public-data-access")!;
+  for (const [u, b] of [[mp, pda], [cso, pda], [expert, pda], [mp, bills.get("community-water-management")!], [expert, bills.get("coastal-protection")!]] as const)
+    await db.appointment.create({ data: { userId: u.id, billId: b.id, appointedById: speaker.id, expiresAt: days(60) } });
+
+  // Open change requests (rule-based checks at seed time; no AI calls).
+  const crs = [
+    { by: mp, key: "s6", title: "Remove access fees for published datasets", text: PROPOSALS[1][3], links: [created[0], created[1]],
+      rationale: "Adopts the Open Data Coalition wording. Resolves the conflict between “open format” in section 4(2) and fees in section 6." },
+    { by: cso, key: "s7", title: "Align response time with the Right to Information Act", text: PROPOSALS[3][3], links: [created[3]],
+      rationale: "Consistency with Act 989 avoids two different deadlines for similar requests." },
+    { by: expert, key: "s9", title: "Increase penalty for failure to publish", links: [created[4]],
+      text: "A head of a public institution who fails to comply with section 4 commits an offence and is liable on summary conviction to a fine of not less than two hundred and fifty penalty units and not more than one thousand penalty units.",
+      rationale: "Introduces a minimum fine and raises the maximum, responding to citizens who said the current fine is too small." },
+  ];
+  for (const c of crs) {
+    const run = await runChecks(c.by, pda.slug, c.key, c.text, { useAI: false });
+    await openChangeRequest(c.by, { billSlug: pda.slug, clauseKey: c.key, newText: c.text, rationale: c.rationale, checkRunId: run.checkRunId, proposalIds: c.links, title: c.title });
+  }
+
+  await respondToProposal(clerk, created[6], "not_adopted", "Outside the scope of this Bill. The Committee has referred the matter to the relevant Ministry for separate legislation.");
+
+  console.log(`Seeded ${BILLS.length} bills, ${PROPOSALS.length} proposals, ${synth.length + DEMO_ACCOUNTS.length} users, ${crs.length} change requests.`);
+}
+
+main().then(() => db.$disconnect()).catch(async (e) => { console.error(e); await db.$disconnect(); process.exit(1); });

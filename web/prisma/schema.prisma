@@ -1,0 +1,300 @@
+// Gazette data model.
+// SQLite for local development. The schema avoids SQLite-only features so it can move to
+// PostgreSQL by changing the provider below. Enum-like fields are strings checked in code
+// (see src/lib/domain.ts) so the same schema works on both databases.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A verified person. We never store a Ghana Card number or phone number in clear:
+/// only HMAC-SHA256 hashes keyed with APP_SECRET, used to enforce one person, one account.
+model User {
+  id            String   @id @default(cuid())
+  ghanaCardHash String   @unique
+  phoneHash     String
+  region        String
+  /// Real name is optional and never shown unless the user chooses "full" display.
+  fullName      String?
+  /// "region" (Verified citizen · Region), "initials" or "full"
+  displayMode   String   @default("region")
+  /// Global role: citizen | clerk | speaker | admin. Drafting rights are per bill (Appointment).
+  role          String   @default("citizen")
+  /// Set for officials, MPs and CSO representatives, e.g. "MP · Committee on Communications".
+  title         String?
+  organisation  String?
+  verifiedAt    DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  sessions       Session[]
+  proposals      Proposal[]
+  supports       Support[]
+  changeRequests ChangeRequest[] @relation("CRAuthor")
+  decisionsMade  Decision[]
+  appointments   Appointment[]   @relation("Appointee")
+  appointedBy    Appointment[]   @relation("Appointer")
+  checkRuns      AICheckRun[]
+  auditEvents    AuditEvent[]
+}
+
+model Session {
+  /// SHA-256 of the random session token kept in the cookie.
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// One sign-in attempt: card verified with the identity provider, OTP sent to the phone.
+model VerificationChallenge {
+  id            String    @id @default(cuid())
+  ghanaCardHash String
+  phoneHash     String
+  region        String
+  fullName      String?
+  codeHash      String
+  attempts      Int       @default(0)
+  expiresAt     DateTime
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+model Bill {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  summary        String
+  sponsor        String
+  committee      String
+  /// Comma-separated topic tags.
+  tags           String   @default("")
+  /// Index into STAGES in src/lib/domain.ts.
+  stage          Int      @default(0)
+  urgent         Boolean  @default(false)
+  gazettedAt     DateTime
+  firstReadingAt DateTime
+  inputOpensAt   DateTime
+  inputClosesAt  DateTime
+  currentVersion String   @default("1.0")
+  createdAt      DateTime @default(now())
+
+  clauses        Clause[]
+  versions       BillVersion[]
+  proposals      Proposal[]
+  changeRequests ChangeRequest[]
+  decisions      Decision[]
+  appointments   Appointment[]
+  themes         Theme[]
+  checkRuns      AICheckRun[]
+}
+
+model Clause {
+  id      String  @id @default(cuid())
+  billId  String
+  bill    Bill    @relation(fields: [billId], references: [id], onDelete: Cascade)
+  /// Stable key that survives renumbering, e.g. "s6".
+  key     String
+  num     Int
+  part    String
+  heading String
+  text    String
+  /// Plain-language summary (AI-drafted, human-checked).
+  plain   String?
+  order   Int
+
+  proposals      Proposal[]
+  changeRequests ChangeRequest[]
+  decisions      Decision[]
+
+  @@unique([billId, key])
+  @@index([billId, order])
+}
+
+/// Immutable snapshot of a bill after publication or a merge. Hash-chained for tamper evidence.
+model BillVersion {
+  id        String   @id @default(cuid())
+  billId    String
+  bill      Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  number    String
+  /// JSON array of {key, num, heading, text}.
+  snapshot  String
+  hash      String
+  prevHash  String?
+  /// What produced it: "gazette" or a change request code.
+  source    String
+  /// For merges: the clause changed and its old/new text, for the diff view.
+  clauseKey String?
+  oldText   String?
+  newText   String?
+  createdAt DateTime @default(now())
+
+  @@unique([billId, number])
+}
+
+model Proposal {
+  id           String   @id @default(cuid())
+  billId       String
+  bill         Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseId     String
+  clause       Clause   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User     @relation(fields: [authorId], references: [id])
+  /// keep | amend | delete | insert
+  type         String
+  text         String   @default("")
+  reason       String
+  /// under_review | adopted | partly_adopted | not_adopted | withdrawn
+  status       String   @default("under_review")
+  reply        String?
+  /// Denormalised count of Support rows, kept in step inside transactions.
+  supportCount Int      @default(0)
+  /// visible | held | removed
+  moderation   String   @default("visible")
+  createdAt    DateTime @default(now())
+
+  supports Support[]
+  links    ChangeRequestProposal[]
+
+  @@index([billId, clauseId])
+}
+
+model Support {
+  proposalId String
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([proposalId, userId])
+}
+
+/// Drafting rights for one bill, granted by leadership, with an expiry.
+model Appointment {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation("Appointee", fields: [userId], references: [id], onDelete: Cascade)
+  billId        String
+  bill          Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  appointedById String
+  appointedBy   User      @relation("Appointer", fields: [appointedById], references: [id])
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([billId, userId])
+}
+
+model ChangeRequest {
+  id          String    @id @default(cuid())
+  /// Human-readable code, e.g. "CR-101".
+  code        String    @unique
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseId    String
+  clause      Clause    @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User      @relation("CRAuthor", fields: [authorId], references: [id])
+  baseVersion String
+  title       String
+  rationale   String
+  /// Clause text when the request was opened, and the proposed text.
+  oldText     String
+  newText     String
+  /// open | merged | rejected
+  status      String    @default("open")
+  checkRunId  String?
+  checkRun    AICheckRun? @relation(fields: [checkRunId], references: [id])
+  createdAt   DateTime  @default(now())
+  decidedAt   DateTime?
+
+  links     ChangeRequestProposal[]
+}
+
+model ChangeRequestProposal {
+  changeRequestId String
+  changeRequest   ChangeRequest @relation(fields: [changeRequestId], references: [id], onDelete: Cascade)
+  proposalId      String
+  proposal        Proposal      @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@id([changeRequestId, proposalId])
+}
+
+/// Result of AI / rule checks on a proposed clause text. Kept for audit.
+model AICheckRun {
+  id         String   @id @default(cuid())
+  billId     String
+  bill       Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseKey  String
+  /// SHA-256 of the checked text, so a change request can prove its text was checked.
+  textHash   String
+  /// "claude" or "rules"
+  engine     String
+  model      String?
+  /// JSON array of flags.
+  results    String
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id])
+  createdAt  DateTime @default(now())
+
+  changeRequests ChangeRequest[]
+}
+
+model Decision {
+  id           String   @id @default(cuid())
+  billId       String
+  bill         Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseId     String
+  clause       Clause   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  /// "proposal" or "change_request"
+  targetType   String
+  targetRef    String
+  /// adopted | adopted_with_edits | not_adopted
+  outcome      String
+  reason       String
+  decidedById  String
+  decidedBy    User     @relation(fields: [decidedById], references: [id])
+  version      String
+  createdAt    DateTime @default(now())
+
+  @@index([billId])
+}
+
+/// Themes grouped from public input, shown to leadership.
+model Theme {
+  id     String @id @default(cuid())
+  billId String
+  bill   Bill   @relation(fields: [billId], references: [id], onDelete: Cascade)
+  label  String
+  count  Int
+}
+
+/// Reference law used to ground contradiction checks (Acts, LIs, Constitution provisions).
+model ReferenceDoc {
+  id       String  @id @default(cuid())
+  citation String
+  title    String
+  text     String
+  /// Sample entries are for demonstration and must be verified against the official text.
+  isSample Boolean @default(false)
+}
+
+/// Append-only log of privileged and state-changing actions.
+model AuditEvent {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  target    String
+  data      String   @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
