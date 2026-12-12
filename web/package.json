@@ -2,17 +2,19 @@
   "name": "gazette-web",
   "version": "0.1.0",
   "private": true,
-  "description": "Gazette — citizen participation and collaborative drafting for gazetted bills",
+  "description": "Gazette \u2014 citizen participation and collaborative drafting for gazetted bills",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "test": "vitest run",
-    "setup": "prisma generate && prisma db push && tsx prisma/seed.ts"
+    "setup": "prisma generate && prisma db push && tsx prisma/seed.ts",
+    "jobs:reminders": "tsx scripts/reminders.ts",
+    "postinstall": "prisma generate"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

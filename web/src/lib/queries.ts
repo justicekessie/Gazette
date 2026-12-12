@@ -1,6 +1,7 @@
 import type { User } from "@prisma/client";
 import { db } from "./db";
-import { publicName, REGIONS, type CheckFlag } from "./domain";
+import { publicName, REGIONS, type CheckFlag, type ScreenFlag } from "./domain";
+import { moderationStats } from "./services/moderation";
 import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
 
@@ -43,7 +44,10 @@ export async function billView(slug: string, user: User | null) {
     where: { slug },
     include: {
       clauses: { orderBy: { order: "asc" } },
-      proposals: { where: { moderation: "visible" }, include: { author: true }, orderBy: { createdAt: "desc" } },
+      proposals: {
+        where: user ? { OR: [{ moderation: "visible" }, { authorId: user.id }] } : { moderation: "visible" },
+        include: { author: true, appeal: true }, orderBy: { createdAt: "desc" },
+      },
       decisions: { orderBy: { createdAt: "desc" }, include: { clause: true } },
       versions: { orderBy: { createdAt: "desc" } },
     },
@@ -53,7 +57,13 @@ export async function billView(slug: string, user: User | null) {
     ? new Set((await db.support.findMany({ where: { userId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((s) => s.proposalId))
     : new Set<string>();
   const clauseKey = new Map(bill.clauses.map((c) => [c.id, c.key]));
+  const reported = user
+    ? new Set((await db.report.findMany({ where: { reporterId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((r) => r.proposalId))
+    : new Set<string>();
+  const following = user ? !!(await db.follow.findUnique({ where: { userId_billId: { userId: user.id, billId: bill.id } } })) : false;
   return {
+    following,
+    moderation: await moderationStats(bill.id),
     slug: bill.slug, title: bill.title, summary: bill.summary, sponsor: bill.sponsor, committee: bill.committee,
     stage: bill.stage, version: bill.currentVersion, gazettedAt: bill.gazettedAt.toISOString(), firstReadingAt: bill.firstReadingAt.toISOString(),
     ...windowInfo(bill),
@@ -64,7 +74,10 @@ export async function billView(slug: string, user: User | null) {
     proposals: bill.proposals.map((p) => ({
       id: p.id, clauseKey: clauseKey.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, reply: p.reply,
       supportCount: p.supportCount, supported: mine.has(p.id), author: publicName(p.author), mine: p.authorId === user?.id,
-      createdAt: p.createdAt.toISOString(),
+      createdAt: p.createdAt.toISOString(), reported: reported.has(p.id), moderation: p.moderation,
+      // Moderation details are only sent to the author.
+      moderationReason: p.authorId === user?.id ? p.moderationReason : null,
+      appealStatus: p.authorId === user?.id ? p.appeal?.status ?? null : null,
     })),
     decisions: bill.decisions.map((d) => ({ id: d.id, clauseNum: d.clause.num, clauseHeading: d.clause.heading, targetType: d.targetType, targetRef: d.targetRef, outcome: d.outcome, reason: d.reason, version: d.version, createdAt: d.createdAt.toISOString() })),
     versions: bill.versions.map((v) => ({ number: v.number, source: v.source, clauseKey: v.clauseKey, oldText: v.oldText, newText: v.newText, hash: v.hash, createdAt: v.createdAt.toISOString() })),
@@ -147,3 +160,30 @@ export async function dashboard() {
     candidates: candidates.map((u) => ({ id: u.id, label: `${u.fullName ?? "Unnamed"} — ${u.title ?? u.organisation}` })),
   };
 }
+
+export async function moderationQueue() {
+  const include = {
+    author: true, bill: true, clause: true, moderatedBy: true,
+    reports: { where: { resolvedAt: null }, orderBy: { createdAt: "asc" as const } },
+  };
+  const [pending, appeals, decided] = await Promise.all([
+    db.proposal.findMany({ where: { OR: [{ moderation: "held" }, { moderation: "visible", reports: { some: { resolvedAt: null } } }] }, include, orderBy: { createdAt: "asc" } }),
+    db.appeal.findMany({ where: { status: "open" }, include: { proposal: { include } }, orderBy: { createdAt: "asc" } }),
+    db.proposal.findMany({ where: { moderatedAt: { not: null } }, include: { ...include, appeal: true }, orderBy: { moderatedAt: "desc" }, take: 30 }),
+  ]);
+  const item = (p: (typeof pending)[number]) => ({
+    id: p.id, billTitle: p.bill.title, billSlug: p.bill.slug, clauseNum: p.clause.num, clauseHeading: p.clause.heading, clauseKey: p.clause.key,
+    type: p.type, text: p.text, reason: p.reason, author: publicName(p.author), moderation: p.moderation,
+    createdAt: p.createdAt.toISOString(), flags: JSON.parse(p.screenFlags) as ScreenFlag[],
+    reports: p.reports.map((r) => ({ category: r.category, note: r.note })),
+    moderatedById: p.moderatedById, moderatedBy: p.moderatedBy?.fullName ?? null,
+    moderationCategory: p.moderationCategory, moderationReason: p.moderationReason,
+    moderatedAt: p.moderatedAt?.toISOString() ?? null,
+  });
+  return {
+    pending: pending.map(item),
+    appeals: appeals.map((a) => ({ id: a.id, text: a.text, createdAt: a.createdAt.toISOString(), proposal: item(a.proposal) })),
+    decided: decided.map((p) => ({ ...item(p), appealStatus: p.appeal?.status ?? null })),
+  };
+}
+export type ModerationQueue = Awaited<ReturnType<typeof moderationQueue>>;

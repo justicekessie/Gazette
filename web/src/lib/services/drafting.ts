@@ -7,6 +7,7 @@ import { sha256 } from "../crypto";
 import { normaliseSpace } from "../text";
 import { checkProposedText } from "../ai/checks";
 import { audit } from "./audit";
+import { notify, usersWithRole } from "./notifications";
 
 async function loadForDrafting(user: User, billSlug: string, clauseKey: string) {
   const bill = await db.bill.findUnique({ where: { slug: billSlug }, include: { clauses: { orderBy: { order: "asc" } } } });
@@ -61,6 +62,14 @@ export async function openChangeRequest(user: User, input: NewChangeRequest) {
     });
     for (const p of linked)
       if (p.status === "under_review") await tx.proposal.update({ where: { id: p.id }, data: { reply: `Linked to change request ${code}.` } });
+    await notify(tx, (await usersWithRole(tx, ["clerk"])).filter((id) => id !== user.id), {
+      type: "cr_opened", link: `/merge?cr=${code}`,
+      title: `New change request ${code}`, body: `${bill.title}, section ${clause.num} (${clause.heading}) is waiting for review.`,
+    });
+    await notify(tx, linked.map((p) => p.authorId).filter((id) => id !== user.id), {
+      type: "proposal_linked", link: `/bills/${bill.slug}?clause=${clause.key}`,
+      title: "Your proposal is being drafted", body: `A drafter linked your proposal on ${bill.title} to change request ${code}.`,
+    });
     await audit(user.id, "change_request.open", `cr:${code}`, { bill: bill.slug, clause: clause.key, linked: linked.length }, tx);
     return cr;
   });

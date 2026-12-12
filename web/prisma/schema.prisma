@@ -23,7 +23,7 @@ model User {
   fullName      String?
   /// "region" (Verified citizen · Region), "initials" or "full"
   displayMode   String   @default("region")
-  /// Global role: citizen | clerk | speaker | admin. Drafting rights are per bill (Appointment).
+  /// Global role: citizen | clerk | speaker | moderator | admin. Drafting rights are per bill (Appointment).
   role          String   @default("citizen")
   /// Set for officials, MPs and CSO representatives, e.g. "MP · Committee on Communications".
   title         String?
@@ -40,6 +40,12 @@ model User {
   appointedBy    Appointment[]   @relation("Appointer")
   checkRuns      AICheckRun[]
   auditEvents    AuditEvent[]
+  notifications  Notification[]
+  follows        Follow[]
+  reports        Report[]
+  appeals        Appeal[]        @relation("AppealAuthor")
+  appealsDecided Appeal[]        @relation("AppealDecider")
+  moderated      Proposal[]      @relation("Moderator")
 }
 
 model Session {
@@ -94,6 +100,7 @@ model Bill {
   appointments   Appointment[]
   themes         Theme[]
   checkRuns      AICheckRun[]
+  follows        Follow[]
 }
 
 model Clause {
@@ -156,12 +163,22 @@ model Proposal {
   reply        String?
   /// Denormalised count of Support rows, kept in step inside transactions.
   supportCount Int      @default(0)
-  /// visible | held | removed
-  moderation   String   @default("visible")
-  createdAt    DateTime @default(now())
+  /// visible | held (awaiting review, shown only to the author) | removed
+  moderation         String    @default("visible")
+  /// JSON array of {category, reason} from automatic screening.
+  screenFlags        String    @default("[]")
+  /// spam | abuse | personal_info | off_topic | other (set on removal)
+  moderationCategory String?
+  moderationReason   String?
+  moderatedAt        DateTime?
+  moderatedById      String?
+  moderatedBy        User?     @relation("Moderator", fields: [moderatedById], references: [id])
+  createdAt          DateTime  @default(now())
 
   supports Support[]
   links    ChangeRequestProposal[]
+  reports  Report[]
+  appeal   Appeal?
 
   @@index([billId, clauseId])
 }
@@ -274,6 +291,65 @@ model Theme {
   bill   Bill   @relation(fields: [billId], references: [id], onDelete: Cascade)
   label  String
   count  Int
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// e.g. proposal_decided, proposal_linked, cr_opened, cr_decided, bill_updated, input_closing,
+  /// appointment, moderation, appeal_decided, appeal_opened
+  type      String
+  title     String
+  body      String
+  link      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+model Follow {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  billId    String
+  bill      Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, billId])
+}
+
+model Report {
+  id         String    @id @default(cuid())
+  proposalId String
+  proposal   Proposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  /// spam | abuse | personal_info | off_topic | other
+  category   String
+  note       String?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([proposalId, reporterId])
+}
+
+/// One appeal per removed proposal, decided by a different moderator from the one who removed it.
+model Appeal {
+  id             String    @id @default(cuid())
+  proposalId     String    @unique
+  proposal       Proposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User      @relation("AppealAuthor", fields: [authorId], references: [id])
+  text           String
+  /// open | upheld (removal stands) | overturned (restored)
+  status         String    @default("open")
+  decisionReason String?
+  decidedById    String?
+  decidedBy      User?     @relation("AppealDecider", fields: [decidedById], references: [id])
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
 }
 
 /// Reference law used to ground contradiction checks (Acts, LIs, Constitution provisions).

@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import type { BillView } from "@/lib/queries";
-import { OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, STAGES, cap } from "@/lib/domain";
+import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, STAGES, cap } from "@/lib/domain";
 import { fmtDate, fmtNum, similarity, subsections } from "@/lib/text";
-import { submitProposal, supportProposal } from "@/app/actions";
+import { appealAction, followBillAction, reportAction, submitProposal, supportProposal } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { Diff } from "@/components/Diff";
 import { Modal } from "@/components/Modal";
@@ -42,6 +42,9 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
   const [sort, setSort] = useState<"support" | "new">("support");
   const [proposing, setProposing] = useState(false);
   const [sheet, setSheet] = useState<null | "toc" | "side">(null);
+  const [reporting, setReporting] = useState<Proposal | null>(null);
+  const [appealing, setAppealing] = useState<Proposal | null>(null);
+  const [following, setFollowing] = useState(view.following);
 
   const clause = view.clauses.find((c) => c.key === sel) ?? view.clauses[0];
   const parts = [...new Set(view.clauses.map((c) => c.part))];
@@ -97,9 +100,19 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
     });
   };
 
-  const total = props.reduce((s, p) => s + p.supportCount, 0);
-  const lead = Object.entries(props.reduce<Record<string, number>>((m, p) => ((m[p.type] = (m[p.type] ?? 0) + p.supportCount), m), {})).sort((a, b) => b[1] - a[1])[0];
-  const top = [...props].sort((a, b) => b.supportCount - a.supportCount)[0];
+  const onFollow = () => {
+    if (!signedIn) return needSignIn();
+    start(async () => {
+      const r = await followBillAction(view.slug);
+      if (!r.ok) return toast(r.error, "info");
+      setFollowing(r.data.following);
+      toast(r.data.following ? "Following: you’ll be notified about decisions and new versions" : "You no longer follow this bill", "bell");
+    });
+  };
+  const publicProps = props.filter((p) => p.moderation === "visible");
+  const total = publicProps.reduce((s, p) => s + p.supportCount, 0);
+  const lead = Object.entries(publicProps.reduce<Record<string, number>>((m, p) => ((m[p.type] = (m[p.type] ?? 0) + p.supportCount), m), {})).sort((a, b) => b[1] - a[1])[0];
+  const top = [...publicProps].sort((a, b) => b.supportCount - a.supportCount)[0];
 
   return (
     <>
@@ -129,6 +142,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
               </>
             )}
             <div className="row">
+              <button className={`btn sm ${following ? "" : "primary"}`} onClick={onFollow} disabled={pending}><Icon name={following ? "check" : "bell"} size={14} /> {following ? "Following" : "Follow"}</button>
               {view.canDraft && <Link className="btn sm" href={`/drafting/${view.slug}?clause=${clause.key}`}><Icon name="branch" size={14} /> Draft</Link>}
               <a className="btn sm ghost" id="dlBtn" href={`/bills/${view.slug}/akn`} download><Icon name="download" size={14} /><span className="dl-long"> Akoma Ntoso XML</span></a>
             </div>
@@ -212,6 +226,9 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                       <td style={{ maxWidth: 280 }}>{d.reason}</td><td>v{d.version}</td></tr>
                   ))}</tbody></table>
               ) : <div className="empty">No decisions yet.</div>}
+              <p className="faint" style={{ fontSize: 12.5, marginTop: 14 }}>
+                <b>Moderation on this bill:</b> {view.moderation.removed} proposal{view.moderation.removed === 1 ? "" : "s"} removed, {view.moderation.held} waiting for review, {view.moderation.restored} restored on appeal. Moderators publish or remove with a reason; they never edit what people wrote.
+              </p>
             </div>
           )}
           {tab === "versions" && (
@@ -248,17 +265,25 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
           </div>
           <div className="side-body">
             <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
-              <p>{props.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
+              <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
             <div className="row"><b style={{ fontSize: 14 }}>{props.length} proposal{props.length === 1 ? "" : "s"}</b><span className="spacer" />
               <div className="sort"><button className={sort === "support" ? "on" : ""} onClick={() => setSort("support")}>Most supported</button><button className={sort === "new" ? "on" : ""} onClick={() => setSort("new")}>Newest</button></div></div>
             {props.length ? props.map((p) => (
-              <div className="prop" key={p.id}>
+              <div className={`prop ${p.moderation !== "visible" ? `is-${p.moderation}` : ""}`} key={p.id}>
+                {p.moderation === "held" && <div className="mod-banner held"><b>Waiting for a moderator.</b> Only you can see this proposal until it has been reviewed, usually within a day.</div>}
+                {p.moderation === "removed" && (
+                  <div className="mod-banner removed"><b>Removed by a moderator.</b> {p.moderationReason}
+                    <div style={{ marginTop: 6 }}>{p.appealStatus === "open" ? "Your appeal is waiting for a different moderator." : p.appealStatus === "upheld" ? "Your appeal was reviewed and the removal stands." : <button className="btn sm" onClick={() => setAppealing(p)}>Appeal this decision</button>}</div>
+                  </div>
+                )}
                 <div className="row"><span className={`pill ${TYPE_PILL[p.type]}`}>{cap(p.type)}</span><span className={`pill ${STATUS_PILL[p.status]}`}>{PROPOSAL_STATUS_LABEL[p.status]}</span><span className="spacer" /><span className="faint" style={{ fontSize: 11.5 }}>{ago(p.createdAt)}</span></div>
                 {p.type === "delete" ? <div className="ptext del">Delete this clause</div> : p.text ? <div className="ptext">{p.text}</div> : null}
                 <div className="reason">{p.reason}</div>
                 {p.reply && <div className="reply"><b>Response from the Merge Panel</b>{p.reply}</div>}
                 <div className="row"><span className="who"><Icon name="shield" size={13} /> {p.author}{p.mine ? " (you)" : ""}</span><span className="spacer" />
-                  <button className={`support ${p.supported ? "on" : ""}`} aria-pressed={p.supported} disabled={pending || !view.open || isOfficial} onClick={() => onSupport(p)}><Icon name="up" size={14} /> {fmtNum(p.supportCount)}</button></div>
+                  {!p.mine && p.moderation === "visible" && (p.reported ? <span className="faint" style={{ fontSize: 11.5 }}>Reported</span>
+                    : <button className="linkish" style={{ color: "var(--faint)", fontWeight: 500 }} onClick={() => (signedIn ? setReporting(p) : needSignIn())}>Report</button>)}
+                  <button className={`support ${p.supported ? "on" : ""}`} aria-pressed={p.supported} disabled={pending || !view.open || isOfficial || p.moderation !== "visible"} onClick={() => onSupport(p)}><Icon name="up" size={14} /> {fmtNum(p.supportCount)}</button></div>
               </div>
             )) : <div className="empty">Nothing here yet.</div>}
           </div>
@@ -274,13 +299,52 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
 
       {proposing && (
         <ProposeModal view={view} clauseKey={clause.key} onClose={() => setProposing(false)}
-          onDone={(supportedExisting) => {
+          onDone={(supportedExisting, held) => {
             setProposing(false); setSort("new"); router.refresh();
-            toast(supportedExisting ? "Added your support to the existing proposal" : "Proposal submitted. You will see the response here when it is reviewed.");
+            toast(supportedExisting ? "Added your support to the existing proposal" : held ? "Submitted. A moderator will review it before it appears publicly." : "Proposal submitted. You’ll be notified when it is reviewed.", held ? "info" : "check");
             if (isMobile()) setSheet("side");
           }} />
       )}
+      {reporting && <ReportModal p={reporting} slug={view.slug} onClose={() => setReporting(null)} onDone={() => { setReporting(null); router.refresh(); toast("Thanks. A moderator will review it; it stays visible meanwhile.", "shield"); }} />}
+      {appealing && <AppealModal p={appealing} slug={view.slug} onClose={() => setAppealing(null)} onDone={() => { setAppealing(null); router.refresh(); toast("Appeal sent. A different moderator will review it.", "shield"); }} />}
     </>
+  );
+}
+
+function ReportModal({ p, slug, onClose, onDone }: { p: Proposal; slug: string; onClose: () => void; onDone: () => void }) {
+  const [category, setCategory] = useState<string>("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <Modal title="Report this proposal" eyebrow="MODERATION" onClose={onClose}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!category || pending} onClick={() => start(async () => { const r = await reportAction(p.id, category, note, slug); if (r.ok) onDone(); else setError(r.error); })}>Send report</button></>}>
+      <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Report proposals that break the community rules. Disagreeing with a proposal is not a reason to report it; support a different one or write your own.</p>
+      <div className="field"><label>What is wrong?</label>
+        {REPORT_CATEGORIES.map((c) => (
+          <label key={c} className="toggle" style={{ display: "flex", margin: "6px 0", fontWeight: 400 }}>
+            <input type="radio" name="cat" value={c} checked={category === c} onChange={() => setCategory(c)} style={{ display: "inline" }} /> {CATEGORY_LABEL[c]}
+          </label>
+        ))}
+      </div>
+      <div className="field"><label>Anything else? <span className="faint" style={{ fontWeight: 400 }}>(optional)</span></label><textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
+      {error && <div className="err" role="alert">{error}</div>}
+    </Modal>
+  );
+}
+
+function AppealModal({ p, slug, onClose, onDone }: { p: Proposal; slug: string; onClose: () => void; onDone: () => void }) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <Modal title="Appeal the removal" eyebrow="MODERATION" onClose={onClose}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={pending} onClick={() => start(async () => { const r = await appealAction(p.id, text, slug); if (r.ok) onDone(); else setError(r.error); })}>Send appeal</button></>}>
+      <div className="mod-banner removed" style={{ marginBottom: 10 }}><b>Reason given:</b> {p.moderationReason}</div>
+      <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>You can appeal once. A different moderator will read your proposal and your explanation, and either restore it or keep the removal, with a reason.</p>
+      <div className="field"><label>Why should it be restored?</label><textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1500} /></div>
+      {error && <div className="err" role="alert">{error}</div>}
+    </Modal>
   );
 }
 
@@ -298,7 +362,7 @@ function HeadHeight() {
   return null;
 }
 
-function ProposeModal({ view, clauseKey, onClose, onDone }: { view: BillView; clauseKey: string; onClose: () => void; onDone: (supportedExisting: boolean) => void }) {
+function ProposeModal({ view, clauseKey, onClose, onDone }: { view: BillView; clauseKey: string; onClose: () => void; onDone: (supportedExisting: boolean, held?: boolean) => void }) {
   const clause = view.clauses.find((c) => c.key === clauseKey)!;
   const [type, setType] = useState<"keep" | "amend" | "delete" | "insert">("amend");
   const [text, setText] = useState(clause.text);
@@ -314,7 +378,7 @@ function ProposeModal({ view, clauseKey, onClose, onDone }: { view: BillView; cl
   const probe = `${text !== clause.text ? text : ""} ${reason}`;
   const similar = useMemo(() => {
     if (probe.trim().length < 12) return null;
-    return view.proposals.filter((p) => p.clauseKey === clauseKey && !p.mine)
+    return view.proposals.filter((p) => p.clauseKey === clauseKey && !p.mine && p.moderation === "visible")
       .map((p) => ({ p, s: similarity(probe, `${p.reason} ${p.text}`) }))
       .filter((x) => x.s > 0.15).sort((a, b) => b.s - a.s)[0]?.p ?? null;
   }, [probe, view.proposals, clauseKey]);
@@ -322,7 +386,7 @@ function ProposeModal({ view, clauseKey, onClose, onDone }: { view: BillView; cl
   const submit = () => start(async () => {
     setError("");
     const r = await submitProposal({ billSlug: view.slug, clauseKey, type, text, reason });
-    if (r.ok) onDone(false); else setError(r.error);
+    if (r.ok) onDone(false, r.data.held); else setError(r.error);
   });
   const supportInstead = (id: string, already: boolean) => start(async () => {
     if (!already) { const r = await supportProposal(id, view.slug); if (!r.ok) return setError(r.error); }

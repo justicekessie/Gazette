@@ -611,3 +611,34 @@ a.btn.primary{color:#fff}
 }
 
 body.demo{--banner-h:31px}
+
+/* ---------- notifications ---------- */
+.bell-count{position:absolute;top:-4px;right:-12px;min-width:15px;height:15px;padding:0 3px;border-radius:99px;background:#d92d20;color:#fff;font-size:10px;font-weight:700;line-height:15px;text-align:center;border:2px solid #fff;box-sizing:content-box;pointer-events:none}
+.notif{width:380px;max-height:70vh;overflow:auto}
+.top-right .icon-btn{margin-right:6px}
+.notif .n-item,.card > .n-item{width:100%;border:0;background:none;cursor:pointer;align-items:flex-start;text-decoration:none}
+.n-item b{font-weight:600;display:block;font-size:13px}
+.n-body{font-size:12.5px;line-height:1.4;margin-top:2px}
+.n-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none;background:transparent}
+.n-item.unread .n-dot{background:var(--brand)}
+.n-item.unread{background:var(--brand-soft)}
+.n-item.unread:hover{background:#dcefe5}
+.n-all{display:block;text-align:center;padding:9px;font-size:12.5px;font-weight:600;border-top:1px solid var(--line);margin-top:4px}
+.linkish{border:0;background:none;color:var(--brand);font-weight:600;font-size:12px;cursor:pointer;padding:0}
+
+/* ---------- moderation ---------- */
+.mod-banner{font-size:12.5px;padding:8px 10px;border-radius:8px;line-height:1.45}
+.mod-banner.held{background:var(--gold-soft);border:1px solid var(--gold-line);color:#5c4200}
+.mod-banner.removed{background:var(--red-soft);border:1px solid var(--red-line);color:#6d140d}
+.prop.is-held,.prop.is-removed{border-style:dashed}
+.prop-actions{display:flex;gap:10px;align-items:center}
+.mod-item{padding:16px 18px;margin-bottom:12px}
+.mod-item .ptext{font-family:var(--serif);font-size:14.5px;line-height:1.55;background:var(--surface);padding:8px 10px;border-radius:7px;border-left:3px solid var(--line-strong);margin:8px 0}
+.mod-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.mod-actions select,.mod-actions input{height:34px;border:1px solid var(--line-strong);border-radius:8px;padding:0 8px;background:#fff;font-size:13px}
+.mod-actions input{flex:1;min-width:220px}
+@media (max-width:860px){
+  .notif{width:auto}
+  .mod-actions{flex-direction:column;align-items:stretch}
+  .mod-actions .btn{height:42px}
+}

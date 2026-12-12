@@ -742,6 +742,8 @@ AuditEvent(id, actor_id, action, target, before, after, ip_hash, at)  -- append-
 8. Should the platform record and link committee hearing videos and Hansard?
 9. Which hosting arrangement is used: NITA data centre or an in-country commercial cloud?
 10. How long are proposals retained after a bill is passed or withdrawn?
+11. **SMS notifications and phone storage.** The app stores phone numbers only as one-way hashes, which cannot be used to send SMS. Should phone numbers be stored encrypted, with explicit consent, so that SMS notifications (NOTIF-2) can be sent?
+12. Who appoints moderators, and should moderators be Parliament staff, an independent contractor, or both?
 
 ---
 

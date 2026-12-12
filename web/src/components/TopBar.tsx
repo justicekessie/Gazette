@@ -1,20 +1,26 @@
 import Link from "next/link";
 import type { User } from "@prisma/client";
-import { canMerge, canViewDashboard } from "@/lib/permissions";
+import { canMerge, canModerate, canViewDashboard } from "@/lib/permissions";
 import { publicName } from "@/lib/domain";
 import { db } from "@/lib/db";
 import { draftableBillIds } from "@/lib/permissions";
 import { Icon } from "./Icon";
 import { DensitySwitch } from "./Density";
 import { NavLinks, UserMenu } from "./TopBarClient";
+import { NotificationBell } from "./NotificationBell";
 
 export async function TopBar({ user, demo }: { user: User | null; demo: boolean }) {
   const drafting = await draftableBillIds(user);
   const openCRs = canMerge(user) ? await db.changeRequest.count({ where: { status: "open" } }) : 0;
+  const modQueue = canModerate(user)
+    ? (await db.proposal.count({ where: { OR: [{ moderation: "held" }, { moderation: "visible", reports: { some: { resolvedAt: null } } }] } })) + (await db.appeal.count({ where: { status: "open" } }))
+    : 0;
+  const unread = user ? await db.notification.count({ where: { userId: user.id, readAt: null } }) : 0;
   const links = [
     { href: "/", label: "Bills", icon: "book" as const, match: ["/", "/bills"] },
     ...(drafting === "all" || drafting.length ? [{ href: "/drafting", label: "Drafting Room", icon: "branch" as const, match: ["/drafting"] }] : []),
     ...(canMerge(user) ? [{ href: "/merge", label: "Merge Panel", icon: "merge" as const, match: ["/merge"], count: openCRs }] : []),
+    ...(canModerate(user) ? [{ href: "/moderation", label: "Moderation", icon: "shield" as const, match: ["/moderation"], count: modQueue }] : []),
     ...(canViewDashboard(user) ? [{ href: "/dashboard", label: "Leadership", icon: "chart" as const, match: ["/dashboard"] }] : []),
     { href: "/how", label: "How it works", icon: "info" as const, match: ["/how"] },
   ];
@@ -33,6 +39,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
         <NavLinks links={links} />
         <div className="top-right">
           <DensitySwitch />
+          {user && <NotificationBell initialUnread={unread} />}
           {user ? (
             <UserMenu initials={initials} name={user.fullName ?? "Verified citizen"} label={publicName(user)} role={user.role} />
           ) : (

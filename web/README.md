@@ -45,6 +45,7 @@ Open http://localhost:3000. With `DEMO_MODE="true"`, the **Switch demo account**
 | Ama Owusu | Drafter (CSO) | Same, on the Public Data Access Bill |
 | Efua Boateng | Drafter (expert) | Same, on two bills |
 | Selorm Agbeko | Merge Panel (Clerk) | Merge Panel → accept, edit or reject with a public reason |
+| Yaw Darko | Moderator | Moderation → publish held proposals, remove reported ones with a reason, decide appeals |
 | Office of the Speaker | Leadership | Dashboard → appoint or revoke drafters |
 
 To try the real sign-in flow instead, open **Sign in** and enter any well-formed Ghana Card number, such as `GHA-123456789-0`, and any Ghanaian mobile number. In demo mode the one-time code is shown on screen instead of being sent by SMS.
@@ -59,6 +60,7 @@ To try the real sign-in flow instead, open **Sign in** and enter any well-formed
 | `npm run lint` | Type-check (`tsc --noEmit`) |
 | `npm run setup` | Generate the Prisma client, create the database and seed it |
 | `npm run db:seed` | Replace all data with the sample data |
+| `npm run jobs:reminders` | Send "public input closes soon" reminders to followers (run daily; safe to repeat) |
 
 ## AI contradiction checks
 
@@ -72,6 +74,35 @@ AI only suggests. It never changes a bill or closes a proposal.
 
 Reference law lives in the `ReferenceDoc` table. The seeded entries are **sample excerpts** and are marked as such. Load verified statute text before relying on the checks.
 
+## Notifications
+
+In-app only for now: a bell with an unread count in the top bar, and a full list at `/notifications`. People are notified when:
+
+| Event | Who is told |
+|---|---|
+| A proposal is linked to a change request | The proposal's author |
+| A change request is opened | The Merge Panel |
+| A change request is decided | Its drafter; the authors and supporters of linked proposals; followers of the bill if it changed |
+| The Merge Panel responds to a proposal directly | Its author and supporters |
+| A drafter is appointed or revoked | That person |
+| A proposal is published, removed, or an appeal decided | Its author |
+| An appeal is lodged | Moderators other than the one who removed the proposal |
+| Public input closes within 3 days | Followers of the bill (daily job) |
+
+Nobody is told twice about the same event: the most specific message wins. For example, a supporter who also follows the bill gets the "proposal you supported" message, not both. Writing a proposal automatically follows the bill, and anyone can follow or unfollow from the bill page.
+
+**SMS and email are not built.** SMS needs the person's phone number, but the app deliberately stores phone numbers only as one-way hashes. Sending SMS would need phone numbers stored encrypted, with consent. That is a privacy decision for the project to make first (see the PRD's open questions).
+
+## Moderation
+
+- **Screening.** Every new proposal is screened. Rule-based checks always run: phone numbers, email addresses, Ghana Card numbers, links, abusive words, all-capitals text and repetition. Claude also screens when configured, and is told that strong political criticism is legitimate. A flagged proposal is **held**: only its author can see it, with a "waiting for a moderator" notice. Nothing is removed automatically.
+- **Reports.** Any signed-in person can report a proposal they did not write, once. Reported proposals **stay visible** until a moderator decides, so mass-reporting cannot silence someone.
+- **Decisions.** Moderators publish a held proposal, keep a reported one up, or remove a proposal with a category and a reason that is sent to the author. Moderators never edit what people wrote.
+- **Appeals.** The author can appeal a removal once. A **different** moderator must decide it: restore it or keep the removal, with a reason.
+- **Transparency.** Each bill's decision log shows how many proposals were removed, are waiting for review, or were restored on appeal.
+
+The abusive-word list in `src/lib/ai/screening.ts` is a placeholder. Replace it with a vetted list covering English and Ghanaian languages before launch.
+
 ## Architecture
 
 ```
@@ -81,11 +112,14 @@ src/
     drafting/[slug]/   Drafting Room
     merge/             Merge Panel
     dashboard/         Leadership dashboard and appointments
+    moderation/        Moderation queue and appeals
+    notifications/     Notification list
     signin/ demo/      Ghana Card verification; demo accounts
   components/          Top bar, density switch, modal, toasts, diff, flags, icons
   lib/
-    services/          Domain logic: identity, proposals, drafting, merge, appointments, versions, audit
-    ai/                rules.ts (always-on and fallback checks), claude.ts (Claude call), checks.ts (orchestration)
+    services/          Domain logic: identity, proposals, drafting, merge, appointments, versions,
+                       notifications, moderation, audit
+    ai/                rules.ts, claude.ts, checks.ts (contradiction checks); screening.ts (moderation pre-screen)
     identity/          Identity provider interface + mock NIA provider
     permissions.ts     Who can do what
     queries.ts         Read models for pages
@@ -124,8 +158,7 @@ All writes go through `src/lib/services/*`, which enforce permissions and valida
 
 ## Not built yet (see PRD release plan)
 
-- Notifications (SMS, email, WhatsApp) and following a bill
-- Moderation queue and appeals
+- SMS, email and WhatsApp notifications (in-app notifications are built)
 - Organisation memoranda uploads
 - Ghanaian-language translations
 - AI theme clustering (themes are seeded) and the AI leadership brief
