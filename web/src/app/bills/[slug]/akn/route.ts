@@ -6,7 +6,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const bill = await db.bill.findUnique({ where: { slug }, include: { clauses: { orderBy: { order: "asc" } } } });
-  if (!bill) return new Response("Not found", { status: 404 });
+  if (!bill || bill.track !== "gazetted") return new Response("Not found", { status: 404 });
   const parts = [...new Set(bill.clauses.map((c) => c.part))];
   const body = parts.map((p, pi) => {
     const sections = bill.clauses.filter((c) => c.part === p).map((c) => {
@@ -18,7 +18,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     }).join("\n");
     return `    <part eId="part_${pi + 1}"><heading>${esc(p)}</heading>\n${sections}\n    </part>`;
   }).join("\n");
-  const date = bill.gazettedAt.toISOString().slice(0, 10);
+  const date = (bill.gazettedAt ?? bill.createdAt).toISOString().slice(0, 10);
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0">
   <bill name="${esc(bill.slug)}">

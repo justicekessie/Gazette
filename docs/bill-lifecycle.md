@@ -1,0 +1,46 @@
+# Bill lifecycle: two tracks
+
+Full proposal and decisions: [Role toolsets and bill lifecycle proposal](https://claude.ai/artifact/6eEzK8LF8CmT8mUpX9B1Li) (accepted 12 December 2026).
+
+Every bill sits on one of two tracks (`Bill.track`):
+
+| Track | Key | What it is | Stages (`Bill.stage`) |
+| --- | --- | --- | --- |
+| A | `draft` | Drafting workspace for a private member's bill, not yet before Parliament | `drafting`, `consultation`, `readiness`, `gazettement_requested` |
+| B | `gazetted` | The House record, from Gazette notice to assent | `gazetted`, `public_input`, `first_reading`, `committee`, `report_laid`, `second_reading`, `consideration`, `third_reading`, `passed`, `assent` |
+
+Stage keys and labels live in `web/src/lib/domain.ts` (`DRAFT_STAGES`, `HOUSE_STAGES`).
+
+## Who creates bills
+
+- **Verified MPs** start Track A drafts and become lead sponsor (`Sponsorship`, role `lead`). Co-sponsor MPs join when they accept (`Sponsorship.acceptedAt`).
+- **CSOs and experts** join a draft only when invited (`BillMember`), and declare an interest on acceptance.
+- **Anyone** except neutral officials can file a `BillIdea` that an MP may adopt.
+- **The Clerk** brings gazetted bills in directly (all government bills) and records the `GazetteNotice`.
+- **A draft moves to Track B** through a `GazettementRequest`: the Speaker approves it, then the Clerk records the Gazette notice. Only that record makes a bill `gazetted`.
+
+## Roles
+
+`User.role` is the global office: `citizen`, `clerk`, `speaker`, `leader`, `moderator`, `admin`.
+Being an MP, CSO or expert, or holding an office such as Majority Leader, is a verified `Affiliation`.
+The Clerk verifies MPs and offices.
+
+## Visibility
+
+Gazetted bills are always public. Drafts follow `Bill.visibility`: `private` (sponsors), `invited`
+(sponsors and accepted members), `public` (everyone). The lead sponsor sets it. See `canSeeBill`.
+
+## Rules to keep
+
+- Article 106(2): a bill is published in the Gazette at least 14 days before first reading (`GAZETTE_NOTICE_DAYS`), unless certified urgent.
+- Article 108: a private member's bill cannot impose a tax or charge public funds. The Speaker records a determination on each request.
+- Once gazetted, version 1.0 is the text as gazetted; later changes are amendments (Phase 2).
+
+## Phases
+
+1. Foundations: data model and roles (this change).
+2. Clerk's Office: bill intake, Gazette notices, stage register, frozen gazetted text.
+3. Moderation Console.
+4. Drafting Workspace (Track A).
+5. Gazettement Requests and the Speaker's Desk.
+6. Leadership tools, Committee Amendments Desk, bill ideas.

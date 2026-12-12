@@ -5,7 +5,7 @@
  */
 import { db } from "../src/lib/db";
 import { hmac } from "../src/lib/crypto";
-import { REGIONS } from "../src/lib/domain";
+import { REGIONS, stageIndex, type HouseStage } from "../src/lib/domain";
 import { recordVersion } from "../src/lib/services/versions";
 import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
 import { respondToProposal } from "../src/lib/services/merge";
@@ -23,11 +23,11 @@ let s = 42;
 const rand = () => ((s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 
 type C = [key: string, part: string, heading: string, text: string, plain: string];
-interface SeedBill { slug: string; title: string; summary: string; sponsor: string; committee: string; tags: string; stage: number; gazetted: number; firstReading: number; closes: number; clauses: C[] }
+interface SeedBill { slug: string; title: string; summary: string; sponsor: string; committee: string; tags: string; stage: HouseStage; gazetted: number; firstReading: number; closes: number; clauses: C[] }
 
 const BILLS: SeedBill[] = [
   {
-    slug: "public-data-access", title: "Public Data Access Bill, 2026", stage: 1, gazetted: -11, firstReading: 6, closes: 11,
+    slug: "public-data-access", title: "Public Data Access Bill, 2026", stage: "public_input", gazetted: -11, firstReading: 6, closes: 11,
     summary: "Requires public institutions to publish non-personal datasets in open, machine-readable formats and gives everyone a right to request data.",
     sponsor: "Minister for Communications", committee: "Committee on Communications", tags: "Technology,Transparency",
     clauses: [
@@ -44,7 +44,7 @@ const BILLS: SeedBill[] = [
     ],
   },
   {
-    slug: "community-water-management", title: "Community Water Management Bill, 2026", stage: 1, gazetted: -14, firstReading: 3, closes: 9,
+    slug: "community-water-management", title: "Community Water Management Bill, 2026", stage: "public_input", gazetted: -14, firstReading: 3, closes: 9,
     summary: "Gives community water boards legal status, sets tariff rules and protects rural boreholes from contamination.",
     sponsor: "Minister for Sanitation and Water Resources", committee: "Committee on Works and Housing", tags: "Water,Local government",
     clauses: [
@@ -54,7 +54,7 @@ const BILLS: SeedBill[] = [
     ],
   },
   {
-    slug: "coastal-protection", title: "Coastal Erosion and Shoreline Protection Bill, 2026", stage: 1, gazetted: -8, firstReading: 9, closes: 13,
+    slug: "coastal-protection", title: "Coastal Erosion and Shoreline Protection Bill, 2026", stage: "public_input", gazetted: -8, firstReading: 9, closes: 13,
     summary: "Creates a coastal setback zone, regulates sand winning on beaches and funds sea-defence works for vulnerable communities.",
     sponsor: "Minister for Environment, Science and Innovation", committee: "Committee on Environment", tags: "Environment,Climate",
     clauses: [
@@ -64,7 +64,7 @@ const BILLS: SeedBill[] = [
     ],
   },
   {
-    slug: "small-scale-mining", title: "Small-Scale Mining (Licensing Reform) Bill, 2026", stage: 2, gazetted: -38, firstReading: -22, closes: -22,
+    slug: "small-scale-mining", title: "Small-Scale Mining (Licensing Reform) Bill, 2026", stage: "committee", gazetted: -38, firstReading: -22, closes: -22,
     summary: "Digitises small-scale mining licences, introduces a reclamation bond and tightens penalties for mining in water bodies.",
     sponsor: "Minister for Lands and Natural Resources", committee: "Committee on Lands and Forestry", tags: "Mining,Environment",
     clauses: [
@@ -74,7 +74,7 @@ const BILLS: SeedBill[] = [
     ],
   },
   {
-    slug: "road-traffic-amendment", title: "Road Traffic (Amendment) Bill, 2026", stage: 5, gazetted: -70, firstReading: -55, closes: -55,
+    slug: "road-traffic-amendment", title: "Road Traffic (Amendment) Bill, 2026", stage: "consideration", gazetted: -70, firstReading: -55, closes: -55,
     summary: "Introduces points-based licence penalties, camera enforcement and mandatory helmets for commercial motorbike riders.",
     sponsor: "Minister for Roads and Highways", committee: "Committee on Roads and Transport", tags: "Transport,Safety",
     clauses: [
@@ -83,7 +83,7 @@ const BILLS: SeedBill[] = [
     ],
   },
   {
-    slug: "creative-arts-royalties", title: "Creative Arts Royalties Bill, 2026", stage: 6, gazetted: -130, firstReading: -115, closes: -115,
+    slug: "creative-arts-royalties", title: "Creative Arts Royalties Bill, 2026", stage: "passed", gazetted: -130, firstReading: -115, closes: -115,
     summary: "Sets up a transparent royalties collection system for musicians, film-makers and writers, with digital payment tracking.",
     sponsor: "Minister for Tourism, Arts and Culture", committee: "Committee on Youth, Sports and Culture", tags: "Culture,Economy",
     clauses: [
@@ -144,6 +144,8 @@ async function main() {
   await db.auditEvent.deleteMany(); await db.notification.deleteMany(); await db.follow.deleteMany(); await db.appeal.deleteMany(); await db.report.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
   await db.changeRequest.deleteMany(); await db.aICheckRun.deleteMany(); await db.support.deleteMany(); await db.proposal.deleteMany();
   await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.clause.deleteMany();
+  await db.billIdea.deleteMany(); await db.gazettementRequest.deleteMany(); await db.gazetteNotice.deleteMany(); await db.stageEvent.deleteMany();
+  await db.billMember.deleteMany(); await db.sponsorship.deleteMany(); await db.affiliation.deleteMany();
   await db.bill.deleteMany(); await db.session.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
   await db.referenceDoc.deleteMany();
 
@@ -184,8 +186,50 @@ async function main() {
       },
     });
     await recordVersion(db, bill, "1.0", "gazette");
+    // Government bills: the sponsoring Minister is named but not an account on the platform.
+    await db.sponsorship.create({ data: { billId: bill.id, name: b.sponsor, role: "lead", acceptedAt: days(b.gazetted) } });
+    await db.gazetteNotice.create({ data: { billId: bill.id, number: `Gazette No. ${100 + BILLS.indexOf(b)} (sample)`, publishedAt: days(b.gazetted), recordedById: clerk.id } });
+    await db.stageEvent.create({ data: { billId: bill.id, stage: "gazetted", occurredAt: days(b.gazetted), recordedById: clerk.id } });
+    if (stageIndex(b.stage) >= stageIndex("first_reading"))
+      await db.stageEvent.create({ data: { billId: bill.id, stage: "first_reading", occurredAt: days(b.firstReading), reference: "Votes and Proceedings (sample)", recordedById: clerk.id } });
     bills.set(b.slug, bill);
   }
+
+  // Verified capacities: MPs, a CSO, an expert, the Speaker's office, and both House leaders.
+  const verified = { verifiedById: clerk.id, verifiedAt: days(-200) };
+  const majorityLeader = await db.user.create({ data: { ghanaCardHash: hmac("seed-majority-leader"), phoneHash: hmac("seed-majority-leader"), region: "Ashanti", role: "leader", fullName: "Hon. Kwame Mensah", title: "Majority Leader (sample)", displayMode: "full" } });
+  const minorityLeader = await db.user.create({ data: { ghanaCardHash: hmac("seed-minority-leader"), phoneHash: hmac("seed-minority-leader"), region: "Northern", role: "leader", fullName: "Hon. Fatima Iddrisu", title: "Minority Leader (sample)", displayMode: "full" } });
+  await db.affiliation.createMany({ data: [
+    { userId: mp.id, kind: "mp", detail: "Sample North (sample constituency)", extra: "majority", ...verified },
+    { userId: majorityLeader.id, kind: "mp", detail: "Sample Central (sample constituency)", extra: "majority", ...verified },
+    { userId: majorityLeader.id, kind: "office", detail: "majority_leader", ...verified },
+    { userId: minorityLeader.id, kind: "mp", detail: "Sample South (sample constituency)", extra: "minority", ...verified },
+    { userId: minorityLeader.id, kind: "office", detail: "minority_leader", ...verified },
+    { userId: speaker.id, kind: "office", detail: "speaker", ...verified },
+    { userId: cso.id, kind: "cso", detail: "Open Data Coalition (sample)", ...verified },
+    { userId: expert.id, kind: "expert", detail: "Legislative drafting", ...verified },
+  ] });
+
+  // A Track A draft: a private member's bill in its workspace, not yet before Parliament.
+  const draft = await db.bill.create({
+    data: {
+      slug: "accessible-public-buildings", title: "Persons with Disability (Accessible Public Buildings) Bill, 2026",
+      summary: "Requires new and renovated public buildings to meet accessibility standards and sets a timetable for existing buildings.",
+      sponsor: "Hon. Kofi Asante (sample)", committee: "", tags: "Disability,Infrastructure",
+      track: "draft", billType: "private_member", visibility: "invited", stage: "drafting",
+      clauses: { create: [
+        { key: "s1", num: 1, part: "Part I", heading: "Application", order: 0, text: "This Act applies to every building owned or occupied by a public institution and to every building open to the public." },
+        { key: "s2", num: 2, part: "Part I", heading: "Accessibility standards", order: 1, text: "(1) A person shall not construct or renovate a building to which this Act applies unless the building meets the accessibility standards. (2) The Minister shall, by legislative instrument, prescribe the accessibility standards." },
+        { key: "s3", num: 3, part: "Part I", heading: "Existing buildings", order: 2, text: "The owner of an existing building to which this Act applies shall make the building accessible within five years after the commencement of this Act." },
+      ] },
+    },
+  });
+  await recordVersion(db, draft, "0.1", "draft");
+  await db.sponsorship.create({ data: { billId: draft.id, userId: mp.id, role: "lead", acceptedAt: days(-20) } });
+  await db.sponsorship.create({ data: { billId: draft.id, userId: minorityLeader.id, role: "co", invitedById: mp.id } });
+  await db.billMember.create({ data: { billId: draft.id, userId: cso.id, role: "contributor", invitedById: mp.id, acceptedAt: days(-15), interest: "Contributes data on building accessibility; no financial interest in construction." } });
+  await db.stageEvent.create({ data: { billId: draft.id, stage: "drafting", occurredAt: days(-20), recordedById: mp.id } });
+  await db.billIdea.create({ data: { authorId: citizen.id, title: "Protect market traders from sudden evictions", problem: "Assemblies can clear market stalls with a few days' notice, and traders lose stock and income.", proposal: "Require at least 90 days' written notice and a relocation plan before a public market is cleared." } });
 
   // Proposals with support from distinct synthetic citizens.
   const created: string[] = [];

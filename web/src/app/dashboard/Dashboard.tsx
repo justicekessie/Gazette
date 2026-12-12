@@ -15,7 +15,7 @@ export function Dashboard({ data, canAppoint }: { data: Data; canAppoint: boolea
   const [billId, setBillId] = useState(data.bills.find((b) => data.themes.some((t) => t.billId === b.id))?.id ?? data.bills[0]?.id);
   const [allRegions, setAllRegions] = useState(false);
   const [grown, setGrown] = useState(false);
-  const [form, setForm] = useState({ userId: data.candidates[0]?.id ?? "", bill: data.bills.find((b) => b.stage <= 4)?.slug ?? "", days: 60 });
+  const [form, setForm] = useState({ userId: data.candidates[0]?.id ?? "", bill: data.bills.find((b) => b.stage <= 6)?.slug ?? "", days: 60 });
   const [pending, start] = useTransition();
   useEffect(() => { const t = requestAnimationFrame(() => setGrown(true)); return () => cancelAnimationFrame(t); }, []);
 
@@ -84,7 +84,7 @@ export function Dashboard({ data, canAppoint }: { data: Data; canAppoint: boolea
         {canAppoint && data.candidates.length > 0 && (
           <form className="appoint-form" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await appoint(form.userId, form.bill, form.days); if (!r.ok) return toast(r.error, "info"); toast("Drafter appointed"); router.refresh(); }); }}>
             <div><label htmlFor="ap-user">Person</label><select id="ap-user" value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>{data.candidates.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
-            <div><label htmlFor="ap-bill">Bill</label><select id="ap-bill" value={form.bill} onChange={(e) => setForm({ ...form, bill: e.target.value })}>{data.bills.filter((b) => b.stage <= 4).map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}</select></div>
+            <div><label htmlFor="ap-bill">Bill</label><select id="ap-bill" value={form.bill} onChange={(e) => setForm({ ...form, bill: e.target.value })}>{data.bills.filter((b) => b.stage <= 6).map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}</select></div>
             <div><label htmlFor="ap-days">Days</label><input id="ap-days" type="number" min={1} max={180} value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) })} /></div>
             <button className="btn primary" disabled={pending}>Appoint</button>
           </form>

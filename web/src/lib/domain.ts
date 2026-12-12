@@ -1,16 +1,87 @@
 /** Shared domain constants and types. Enum-like DB fields are validated against these. */
 
-export const STAGES = [
-  "Gazetted",
-  "Public input",
-  "Committee",
-  "Drafting",
-  "Merge review",
-  "Consideration",
-  "Passed",
-  "Assent",
-] as const;
-export const STAGE_PUBLIC_INPUT = 1;
+/** The two tracks a bill can be on. See docs/bill-lifecycle.md at the repository root. */
+export const TRACKS = ["draft", "gazetted"] as const;
+export type Track = (typeof TRACKS)[number];
+
+export const BILL_TYPES = ["government", "private_member"] as const;
+export type BillType = (typeof BILL_TYPES)[number];
+export const BILL_TYPE_LABEL: Record<string, string> = { government: "Government bill", private_member: "Private member's bill" };
+
+/** Who can see a Track A draft. Gazetted bills are always public. */
+export const VISIBILITIES = ["private", "invited", "public"] as const;
+export type Visibility = (typeof VISIBILITIES)[number];
+
+interface StageDef { key: string; label: string }
+
+/** Track A: drafting workspace, before the bill is before Parliament. */
+export const DRAFT_STAGES = [
+  { key: "drafting", label: "Drafting" },
+  { key: "consultation", label: "Public consultation" },
+  { key: "readiness", label: "Readiness check" },
+  { key: "gazettement_requested", label: "Gazettement requested" },
+] as const satisfies readonly StageDef[];
+
+/** Track B: the House record, from Gazette notice to assent. */
+export const HOUSE_STAGES = [
+  { key: "gazetted", label: "Gazetted" },
+  { key: "public_input", label: "Public input" },
+  { key: "first_reading", label: "First reading" },
+  { key: "committee", label: "Committee" },
+  { key: "report_laid", label: "Report laid" },
+  { key: "second_reading", label: "Second reading" },
+  { key: "consideration", label: "Consideration" },
+  { key: "third_reading", label: "Third reading" },
+  { key: "passed", label: "Passed" },
+  { key: "assent", label: "Assent" },
+] as const satisfies readonly StageDef[];
+
+export type DraftStage = (typeof DRAFT_STAGES)[number]["key"];
+export type HouseStage = (typeof HOUSE_STAGES)[number]["key"];
+
+/** Labels of the House stages, in order (used by steppers and the pipeline). */
+export const STAGES = HOUSE_STAGES.map((s) => s.label);
+export const STAGE_PUBLIC_INPUT: HouseStage = "public_input";
+
+export function stagesFor(track: string): readonly StageDef[] {
+  return track === "draft" ? DRAFT_STAGES : HOUSE_STAGES;
+}
+
+/** Position of a stage within its track, or -1 if the key does not belong to that track. */
+export function stageIndex(stage: string, track = "gazetted"): number {
+  return stagesFor(track).findIndex((s) => s.key === stage);
+}
+
+export function stageLabel(stage: string, track = "gazetted"): string {
+  return stagesFor(track).find((s) => s.key === stage)?.label ?? stage;
+}
+
+export function isStage(stage: string, track: string): boolean {
+  return stageIndex(stage, track) >= 0;
+}
+
+/** House stages up to and including `last`, for queries such as "still before the House". */
+export function houseStagesThrough(last: HouseStage): HouseStage[] {
+  const i = stageIndex(last);
+  return HOUSE_STAGES.slice(0, i + 1).map((s) => s.key);
+}
+
+/** Minimum days between Gazette publication and first reading (Article 106(2)(b)), unless certified urgent. */
+export const GAZETTE_NOTICE_DAYS = 14;
+
+/** Verified capacities a person can hold, separate from their global office. */
+export const AFFILIATION_KINDS = ["mp", "cso", "expert", "office"] as const;
+export type AffiliationKind = (typeof AFFILIATION_KINDS)[number];
+export const OFFICES = ["speaker", "majority_leader", "minority_leader", "committee_chair", "clerk"] as const;
+export type Office = (typeof OFFICES)[number];
+export const CAUCUSES = ["majority", "minority", "independent"] as const;
+
+export const SPONSOR_ROLES = ["lead", "co"] as const;
+export const MEMBER_ROLES = ["contributor", "reviewer"] as const;
+export type MemberRole = (typeof MEMBER_ROLES)[number];
+
+export const GAZETTEMENT_STATUS = ["submitted", "returned", "approved", "declined", "withdrawn", "published"] as const;
+export const IDEA_STATUS = ["open", "adopted", "closed"] as const;
 
 export const REGIONS = [
   "Greater Accra", "Ashanti", "Eastern", "Central", "Western", "Western North", "Volta", "Oti",
@@ -18,7 +89,7 @@ export const REGIONS = [
 ] as const;
 export type Region = (typeof REGIONS)[number];
 
-export const ROLES = ["citizen", "clerk", "speaker", "moderator", "admin"] as const;
+export const ROLES = ["citizen", "clerk", "speaker", "leader", "moderator", "admin"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const PROPOSAL_TYPES = ["keep", "amend", "delete", "insert"] as const;
