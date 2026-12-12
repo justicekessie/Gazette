@@ -91,6 +91,15 @@ The bill reader adapts below 860 px. To try it, open the prototype in your brows
 |---|---|---|
 | <img src="docs/screenshots/07-mobile-reader.png" width="250" alt="Mobile bill reader"> | <img src="docs/screenshots/08-mobile-proposals.png" width="250" alt="Mobile proposals sheet"> | <img src="docs/screenshots/09-mobile-clauses.png" width="250" alt="Mobile clause list"> |
 
+The **Drafting Room** and **Merge Panel** also work on a phone, so drafters and Clerk's officers can work away from their desks:
+
+- **Drafting Room:** a full-width clause editor with a live diff and inline AI check results. The action bar opens the clause list and the citizen proposals (*Use wording* and *Link* work from the sheet), and **Submit** opens the change request.
+- **Merge Panel:** a list-then-detail flow. The review queue is a full-width list; tapping a request opens its review with the diff, rationale and AI checks. The action bar goes back to the queue, opens the evidence sheet (linked proposals and supporters), and **Decide** jumps to the stacked decision options.
+
+| Drafting Room | Review queue | Reviewing a change request |
+|---|---|---|
+| <img src="docs/screenshots/10-mobile-drafting.png" width="250" alt="Mobile Drafting Room"> | <img src="docs/screenshots/11-mobile-queue.png" width="250" alt="Mobile review queue"> | <img src="docs/screenshots/12-mobile-review.png" width="250" alt="Mobile change request review"> |
+
 ## Key features
 
 - **Clause-level everything.** Bills are stored as structured Parts, Sections and Subsections, and are exportable as Akoma Ntoso XML.

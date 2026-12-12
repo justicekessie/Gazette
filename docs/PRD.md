@@ -294,6 +294,7 @@ Priority: **P0** = MVP, **P1** = next release, **P2** = later.
 | DRAFT-10 | Conflict detection when two open CRs touch the same clause; rebase onto the latest version | P1 |
 | DRAFT-11 | Peer review: request reviewers, approve, or request changes | P1 |
 | DRAFT-12 | Drafting style assistant (Ghanaian drafting conventions, defined terms, numbering) | P1 |
+| DRAFT-13 | Mobile Drafting Room (≤ 860 px): full-width editor, inline AI results, clause list and citizen proposals as bottom sheets, sticky Submit | P1 |
 
 ### 9.5 Merge Panel (`MERGE`)
 | ID | Requirement | Priority |
@@ -308,6 +309,7 @@ Priority: **P0** = MVP, **P1** = next release, **P2** = later.
 | MERGE-8 | Bulk responses to clusters of citizen proposals (for example, "Not adopted — outside scope") | P1 |
 | MERGE-9 | Queue filters (bill, clause, AI flag, support, age) and service-level timers | P1 |
 | MERGE-10 | Export of the committee's recommended text and amendment list for the Order Paper | P1 |
+| MERGE-11 | Mobile Merge Panel (≤ 860 px): queue → detail flow, inline AI checks, evidence sheet, stacked decision options, sticky Back / Evidence / Decide bar | P1 |
 
 ### 9.6 Leadership dashboard (`DASH`)
 | ID | Requirement | Priority |
@@ -515,6 +517,34 @@ Most citizens will read bills on a phone, so the bill reader has its own mobile 
 | Toasts | Sit above the action bar, at most 2 at a time |
 
 Touch targets are at least 44 px. There is no horizontal scrolling at 360–430 px widths. The layout respects `env(safe-area-inset-bottom)` for phones with a home indicator.
+
+### 12.3b Mobile Drafting Room and Merge Panel (≤ 860 px)
+
+Drafters and Clerk's officers mostly work at a desk, but they need to review and act from committee rooms and while travelling. Both workspaces reuse the bill reader's mobile patterns: a sticky action bar, bottom sheets and a 16 px gutter.
+
+**Drafting Room**
+
+| Element | Mobile behaviour |
+|---|---|
+| Header | Title, role pill and a wrapping branch line (the branch name is truncated with an ellipsis) |
+| Editor | Full width, 16 px serif, live word-level diff below it |
+| AI checks | Results appear **inline** under the diff (they live in the side panel on desktop); *Run AI checks* scrolls to them |
+| Clause list sheet | Bill selector, clauses (44 px rows) and change requests on this bill; picking a clause loads it and closes the sheet |
+| Citizen proposals sheet | Same as the desktop right panel. *Link* keeps the sheet open; *Use wording* closes it so the drafter sees the edited text |
+| Action bar | ☰ clause list · clause card ("Clause 7 · 1 proposal · 1 linked") that opens the proposals sheet · **Submit** (runs the same checks as *Open change request*) |
+
+**Merge Panel**
+
+| Element | Mobile behaviour |
+|---|---|
+| Queue | Full-width list (the default view), with Open / Decided tabs and cards showing the AI status, clause, author and supporters |
+| Review | Tapping a request opens a detail view with a "‹ Review queue" link, diff, rationale, **inline AI checks** and a button for the evidence sheet |
+| Evidence sheet | Linked proposals with status and support, plus other proposals on the clause |
+| Decision | Options stack vertically as full-width 52 px rows; the reason field and a full-width **Record decision** button follow |
+| Action bar | ‹ back to queue · card (AI status · linked proposals · supporters) that opens the evidence sheet · **Decide** (scrolls to the decision options; hidden once decided) |
+| After deciding | Stays on the request with the recorded outcome at the top; Back returns to the queue |
+
+The Leadership dashboard keeps its simple stacked layout on phones.
 
 ### 12.4 Interaction details
 - Keyboard: `/` focuses search, `Esc` closes modals and `Enter` selects a clause. The focus ring is always visible.

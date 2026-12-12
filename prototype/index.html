@@ -313,7 +313,9 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- density switch ---------- */
-.stage-mobile,.mbar,.sheet-x,.toc-head,.sheet-backdrop{display:none}
+.stage-mobile,.mbar,.sheet-x,.toc-head,.sheet-head,.sheet-backdrop,.m-only{display:none}
+.ws.ws-merge{grid-template-columns:330px minmax(0,1fr) 380px}
+body.comfortable .ws.ws-merge{grid-template-columns:360px minmax(0,1fr) 400px}
 .density{display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);padding:2px;border-radius:8px}
 .density button{width:28px;height:24px;border:0;border-radius:6px;background:none;display:grid;place-items:center;color:var(--faint)}
 .density button:hover{color:var(--ink)}
@@ -466,14 +468,14 @@ body.comfortable .toast{font-size:13.5px;padding:11px 16px}
   .sheet-backdrop{display:block;position:fixed;inset:0;background:rgba(15,26,20,.4);z-index:44;opacity:0;pointer-events:none;transition:opacity .2s}
   body.sheet-open .sheet-backdrop{opacity:1;pointer-events:auto}
   body.sheet-open{overflow:hidden}
-  body .toc,body .side{position:fixed;left:0;right:0;bottom:0;z-index:45;max-height:86vh;overflow:auto!important;overscroll-behavior:contain;
+  body [data-sheet]{position:fixed;left:0;right:0;bottom:0;z-index:45;max-height:86vh;overflow:auto!important;overscroll-behavior:contain;
     border:0;border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(15,26,20,.2);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);background:#fff;
     padding-bottom:env(safe-area-inset-bottom)}
   body .toc{padding:0 10px 24px;background:#fff}
-  body.sheet-toc .toc,body.sheet-side .side{transform:none}
-  .toc::before,.side::before{content:"";display:block;width:40px;height:4px;border-radius:99px;background:var(--line-strong);margin:8px auto 0;position:sticky;top:8px;z-index:3}
-  .toc-head{display:flex;align-items:center;position:sticky;top:0;background:#fff;padding:12px 6px 8px;margin:-4px 0 4px;z-index:2;border-bottom:1px solid var(--line)}
-  .toc-head b{font-size:15px}
+  body.sheet-toc [data-sheet=toc],body.sheet-side [data-sheet=side]{transform:none}
+  [data-sheet]::before{content:"";display:block;width:40px;height:4px;border-radius:99px;background:var(--line-strong);margin:8px auto 0;position:sticky;top:8px;z-index:3}
+  .toc-head,.sheet-head{display:flex;align-items:center;position:sticky;top:0;background:#fff;padding:12px 6px 8px;margin:-4px 0 4px;z-index:2;border-bottom:1px solid var(--line)}
+  .toc-head b,.sheet-head b{font-size:15px}
   .toc button{padding:10px 8px!important;font-size:14px!important}
   .sheet-x{display:grid;margin-left:auto}
   .toc .toc-head .sheet-x{width:36px;height:36px;padding:0!important;flex:none;display:grid;place-items:center;justify-content:center}
@@ -482,12 +484,45 @@ body.comfortable .toast{font-size:13.5px;padding:11px 16px}
   body .side-body{padding:12px 16px 28px}
   .side-head .row:first-child{align-items:flex-start}
 
+
+  /* ---------- mobile workspaces: Drafting Room + Merge Panel ---------- */
+  body .ws,body.comfortable .ws{display:block;height:auto}
+  body .ws > *{overflow:visible}
+  body .ws-main,body.comfortable .ws-main{padding:12px 16px calc(var(--mbar-h) + 28px)}
+  body .ws-left[data-sheet]{display:block}
+  body .ws [data-sheet],body.comfortable .ws [data-sheet]{padding:0 16px 28px;border:0;background:#fff}
+  .sheet-head{margin:-4px -16px 10px;padding:12px 16px 10px}
+  .m-only{display:block}
+  .d-only{display:none!important}
+  .ws-title{flex-wrap:wrap;gap:6px 10px}
+  .ws-title h1{font-size:19px!important}
+  .branch-row{flex-wrap:wrap;gap:6px!important}
+  .branch-row .spacer{display:none}
+  .branch-row .branch{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cl-list button{padding:10px 8px!important;font-size:14px!important}
+  .editor{font-size:16px!important}
+  .decision-opts{grid-template-columns:1fr}
+  .dopt{display:flex;align-items:center;gap:10px;padding:12px 14px!important;min-height:52px}
+  .dopt b{flex:none}
+  .dopt span{margin-left:auto;text-align:right}
+  .ws-actions .btn{flex:1;height:44px}
+  .ws-actions .spacer{display:none}
+  #recordD{flex:1;height:46px}
+  /* merge: list → detail */
+  body .ws-merge .ws-left{display:block;background:#fff;padding:12px 16px 32px}
+  body .ws-merge.m-detail .ws-left{display:none}
+  body .ws-merge:not(.m-detail) .ws-main,body .ws-merge:not(.m-detail) ~ .mbar{display:none}
+  .ws-merge .queue-item{border:1px solid var(--line);background:#fff;padding:12px!important;margin-bottom:8px}
+  .ws-merge .queue-item.on{box-shadow:none}
+  .m-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 8px -6px;height:36px;padding:0 8px;border:0;background:none;color:var(--brand);font-weight:600}
+  .mbar .mb-ai{display:inline-flex;align-items:center;gap:4px}
+
   /* sticky action bar */
   .mbar{display:flex;align-items:center;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:35;height:calc(var(--mbar-h) + env(safe-area-inset-bottom));
     padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
   .mbar .mb-clause{flex:1;min-width:0;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px;line-height:1.25}
   .mbar .mb-clause small{display:block;color:var(--muted);font-size:11px}
-  .mbar .mb-clause span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .mb-clause > span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mbar .btn{height:44px}
   .mbar .mb-toc{width:44px;padding:0}
   body.has-mbar .footer-note{display:none}
@@ -907,12 +942,12 @@ function viewBill(id){
     </div>
   </div>
   <div class="reader">
-    <aside class="toc" aria-label="Clauses">
+    <aside class="toc" data-sheet="toc" aria-label="Clauses">
       <div class="toc-head"><b>Clauses</b><span class="faint" style="margin-left:8px;font-size:12px">${b.clauses.length} in ${parts.length} parts</span><button class="icon-btn sheet-x" data-sheet-close aria-label="Close clause list">${ic('x')}</button></div>
       ${parts.map(p=>`<h5>${esc(p)}</h5>`+b.clauses.filter(c=>c.part===p).map(c=>{const n=propsFor(id,c.id).length;return `<button data-c="${c.id}" class="${UI.sel[id]===c.id?'on':''}"><span class="num">${c.num}</span><span>${esc(c.heading)}</span>${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('')).join('')}
     </aside>
     <section class="doc" id="doc"></section>
-    <aside class="side" id="side" aria-label="Contributions"></aside>
+    <aside class="side" id="side" data-sheet="side" aria-label="Contributions"></aside>
   </div>
   <div class="sheet-backdrop" data-sheet-close></div>
   <nav class="mbar" aria-label="Bill actions">
@@ -934,8 +969,8 @@ function viewBill(id){
   if(se && UI.tab==='text' && b.clauses[0].id!==UI.sel[id]){ if(isMobile()) se.scrollIntoView({block:'center'}); else $('#doc').scrollTop = se.offsetTop - 120; }
 }
 const isMobile = () => matchMedia('(max-width:860px)').matches;
-function openSheet(which){ closeSheets(); document.body.classList.add('sheet-open','sheet-'+which); const el=which==='toc'?$('.toc'):$('#side'); if(el){ el.scrollTop=0; const f=$('[data-sheet-close]',el); f&&f.focus({preventScroll:true}); } }
-function closeSheets(){ document.body.classList.remove('sheet-open','sheet-toc','sheet-side'); $$('.toc,#side').forEach(e=>e.style.transform=''); }
+function openSheet(which){ closeSheets(); document.body.classList.add('sheet-open','sheet-'+which); const el=$(`[data-sheet="${which}"]`); if(el){ el.scrollTop=0; const f=$('[data-sheet-close]',el); f&&f.focus({preventScroll:true}); } }
+function closeSheets(){ document.body.classList.remove('sheet-open','sheet-toc','sheet-side'); $$('[data-sheet]').forEach(e=>e.style.transform=''); }
 function sheetSwipe(el){
   if(!el) return; let y0=null, dy=0;
   el.addEventListener('touchstart',e=>{ if(!isMobile()||el.scrollTop>0) return; y0=e.touches[0].clientY; dy=0; el.style.transition='none'; },{passive:true});
@@ -1122,9 +1157,11 @@ function viewDrafting(){
   if(UI.draft.text===null) UI.draft.text=c.text;
   const ps=propsFor(b.id,c.id).sort((x,y)=>y.support-x.support);
   const myCRs=DB.crs.filter(r=>r.billId===b.id);
+  const worstD = UI.flags ? (UI.flags.some(f=>f.level==='conflict')?'red':UI.flags.some(f=>f.level==='warning')?'gold':'green') : '';
   $('#app').innerHTML=`
-  <div class="ws">
-    <aside class="ws-left">
+  <div class="ws ws-draft">
+    <aside class="ws-left" data-sheet="toc" aria-label="Clauses and change requests">
+      <div class="sheet-head"><b>Clauses</b><span class="faint" style="margin-left:8px;font-size:12px">${esc(b.title.replace(', 2026',''))}</span><button class="icon-btn sheet-x" data-sheet-close aria-label="Close">${ic('x')}</button></div>
       <div class="section-title">Bill</div>
       <select class="select" id="billSel" style="width:100%;margin-bottom:18px">${eligible.map(x=>`<option value="${x.id}" ${x.id===b.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select>
       <div class="section-title">Clauses</div>
@@ -1134,28 +1171,45 @@ function viewDrafting(){
     </aside>
     <section class="ws-main">
       <div class="ws-title"><h1>Drafting Room</h1><span class="pill violet">${ROLES[UI.role].label}</span></div>
-      <div class="row muted" style="font-size:12px;margin-bottom:14px"><span class="branch">${ic('branch',13)} change/${b.id}-clause-${c.num}-${c.heading.toLowerCase().replace(/[^a-z]+/g,'-')}</span> from <span class="branch">v${b.version}</span><span class="spacer"></span>Access to this bill expires when it leaves committee.</div>
+      <div class="row muted branch-row" style="font-size:12px;margin-bottom:14px"><span class="branch">${ic('branch',13)} change/${b.id}-clause-${c.num}-${c.heading.toLowerCase().replace(/[^a-z]+/g,'-')}</span> from <span class="branch">v${b.version}</span><span class="spacer"></span>Access to this bill expires when it leaves committee.</div>
       <div class="faint" style="font-size:12px;font-weight:600">CLAUSE ${c.num}</div>
       <h2 style="font-family:var(--serif);font-weight:600;font-size:18px;margin:0 0 8px">${esc(c.heading)}</h2>
       <textarea class="editor" id="ed" aria-label="Clause text">${esc(UI.draft.text)}</textarea>
       <div class="row" style="margin:16px 0 8px"><b>Changes</b><span class="faint" style="font-size:12px">compared with v${b.version}</span><span class="spacer"></span><button class="btn sm ghost" id="resetEd">Discard changes</button></div>
       <div class="diff" id="diffBox"></div>
       <div class="field"><label>Rationale for the Merge Panel</label><textarea id="rat" placeholder="Why is this change needed? Which citizen proposals does it respond to?">${esc(UI.draft.rationale)}</textarea></div>
+      <div class="m-only" style="margin-top:14px"><div class="section-title"><span class="ai-mark">${ic('spark',13)} AI checks</span></div><div id="flagsInline" style="display:flex;flex-direction:column;gap:6px"></div></div>
       <div class="field"><label>Linked citizen proposals</label><div id="linkedBox"></div></div>
-      <div class="row" style="margin-top:22px"><span class="spacer"></span><button class="btn" id="aiBtn">${ic('spark',15)} Run AI checks</button><button class="btn primary" id="openCR">${ic('merge',15)} Open change request</button></div>
+      <button class="btn m-only" id="mSeeProps" style="width:100%;margin-top:8px;height:42px">${ic('users',15)} Browse ${ps.length} citizen proposal${ps.length===1?'':'s'} on this clause</button>
+      <div class="row ws-actions" style="margin-top:22px"><span class="spacer"></span><button class="btn" id="aiBtn">${ic('spark',15)} Run AI checks</button><button class="btn primary" id="openCR">${ic('merge',15)} Open change request</button></div>
     </section>
-    <aside class="ws-right">
+    <aside class="ws-right" data-sheet="side" aria-label="Citizen proposals and AI checks">
+      <div class="sheet-head"><b>Clause ${c.num} · ${esc(c.heading)}</b><button class="icon-btn sheet-x" data-sheet-close aria-label="Close">${ic('x')}</button></div>
       <div class="section-title"><span class="ai-mark">${ic('spark',13)} AI checks</span></div>
       <div id="flags" style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px"></div>
       <div class="section-title">Citizen proposals on this clause</div>
       <div style="display:flex;flex-direction:column;gap:10px">${ps.map(p=>`<div class="prop"><div class="row"><span class="pill ${typePill(p.type)}">${p.type}</span><span class="spacer"></span><b style="color:var(--brand-ink);font-size:12.5px">${ic('up',12)} ${fmt(p.support)}</b></div>${p.text?`<div class="ptext">${esc(p.text)}</div>`:''}<div class="reason" style="font-size:13px">${esc(p.reason)}</div><div class="row"><span class="who">${esc(p.author)}</span><span class="spacer"></span>${p.text?`<button class="btn sm" data-use="${p.id}">Use wording</button>`:''}<button class="btn sm ${UI.draft.linked.includes(p.id)?'primary':''}" data-link="${p.id}">${UI.draft.linked.includes(p.id)?ic('check',13)+' Linked':'Link'}</button></div></div>`).join('')||'<div class="empty">No citizen proposals on this clause.</div>'}</div>
     </aside>
-  </div>`;
+  </div>
+  <div class="sheet-backdrop" data-sheet-close></div>
+  <nav class="mbar" aria-label="Drafting actions">
+    <button class="btn mb-toc" data-open="toc" aria-label="Clauses">${ic('dense',20)}</button>
+    <button class="mb-clause" data-open="side" id="mbDraft"><small>Clause ${c.num} · ${ps.length} proposal${ps.length===1?'':'s'}${UI.draft.linked.length?` · ${UI.draft.linked.length} linked`:''}</small><span>${esc(c.heading)}</span></button>
+    <button class="btn primary" id="mbSubmit">${ic('merge',16)} Submit</button>
+  </nav>`;
+  closeSheets(); document.body.classList.add('has-mbar');
+  $$('[data-open]').forEach(x=>x.onclick=()=>openSheet(x.dataset.open));
+  $$('[data-sheet-close]').forEach(x=>x.onclick=closeSheets);
+  sheetSwipe($('.ws-left')); sheetSwipe($('.ws-right'));
+  $('#mSeeProps').onclick=()=>openSheet('side');
+  $('#mbSubmit').onclick=()=>$('#openCR').click();
+  if(UI.reopen){ const r=UI.reopen; UI.reopen=null; openSheet(r); }
   const ed=$('#ed');
   const refresh=()=>{
     $('#diffBox').innerHTML = UI.draft.text===c.text ? '<span class="faint" style="font-family:var(--sans);font-size:13px">No changes yet. Edit the clause above, or use wording from a citizen proposal.</span>' : diffWords(c.text,UI.draft.text);
     $('#linkedBox').innerHTML = UI.draft.linked.length ? UI.draft.linked.map(id=>{const p=DB.proposals.find(x=>x.id===id);return `<div class="linked"><span class="pill ${typePill(p.type)}">${p.type}</span><span style="flex:1">${esc(p.reason)}</span><span class="sup">${fmt(p.support)} supporters</span></div>`}).join('') : '<div class="faint" style="font-size:13px">Link the proposals this change responds to. They will be updated automatically when the Merge Panel decides.</div>';
-    $('#flags').innerHTML = UI.checking ? `<div class="flag ok" style="background:var(--violet-soft);border-color:#e0d8f7;color:var(--violet)"><span class="spinner"></span><div>Checking against this Bill, related Acts and the 1992 Constitution…</div></div>` : UI.flags ? UI.flags.map(flagHTML).join('') : '<div class="faint" style="font-size:13px">Run checks to find contradictions, broken cross-references and drafting-style issues. AI suggests; people decide.</div>';
+    const fl = UI.checking ? `<div class="flag ok" style="background:var(--violet-soft);border-color:#e0d8f7;color:var(--violet)"><span class="spinner"></span><div>Checking against this Bill, related Acts and the 1992 Constitution…</div></div>` : UI.flags ? UI.flags.map(flagHTML).join('') : '<div class="faint" style="font-size:13px">Run checks to find contradictions, broken cross-references and drafting-style issues. AI suggests; people decide.</div>';
+    $('#flags').innerHTML = fl; $('#flagsInline').innerHTML = fl;
   };
   refresh();
   ed.oninput=()=>{ UI.draft.text=ed.value; UI.flags=null; refresh(); };
@@ -1164,16 +1218,16 @@ function viewDrafting(){
   $('#billSel').onchange=e=>{ const nb=bill(e.target.value); UI.draft={billId:nb.id,clauseId:nb.clauses[0].id,text:null,linked:[],rationale:''}; UI.flags=null; viewDrafting(); };
   $$('.cl-list button').forEach(x=>x.onclick=()=>{ UI.draft={billId:b.id,clauseId:x.dataset.c,text:null,linked:[],rationale:''}; UI.flags=null; viewDrafting(); });
   $$('[data-use]').forEach(x=>x.onclick=()=>{ const p=DB.proposals.find(q=>q.id===x.dataset.use); UI.draft.text=p.text; if(!UI.draft.linked.includes(p.id)) UI.draft.linked.push(p.id); UI.flags=null; viewDrafting(); toast('Citizen wording inserted and proposal linked'); });
-  $$('[data-link]').forEach(x=>x.onclick=()=>{ const id=x.dataset.link; UI.draft.linked = UI.draft.linked.includes(id)? UI.draft.linked.filter(i=>i!==id) : UI.draft.linked.concat(id); viewDrafting(); });
-  $('#aiBtn').onclick=()=>{ UI.checking=true; refresh(); setTimeout(()=>{ UI.checking=false; UI.flags=aiCheck(b,c,UI.draft.text); refresh(); },1100); };
+  $$('[data-link]').forEach(x=>x.onclick=()=>{ const id=x.dataset.link; UI.draft.linked = UI.draft.linked.includes(id)? UI.draft.linked.filter(i=>i!==id) : UI.draft.linked.concat(id); if(isMobile()) UI.reopen='side'; viewDrafting(); });
+  $('#aiBtn').onclick=()=>{ UI.checking=true; refresh(); if(isMobile()) $('#flagsInline').scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>{ UI.checking=false; UI.flags=aiCheck(b,c,UI.draft.text); refresh(); },1100); };
   $('#openCR').onclick=()=>{
     if(UI.draft.text.trim()===c.text){ toast('Make a change to the clause first','info'); return; }
     if(!UI.flags){ toast('Run AI checks before opening a change request','info'); $('#aiBtn').focus(); return; }
-    if(UI.draft.rationale.trim().length<10){ $('#rat').focus(); toast('Add a rationale for the Merge Panel','info'); return; }
+    if(UI.draft.rationale.trim().length<10){ $('#rat').scrollIntoView({block:'center'}); $('#rat').focus(); toast('Add a rationale for the Merge Panel','info'); return; }
     const id='CR-'+(100+DB.crs.length+1);
     DB.crs.unshift({id,billId:b.id,clauseId:c.id,title:'Amend clause '+c.num+' — '+c.heading,author:ROLES[UI.role].name,authorRole:ROLES[UI.role].display,newText:UI.draft.text.trim(),rationale:UI.draft.rationale.trim(),linked:UI.draft.linked.slice(),flags:UI.flags,status:'Open',created:'Just now'});
     UI.draft.linked.forEach(pid=>{const p=DB.proposals.find(x=>x.id===pid); if(p.status==='Under review') p.reply='Linked to change request '+id+'.';});
-    save(); UI.draft=null; UI.flags=null; UI.selCR=id;
+    save(); UI.draft=null; UI.flags=null; UI.selCR=id; UI.mDetail=can.merge();
     toast(id+' opened and sent to the Merge Panel','merge');
     location.hash = can.merge() ? '#/merge' : '#/drafting';
     if(!can.merge()) viewDrafting();
@@ -1188,9 +1242,9 @@ function viewMerge(){
   const cr=DB.crs.find(r=>r.id===UI.selCR);
   const counts={Open:DB.crs.filter(r=>r.status==='Open').length,Decided:DB.crs.filter(r=>r.status!=='Open').length};
   $('#app').innerHTML=`
-  <div class="ws" style="grid-template-columns:330px minmax(0,1fr) 380px">
+  <div class="ws ws-merge ${UI.mDetail?'m-detail':''}">
     <aside class="ws-left">
-      <div class="row" style="margin-bottom:12px"><b style="font-size:15px">Review queue</b><span class="spacer"></span></div>
+      <div class="row" style="margin-bottom:12px"><b style="font-size:15px">Review queue</b><span class="spacer"></span><span class="faint m-only" style="font-size:12px">Tap a request to review</span></div>
       <div class="sort" style="margin-bottom:14px">${['Open','Decided'].map(t=>`<button class="${UI.queueTab===t?'on':''}" data-q="${t}" style="flex:1">${t} · ${counts[t]}</button>`).join('')}</div>
       ${list.map(r=>{const b=bill(r.billId),c=clause(b,r.clauseId),sup=r.linked.reduce((s,id)=>s+(DB.proposals.find(p=>p.id===id)?.support||0),0),worst=r.flags.some(f=>f.level==='conflict')?'red':r.flags.some(f=>f.level==='warning')?'gold':'green';
         return `<div class="queue-item ${r.id===UI.selCR?'on':''}" data-cr="${r.id}"><div class="row"><span class="branch" style="font-size:11px">${r.id}</span><span class="pill ${worst}" title="AI check result">${ic(worst==='green'?'check':'alert',11)}</span><span class="spacer"></span><span class="pill ${statusPill(r.status)}">${r.status}</span></div>
@@ -1198,25 +1252,43 @@ function viewMerge(){
         <div class="row" style="font-size:12px;margin-top:6px"><span class="muted">${esc(r.author)}</span><span class="spacer"></span><b style="color:var(--brand-ink)">${ic('users',12)} ${fmt(sup)}</b></div></div>`}).join('')||'<div class="empty">Queue is clear.</div>'}
     </aside>
     <section class="ws-main" id="crMain"></section>
-    <aside class="ws-right" id="crSide"></aside>
-  </div>`;
-  $$('[data-q]').forEach(x=>x.onclick=()=>{UI.queueTab=x.dataset.q; UI.selCR=null; UI.decision=null; viewMerge();});
-  $$('[data-cr]').forEach(x=>x.onclick=()=>{UI.selCR=x.dataset.cr; UI.decision=null; viewMerge();});
+    <aside class="ws-right" id="crSide" data-sheet="side" aria-label="AI checks and citizen proposals"></aside>
+  </div>
+  <div class="sheet-backdrop" data-sheet-close></div>
+  <nav class="mbar" aria-label="Review actions">
+    <button class="btn mb-toc" id="mbBack" aria-label="Back to queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button class="mb-clause" data-open="side" id="mbCR"></button>
+    <button class="btn primary" id="mbDecide">${ic('merge',16)} Decide</button>
+  </nav>`;
+  closeSheets(); document.body.classList.toggle('has-mbar', !!UI.mDetail);
+  $$('[data-q]').forEach(x=>x.onclick=()=>{UI.queueTab=x.dataset.q; UI.selCR=null; UI.decision=null; UI.mDetail=false; viewMerge();});
+  $$('[data-cr]').forEach(x=>x.onclick=()=>{UI.selCR=x.dataset.cr; UI.decision=null; UI.mDetail=true; viewMerge(); if(isMobile()) window.scrollTo(0,0);});
+  $('#mbBack').onclick=()=>{ UI.mDetail=false; UI.decision=null; viewMerge(); window.scrollTo(0,0); };
+  $$('[data-open]').forEach(x=>x.onclick=()=>openSheet(x.dataset.open));
+  $$('[data-sheet-close]').forEach(x=>x.onclick=closeSheets);
+  sheetSwipe($('#crSide'));
   if(!cr){ $('#crMain').innerHTML='<div class="empty" style="margin-top:40px">Select a change request.</div>'; return; }
   const b=bill(cr.billId), c=clause(b,cr.clauseId);
   const linked=cr.linked.map(id=>DB.proposals.find(p=>p.id===id)).filter(Boolean);
   const sup=linked.reduce((s,p)=>s+p.support,0);
   const oldText = cr.status==='Open' ? c.text : (cr.oldText||c.text);
+  const worst=cr.flags.some(f=>f.level==='conflict')?'red':cr.flags.some(f=>f.level==='warning')?'gold':'green';
+  $('#mbCR').innerHTML=`<small class="mb-ai"><span class="pill ${worst}" style="height:16px;padding:0 5px">${ic(worst==='green'?'check':'alert',10)}</span> AI · ${linked.length} linked · ${fmt(sup)} supporters</small><span>${esc(cr.id)} · Clause ${c.num} ${esc(c.heading)}</span>`;
+  const dec=$('#mbDecide'); if(cr.status!=='Open') dec.style.display='none';
+  dec.onclick=()=>{ const t=$('#decisionTitle'); t&&t.scrollIntoView({behavior:'smooth',block:'start'}); };
   $('#crMain').innerHTML=`
-    <div class="row" style="margin-bottom:6px"><span class="branch">${cr.id}</span><span class="pill ${statusPill(cr.status)}">${cr.status}</span><span class="faint" style="font-size:12.5px">${esc(cr.created)}</span></div>
+    <button class="m-back m-only" id="mBack2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Review queue</button>
+    <div class="row" style="margin-bottom:6px;flex-wrap:wrap"><span class="branch">${cr.id}</span><span class="pill ${statusPill(cr.status)}">${cr.status}</span><span class="faint" style="font-size:12.5px">${esc(cr.created)}</span></div>
     <h1 style="font-size:19px;margin:2px 0 2px;letter-spacing:-.01em">${esc(cr.title)}</h1>
     <div class="muted" style="font-size:12.5px;margin-bottom:14px">${esc(b.title)} · Clause ${c.num} “${esc(c.heading)}” · by <b style="color:var(--ink-2)">${esc(cr.author)}</b>, ${esc(cr.authorRole)}</div>
     <div class="section-title">Proposed change</div>
     <div class="diff">${diffWords(oldText,cr.newText)}</div>
     <div class="section-title" style="margin-top:16px">Rationale</div>
     <p style="margin:0;font-size:14px;color:var(--ink-2)">${esc(cr.rationale)}</p>
+    <div class="m-only" style="margin-top:16px"><div class="section-title"><span class="ai-mark">${ic('spark',13)} AI checks</span></div><div style="display:flex;flex-direction:column;gap:6px">${cr.flags.map(flagHTML).join('')}</div>
+      <button class="btn" data-open="side" style="width:100%;margin-top:10px;height:42px">${ic('users',15)} ${linked.length} linked proposal${linked.length===1?'':'s'} · ${fmt(sup)} supporters</button></div>
     ${cr.status==='Open'?`
-    <div class="section-title" style="margin-top:18px">Decision</div>
+    <div class="section-title" style="margin-top:18px;scroll-margin-top:70px" id="decisionTitle">Decision</div>
     <div class="decision-opts">
       <button class="dopt accept ${UI.decision==='accept'?'on':''}" data-d="accept"><b>${ic('check',14)} Accept & merge</b><span>Merge as written</span></button>
       <button class="dopt edit ${UI.decision==='edit'?'on':''}" data-d="edit"><b>${ic('doc',14)} Accept with edits</b><span>Panel adjusts wording</span></button>
@@ -1224,16 +1296,19 @@ function viewMerge(){
     </div>
     ${UI.decision==='edit'?`<div class="field"><label>Final wording</label><textarea class="editor" id="finalText" style="min-height:120px">${esc(cr.newText)}</textarea></div>`:''}
     ${UI.decision?`<div class="field"><label>Public reason <span class="faint" style="font-weight:400">— published in the decision log and sent to ${fmt(sup)} supporters</span></label><textarea id="dReason" placeholder="${UI.decision==='reject'?'e.g. The current wording already addresses this because…':'e.g. Adopted to align with…'}"></textarea></div>
-    <div class="row" style="margin-top:16px"><span class="spacer"></span><button class="btn ${UI.decision==='reject'?'danger':'primary'}" id="recordD">${ic(UI.decision==='reject'?'x':'merge',15)} Record decision</button></div>`:''}
+    <div class="row ws-actions" style="margin-top:16px"><span class="spacer"></span><button class="btn ${UI.decision==='reject'?'danger':'primary'}" id="recordD">${ic(UI.decision==='reject'?'x':'merge',15)} Record decision</button></div>`:''}
     `:`<div class="card" style="padding:14px 16px;margin-top:24px"><div class="row"><span class="pill ${statusPill(cr.status)}">${cr.status}</span><b>${esc(cr.decidedBy||'Merge Panel')}</b><span class="faint" style="font-size:12px">${esc(cr.decidedAt||'')}</span></div><p style="margin:8px 0 0">${esc(cr.reason||'')}</p></div>`}`;
   $('#crSide').innerHTML=`
+    <div class="sheet-head"><b>${esc(cr.id)} · evidence</b><button class="icon-btn sheet-x" data-sheet-close aria-label="Close">${ic('x')}</button></div>
     <div class="section-title"><span class="ai-mark">${ic('spark',13)} AI checks</span></div>
     <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px">${cr.flags.map(flagHTML).join('')}</div>
     <div class="section-title">Citizen proposals addressed · ${fmt(sup)} supporters</div>
     ${linked.map(p=>`<div class="linked"><div style="flex:1"><div class="row" style="margin-bottom:4px"><span class="pill ${typePill(p.type)}">${p.type}</span><span class="pill ${statusPill(p.status)}">${p.status}</span></div>${esc(p.reason)}<div class="faint" style="font-size:12px;margin-top:4px">${esc(p.author)} · ${esc(p.region)}</div></div><span class="sup">${fmt(p.support)}</span></div>`).join('')||'<div class="faint">None linked.</div>'}
     <div class="section-title" style="margin-top:16px">Other proposals on this clause</div>
     ${propsFor(b.id,c.id).filter(p=>!cr.linked.includes(p.id)).map(p=>`<div class="linked"><span style="flex:1">${esc(p.reason)}</span><span class="sup">${fmt(p.support)}</span></div>`).join('')||'<div class="faint" style="font-size:13px">None.</div>'}`;
-  $$('[data-d]').forEach(x=>x.onclick=()=>{UI.decision=x.dataset.d; viewMerge(); const r=$('#dReason'); r&&r.focus();});
+  $$('#crMain [data-open], #crSide [data-sheet-close]').forEach(x=> x.dataset.open ? x.onclick=()=>openSheet(x.dataset.open) : x.onclick=closeSheets);
+  const mb2=$('#mBack2'); mb2 && (mb2.onclick=()=>$('#mbBack').click());
+  $$('[data-d]').forEach(x=>x.onclick=()=>{UI.decision=x.dataset.d; const y=window.scrollY; viewMerge(); if(isMobile()) window.scrollTo(0,y); const r=$('#dReason'); r&&r.focus({preventScroll:isMobile()}); if(isMobile()&&r) r.scrollIntoView({block:'center'});});
   const rec=$('#recordD');
   rec && (rec.onclick=()=>{
     const reason=$('#dReason').value.trim();
@@ -1254,7 +1329,7 @@ function viewMerge(){
       DB.decisions.push({billId:b.id,clauseId:c.id,ref:cr.id,kind:'Change request',outcome:UI.decision==='edit'?'Adopted with edits':'Adopted',reason,by:'Merge Panel',when,version:nv});
       toast('Merged into v'+nv+'. '+fmt(sup)+' supporters notified.','merge');
     }
-    save(); UI.decision=null; renderTop(); viewMerge();
+    save(); UI.decision=null; renderTop(); viewMerge(); if(isMobile()) window.scrollTo(0,0);
   });
 }
 
@@ -1321,6 +1396,7 @@ function viewHow(){
 /* ---------------- router ---------------- */
 function route(){
   UI.notifOpen=false; renderTop(); closeSheets(); document.body.classList.remove('has-mbar');
+  const cur=(location.hash||'#/').split('/')[1]||''; if(cur==='merge' && UI.lastView!=='merge' && UI.lastView!=='drafting') UI.mDetail=false; UI.lastView=cur;
   const h=location.hash||'#/', parts=h.slice(2).split('/');
   window.scrollTo(0,0);
   if(parts[0]==='bill') viewBill(parts[1]);
