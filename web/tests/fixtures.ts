@@ -1,0 +1,38 @@
+import { db } from "@/lib/db";
+import { hmac } from "@/lib/crypto";
+import { recordVersion } from "@/lib/services/versions";
+
+let n = 0;
+export async function reset() {
+  await db.auditEvent.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
+  await db.changeRequest.deleteMany(); await db.aICheckRun.deleteMany(); await db.support.deleteMany(); await db.proposal.deleteMany();
+  await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.clause.deleteMany();
+  await db.bill.deleteMany(); await db.session.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
+  await db.referenceDoc.deleteMany();
+}
+
+export async function user(role = "citizen", extra: Record<string, string> = {}) {
+  n++;
+  return db.user.create({ data: { ghanaCardHash: hmac(`card-${n}-${Math.random()}`), phoneHash: hmac(`p${n}`), region: "Ashanti", role, ...extra } });
+}
+
+export async function bill(opts: { open?: boolean } = {}) {
+  const open = opts.open ?? true;
+  const day = 86_400_000;
+  const b = await db.bill.create({
+    data: {
+      slug: `bill-${++n}`, title: "Public Data Access Bill, 2026", summary: "Test bill", sponsor: "Minister", committee: "Committee",
+      stage: open ? 1 : 2, gazettedAt: new Date(Date.now() - 5 * day), firstReadingAt: new Date(Date.now() + 10 * day),
+      inputOpensAt: new Date(Date.now() - 5 * day), inputClosesAt: new Date(Date.now() + (open ? 10 : -1) * day),
+      clauses: {
+        create: [
+          { key: "s1", num: 1, part: "Part I", heading: "Duty to publish", order: 0, text: "(1) A public institution shall publish datasets within ninety days. (2) Datasets shall be published in an open, machine-readable format." },
+          { key: "s2", num: 2, part: "Part I", heading: "Fees", order: 1, text: "A public institution may charge a reasonable fee for access to a dataset published under section 1." },
+          { key: "s3", num: 3, part: "Part I", heading: "Requests", order: 2, text: "A person may request a dataset and the institution shall respond within thirty days of receipt of the request." },
+        ],
+      },
+    },
+  });
+  await recordVersion(db, b, "1.0", "gazette");
+  return b;
+}
