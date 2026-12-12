@@ -4,6 +4,7 @@ import { houseStagesThrough, publicName, REGIONS, stageIndex, stageLabel, type C
 import { moderationStats } from "./services/moderation";
 import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
+import { ageLevel, claimActive, duplicateClusters, priorityScore, reportBurst } from "./moderation-priority";
 
 function windowInfo(b: { track: string; stage: string; inputOpensAt: Date | null; inputClosesAt: Date | null }) {
   const now = new Date();
@@ -170,27 +171,60 @@ export async function dashboard() {
   };
 }
 
-export async function moderationQueue() {
+export async function moderationQueue(me: User) {
   const include = {
-    author: true, bill: true, clause: true, moderatedBy: true,
+    author: true, bill: true, clause: true, moderatedBy: true, claimedBy: true,
     reports: { where: { resolvedAt: null }, orderBy: { createdAt: "asc" as const } },
   };
-  const [pending, appeals, decided] = await Promise.all([
+  const now = new Date();
+  const [pending, appeals, decided, returned] = await Promise.all([
     db.proposal.findMany({ where: { OR: [{ moderation: "held" }, { moderation: "visible", reports: { some: { resolvedAt: null } } }] }, include, orderBy: { createdAt: "asc" } }),
     db.appeal.findMany({ where: { status: "open" }, include: { proposal: { include } }, orderBy: { createdAt: "asc" } }),
     db.proposal.findMany({ where: { moderatedAt: { not: null } }, include: { ...include, appeal: true }, orderBy: { moderatedAt: "desc" }, take: 30 }),
+    db.proposal.count({ where: { moderation: "returned" } }),
   ]);
-  const item = (p: (typeof pending)[number]) => ({
-    id: p.id, billTitle: p.bill.title, billSlug: p.bill.slug, clauseNum: p.clause.num, clauseHeading: p.clause.heading, clauseKey: p.clause.key,
-    type: p.type, text: p.text, reason: p.reason, author: publicName(p.author), moderation: p.moderation,
-    createdAt: p.createdAt.toISOString(), flags: JSON.parse(p.screenFlags) as ScreenFlag[],
-    reports: p.reports.map((r) => ({ category: r.category, note: r.note })),
-    moderatedById: p.moderatedById, moderatedBy: p.moderatedBy?.fullName ?? null,
-    moderationCategory: p.moderationCategory, moderationReason: p.moderationReason,
-    moderatedAt: p.moderatedAt?.toISOString() ?? null,
-  });
+  // Each author's record, so a first slip reads differently from a pattern.
+  const authorIds = [...new Set([...pending, ...appeals.map((a) => a.proposal)].map((p) => p.authorId))];
+  const history = new Map<string, { visible: number; held: number; returned: number; removed: number }>();
+  if (authorIds.length) {
+    const rows = await db.proposal.groupBy({ by: ["authorId", "moderation"], where: { authorId: { in: authorIds } }, _count: { _all: true } });
+    for (const r of rows) {
+      const h = history.get(r.authorId) ?? { visible: 0, held: 0, returned: 0, removed: 0 };
+      if (r.moderation in h) h[r.moderation as keyof typeof h] = r._count._all;
+      history.set(r.authorId, h);
+    }
+  }
+  const clusters = duplicateClusters(pending.map((p) => ({ id: p.id, clauseId: p.clauseId, text: `${p.text} ${p.reason}` })));
+  const clusterSize = new Map<string, number>();
+  clusters.forEach((c) => clusterSize.set(c, (clusterSize.get(c) ?? 0) + 1));
+
+  const item = (p: (typeof pending)[number]) => {
+    const flags = JSON.parse(p.screenFlags) as ScreenFlag[];
+    const claimed = p.claimedById && claimActive(p.claimedAt, now) ? { by: p.claimedBy?.fullName ?? "A moderator", mine: p.claimedById === me.id } : null;
+    return {
+      id: p.id, billTitle: p.bill.title, billSlug: p.bill.slug, clauseNum: p.clause.num, clauseHeading: p.clause.heading, clauseKey: p.clause.key, clauseText: p.clause.text,
+      type: p.type, text: p.text, reason: p.reason, author: publicName(p.author), mine: p.authorId === me.id, moderation: p.moderation,
+      createdAt: p.createdAt.toISOString(), flags,
+      reports: p.reports.map((r) => ({ category: r.category, note: r.note, createdAt: r.createdAt.toISOString() })),
+      moderatedById: p.moderatedById, moderatedBy: p.moderatedBy?.fullName ?? null,
+      moderationCategory: p.moderationCategory, moderationReason: p.moderationReason,
+      moderatedAt: p.moderatedAt?.toISOString() ?? null,
+      priority: priorityScore({ createdAt: p.createdAt, categories: [...flags.map((f) => f.category), ...p.reports.map((r) => r.category)], reporters: p.reports.length, inputClosesAt: p.bill.inputClosesAt, escalated: !!p.escalatedAt }, now),
+      age: ageLevel(p.createdAt, now),
+      closesAt: p.bill.inputClosesAt?.toISOString() ?? null,
+      burst: reportBurst(p.reports.map((r) => r.createdAt)),
+      cluster: clusters.get(p.id) ?? null,
+      clusterSize: clusterSize.get(clusters.get(p.id) ?? "") ?? 0,
+      claimed,
+      escalated: p.escalatedAt ? { at: p.escalatedAt.toISOString(), note: p.escalationNote } : null,
+      resubmissions: p.resubmissions,
+      history: history.get(p.authorId) ?? { visible: 0, held: 0, returned: 0, removed: 0 },
+    };
+  };
   return {
-    pending: pending.map(item),
+    isAdmin: me.role === "admin",
+    pending: pending.map(item).sort((x, y) => y.priority - x.priority),
+    returned,
     appeals: appeals.map((a) => ({ id: a.id, text: a.text, createdAt: a.createdAt.toISOString(), proposal: item(a.proposal) })),
     decided: decided.map((p) => ({ ...item(p), appealStatus: p.appeal?.status ?? null })),
   };

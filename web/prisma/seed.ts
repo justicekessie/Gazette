@@ -10,7 +10,7 @@ import { recordVersion } from "../src/lib/services/versions";
 import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
 import { respondToProposal } from "../src/lib/services/merge";
 import { createProposal } from "../src/lib/services/proposals";
-import { appealRemoval, moderateProposal, reportProposal } from "../src/lib/services/moderation";
+import { appealRemoval, escalateProposal, moderateProposal, reportProposal } from "../src/lib/services/moderation";
 import { toggleFollow } from "../src/lib/services/notifications";
 import { DEMO_ACCOUNTS } from "../src/lib/demo";
 
@@ -283,6 +283,21 @@ async function main() {
   await appealRemoval(synth[20], offTopic.id, "Monitoring should include infrastructure data like road conditions, which is why I raised it here.");
   const abenas = await createProposal(citizen, { billSlug: slug, clauseKey: "s9", type: "keep", reason: "Keep the offence clause. Heads of institutions must be accountable, otherwise nobody will publish anything." }, noAI);
   await moderateProposal(mod2, abenas.id, "remove", "other", "Removed in error during a test of the moderation tools; the author can appeal to restore it.");
+  // Moderation console examples: a copy-and-paste flood, a burst of reports, an escalated case,
+  // and a proposal sent back to the demo citizen to fix.
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+  for (const [i, u] of [synth[30], synth[31], synth[32]].entries()) {
+    const flood = await createProposal(u, { billSlug: slug, clauseKey: "s6", type: "delete", reason: "Scrap all fees now. Visit www.opendata-ghana.example for the petition and sign today." }, noAI);
+    await db.proposal.update({ where: { id: flood.id }, data: { createdAt: hoursAgo(14 - i) } });
+  }
+  const contested = await createProposal(synth[33], { billSlug: slug, clauseKey: "s9", type: "amend", text: "A head of a public institution who fails to comply with section 4 commits an offence and is personally liable to a fine of not more than five thousand penalty units or imprisonment.", reason: "Heads of institutions have hidden behind their offices for too long. Make them personally pay." }, noAI);
+  for (const u of [synth[40], synth[41], synth[42]]) await reportProposal(u, contested.id, "abuse", "Hostile to public servants");
+  const named = await createProposal(synth[34], { billSlug: slug, clauseKey: "s8", type: "keep", reason: "The current Data Commissioner has a conflict of interest through his brother’s firm, which holds government data contracts." }, noAI);
+  await reportProposal(synth[43], named.id, "personal_info", "Makes an allegation about a named official’s family");
+  await db.proposal.update({ where: { id: named.id }, data: { createdAt: hoursAgo(30) } });
+  await escalateProposal(mod2, named.id, "Allegation against an identifiable official and a relative. Possible defamation; needs an admin and legal view.");
+  const toFix = await createProposal(citizen, { billSlug: slug, clauseKey: "s7", type: "keep", reason: "Keep fourteen days. My cousin Kofi Boateng at the district office, 024 777 1234, says they cope fine." }, noAI);
+  await moderateProposal(mod2, toFix.id, "return", "personal_info", "This includes another person’s name and phone number. Please remove them and resubmit; your point about the deadline is welcome.");
   await toggleFollow(citizen, "community-water-management");
 
   console.log(`Seeded ${BILLS.length} bills, ${await db.proposal.count()} proposals, ${await db.user.count()} users, ${crs.length} change requests, ${await db.notification.count()} notifications.`);

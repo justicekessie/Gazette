@@ -5,7 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, useTransition } fr
 import type { BillView } from "@/lib/queries";
 import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, STAGES, cap } from "@/lib/domain";
 import { fmtDate, fmtNum, similarity, subsections } from "@/lib/text";
-import { appealAction, followBillAction, reportAction, submitProposal, supportProposal } from "@/app/actions";
+import { appealAction, followBillAction, reportAction, resubmitAction, submitProposal, supportProposal } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { Diff } from "@/components/Diff";
 import { Modal } from "@/components/Modal";
@@ -46,6 +46,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
   const [sheet, setSheet] = useState<null | "toc" | "side">(null);
   const [reporting, setReporting] = useState<Proposal | null>(null);
   const [appealing, setAppealing] = useState<Proposal | null>(null);
+  const [fixing, setFixing] = useState<Proposal | null>(null);
   const [following, setFollowing] = useState(view.following);
 
   const clause = view.clauses.find((c) => c.key === sel) ?? view.clauses[0];
@@ -287,6 +288,11 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
             {props.length ? props.map((p) => (
               <div className={`prop ${p.moderation !== "visible" ? `is-${p.moderation}` : ""}`} key={p.id}>
                 {p.moderation === "held" && <div className="mod-banner held"><b>Waiting for a moderator.</b> Only you can see this proposal until it has been reviewed, usually within a day.</div>}
+                {p.moderation === "returned" && (
+                  <div className="mod-banner held"><b>Sent back for you to fix.</b> {p.moderationReason} Only you can see it until you resubmit.
+                    <div style={{ marginTop: 6 }}><button className="btn sm" onClick={() => setFixing(p)}>Edit and resubmit</button></div>
+                  </div>
+                )}
                 {p.moderation === "removed" && (
                   <div className="mod-banner removed"><b>Removed by a moderator.</b> {p.moderationReason}
                     <div style={{ marginTop: 6 }}>{p.appealStatus === "open" ? "Your appeal is waiting for a different moderator." : p.appealStatus === "upheld" ? "Your appeal was reviewed and the removal stands." : <button className="btn sm" onClick={() => setAppealing(p)}>Appeal this decision</button>}</div>
@@ -322,6 +328,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
           }} />
       )}
       {reporting && <ReportModal p={reporting} slug={view.slug} onClose={() => setReporting(null)} onDone={() => { setReporting(null); router.refresh(); toast("Thanks. A moderator will review it; it stays visible meanwhile.", "shield"); }} />}
+      {fixing && <ResubmitModal p={fixing} slug={view.slug} onClose={() => setFixing(null)} onDone={() => { setFixing(null); router.refresh(); toast("Sent back to the moderators. You’ll hear once it is reviewed.", "shield"); }} />}
       {appealing && <AppealModal p={appealing} slug={view.slug} onClose={() => setAppealing(null)} onDone={() => { setAppealing(null); router.refresh(); toast("Appeal sent. A different moderator will review it.", "shield"); }} />}
     </>
   );
@@ -344,6 +351,24 @@ function ReportModal({ p, slug, onClose, onDone }: { p: Proposal; slug: string; 
         ))}
       </div>
       <div className="field"><label>Anything else? <span className="faint" style={{ fontWeight: 400 }}>(optional)</span></label><textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
+      {error && <div className="err" role="alert">{error}</div>}
+    </Modal>
+  );
+}
+
+function ResubmitModal({ p, slug, onClose, onDone }: { p: Proposal; slug: string; onClose: () => void; onDone: () => void }) {
+  const [text, setText] = useState(p.text);
+  const [reason, setReason] = useState(p.reason);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const wording = p.type === "amend" || p.type === "insert";
+  return (
+    <Modal title="Fix and resubmit your proposal" eyebrow="MODERATION" onClose={onClose}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={pending} onClick={() => start(async () => { const r = await resubmitAction(p.id, text, reason, slug); if (r.ok) onDone(); else setError(r.error); })}>Resubmit</button></>}>
+      <div className="mod-banner held" style={{ marginBottom: 10 }}><b>What to fix:</b> {p.moderationReason}</div>
+      <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Change what the moderator pointed out and send it back. A moderator reviews it again before it is public. Your supporters stay with it.</p>
+      {wording && <div className="field"><label>Suggested wording</label><textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} /></div>}
+      <div className="field"><label>Your reason</label><textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1500} /></div>
       {error && <div className="err" role="alert">{error}</div>}
     </Modal>
   );

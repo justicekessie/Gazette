@@ -125,6 +125,38 @@ export const CATEGORY_LABEL: Record<string, string> = {
 
 export interface ScreenFlag { category: ReportCategory; reason: string }
 
+/** How urgent each kind of problem is when ordering the moderation queue. */
+export const CATEGORY_SEVERITY: Record<string, number> = { abuse: 40, personal_info: 35, spam: 20, off_topic: 10, other: 10 };
+
+/**
+ * Ready-made reasons a moderator can start from. They are shown to the author, so they explain
+ * the rule and what to do next, never who reported the proposal.
+ */
+export const REASON_TEMPLATES: Record<string, string[]> = {
+  spam: [
+    "This looks like advertising or a link unrelated to the bill. Proposals must be about the clause itself.",
+    "This repeats the same text posted many times. Please support the existing proposal instead.",
+  ],
+  abuse: [
+    "This attacks a person rather than the clause. Strong criticism of the bill is welcome; insults and threats are not.",
+    "This uses language that demeans a group of people. Please restate your point about the clause without it.",
+  ],
+  personal_info: [
+    "This includes a phone number, address or other details that identify someone. Please remove them and resubmit.",
+  ],
+  off_topic: [
+    "This is not about this clause. Please post it on the clause it concerns, or as a general comment on the bill.",
+  ],
+  other: [
+    "This breaks the participation rules. Please read the rules and resubmit if you can fix it.",
+  ],
+};
+
+/** Moderation claims lapse after this long, so an item never stays locked to someone who left. */
+export const CLAIM_MINUTES = 15;
+/** Most items a moderator can decide in one bulk action. */
+export const BULK_MAX = 50;
+
 export const DISPLAY_MODES = ["region", "initials", "full"] as const;
 export type DisplayMode = (typeof DISPLAY_MODES)[number];
 

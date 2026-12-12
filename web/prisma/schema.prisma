@@ -50,6 +50,7 @@ model User {
   appeals              Appeal[]             @relation("AppealAuthor")
   appealsDecided       Appeal[]             @relation("AppealDecider")
   moderated            Proposal[]           @relation("Moderator")
+  moderationClaims     Proposal[]           @relation("ModerationClaim")
   affiliations         Affiliation[]        @relation("AffiliationHolder")
   affiliationsVerified Affiliation[]        @relation("AffiliationVerifier")
   sponsorships         Sponsorship[]        @relation("Sponsor")
@@ -339,7 +340,7 @@ model Proposal {
   reply              String?
   /// Denormalised count of Support rows, kept in step inside transactions.
   supportCount       Int       @default(0)
-  /// visible | held (awaiting review, shown only to the author) | removed
+  /// visible | held (awaiting review, shown only to the author) | returned (sent back to the author to fix) | removed
   moderation         String    @default("visible")
   /// JSON array of {category, reason} from automatic screening.
   screenFlags        String    @default("[]")
@@ -349,6 +350,16 @@ model Proposal {
   moderatedAt        DateTime?
   moderatedById      String?
   moderatedBy        User?     @relation("Moderator", fields: [moderatedById], references: [id])
+  /// A moderator working on this item. Claims lapse after 15 minutes so nothing gets stuck.
+  claimedById        String?
+  claimedBy          User?     @relation("ModerationClaim", fields: [claimedById], references: [id], onDelete: SetNull)
+  claimedAt          DateTime?
+  /// Set when a moderator escalates a hard case; only an admin decides it then.
+  escalatedAt        DateTime?
+  escalationNote     String?
+  escalatedById      String?
+  /// How many times the author has resubmitted after a return.
+  resubmissions      Int       @default(0)
   createdAt          DateTime  @default(now())
 
   supports Support[]
@@ -357,6 +368,7 @@ model Proposal {
   appeal   Appeal?
 
   @@index([billId, clauseId])
+  @@index([moderation])
 }
 
 model Support {
