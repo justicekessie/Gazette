@@ -19,7 +19,8 @@ export async function homeBills() {
     include: { clauses: { orderBy: { order: "asc" }, select: { key: true, num: true, heading: true, text: true } }, _count: { select: { proposals: true } } },
   });
   const participants = await db.$queryRaw<{ billId: string; n: bigint }[]>`
-    SELECT p.billId as billId, COUNT(DISTINCT s.userId) as n FROM Support s JOIN Proposal p ON p.id = s.proposalId GROUP BY p.billId`;
+    SELECT p."billId" AS "billId", COUNT(DISTINCT s."userId") AS n
+    FROM "Support" s JOIN "Proposal" p ON p.id = s."proposalId" GROUP BY p."billId"`;
   const pmap = new Map(participants.map((r) => [r.billId, Number(r.n)]));
   return bills.map((b) => ({
     slug: b.slug, title: b.title, summary: b.summary, stage: b.stage, tags: b.tags.split(",").filter(Boolean),
@@ -145,8 +146,8 @@ export async function dashboard() {
     db.changeRequest.count({ where: { status: "merged" } }),
     db.theme.findMany({ orderBy: { count: "desc" } }),
     db.$queryRaw<{ region: string; n: bigint }[]>`
-      SELECT u.region as region, COUNT(DISTINCT u.id) as n FROM User u
-      WHERE u.id IN (SELECT userId FROM Support) OR u.id IN (SELECT authorId FROM Proposal) GROUP BY u.region`,
+      SELECT u.region AS region, COUNT(DISTINCT u.id) AS n FROM "User" u
+      WHERE u.id IN (SELECT "userId" FROM "Support") OR u.id IN (SELECT "authorId" FROM "Proposal") GROUP BY u.region`,
     db.appointment.findMany({ where: { revokedAt: null, expiresAt: { gt: new Date() } }, include: { user: true, bill: true }, orderBy: { createdAt: "desc" } }),
     db.user.findMany({ where: { role: "citizen", OR: [{ title: { not: null } }, { organisation: { not: null } }] }, orderBy: { createdAt: "asc" } }),
   ]);

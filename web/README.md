@@ -6,7 +6,15 @@ The interactive design reference is [`../prototype/index.html`](../prototype/ind
 
 ## Quick start
 
-Requirements: Node.js 20 or later.
+Requirements: Node.js 20 or later, and PostgreSQL 14 or later.
+
+Create a database and a user for it. With a local PostgreSQL, for example:
+
+```bash
+psql -U postgres -c "CREATE ROLE gazette LOGIN PASSWORD 'gazette' CREATEDB" -c "CREATE DATABASE gazette OWNER gazette"
+```
+
+Then:
 
 ```bash
 cd web
@@ -20,13 +28,13 @@ npm install
 cp .env.example .env
 ```
 
-Set `APP_SECRET` in `.env` to a long random value. You can generate one with this command:
+In `.env`, set `DATABASE_URL` and `DIRECT_URL` to your database (both the same locally; the defaults match the example above), and set `APP_SECRET` to a long random value. You can generate one with this command:
 
 ```bash
 openssl rand -hex 32
 ```
 
-Then create the database, load sample data and start the app:
+Then create the tables, load sample data and start the app:
 
 ```bash
 npm run setup
@@ -56,11 +64,41 @@ To try the real sign-in flow instead, open **Sign in** and enter any well-formed
 |---|---|
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build and server |
-| `npm test` | Unit and service tests (Vitest, on a throwaway `prisma/test.db`) |
+| `npm test` | Unit and service tests (Vitest). Each run creates a temporary schema in the database named by `TEST_DATABASE_URL` (default: the local `gazette` database), and drops it afterwards |
 | `npm run lint` | Type-check (`tsc --noEmit`) |
-| `npm run setup` | Generate the Prisma client, create the database and seed it |
-| `npm run db:seed` | Replace all data with the sample data |
-| `npm run jobs:reminders` | Send "public input closes soon" reminders to followers (run daily; safe to repeat) |
+| `npm run setup` | Generate the Prisma client, apply migrations and load sample data |
+| `npm run db:migrate` | Apply pending migrations (`prisma migrate deploy`) |
+| `npm run db:migrate:dev` | Create a new migration after changing `schema.prisma` |
+| `npm run db:seed` | Load sample data into an empty database. Refuses if the database already has bills |
+| `npm run db:seed:reset` | **Erase all data** and load sample data |
+| `npm run jobs:reminders` | Send "public input closes soon" reminders to followers (run daily; safe to repeat). On Vercel, the cron job in `vercel.json` does this |
+
+## Deploying to Vercel
+
+The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Vercel's Postgres integration provides, or any other host).
+
+1. **Import the repository** in Vercel and set **Root Directory** to `web`. Vercel runs `npm run vercel-build`, which generates the Prisma client, applies migrations, then builds.
+2. **Add a database.** In the project, go to **Storage** and connect a Postgres database (Neon), or use one you already have.
+3. **Set environment variables** in **Settings → Environment Variables**, for Production (and Preview if you use it):
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | The **pooled** connection string, with `?pgbouncer=true&connect_timeout=15` appended (use `&` instead of `?` if it already has parameters) |
+   | `DIRECT_URL` | The **unpooled** (direct) connection string; used only for migrations during the build |
+   | `APP_SECRET` | A long random value (`openssl rand -hex 32`). The app refuses the placeholder |
+   | `DEMO_MODE` | `true` for a demo with sample data and simulated Ghana Card checks. The mock identity provider refuses to run in production otherwise |
+   | `CRON_SECRET` | A long random value; protects the daily reminders job |
+   | `ANTHROPIC_API_KEY` | Optional; enables Claude checks and screening |
+
+4. **Deploy.** The first build creates the tables.
+5. **Load the sample data once**, from your own machine, pointing at the hosted database's **direct** URL:
+
+   ```bash
+   DATABASE_URL="<direct connection string>" npm run db:seed
+   ```
+
+   This refuses to run if the database already has bills, so it can't wipe real data by accident.
+6. **Reminders.** `vercel.json` schedules `/api/cron/reminders` daily at 06:30 UTC. The route only runs when Vercel sends the `CRON_SECRET`.
 
 ## AI contradiction checks
 
@@ -150,7 +188,7 @@ All writes go through `src/lib/services/*`, which enforce permissions and valida
 |---|---|---|
 | NIA verification | Mock provider | A contract with NIA or an approved verification service; implement `IdentityProvider` with card lookup and liveness |
 | SMS one-time codes | Logged to console | An SMS gateway in `sendOtp` |
-| Database | SQLite | Switch `provider` to `postgresql` in `schema.prisma` and point `DATABASE_URL` at Postgres. Quote table names in the two raw SQL queries in `queries.ts` |
+| Database | PostgreSQL, with migrations | Backups and point-in-time recovery on the hosted database; restrict network access |
 | Rate limiting | Per-user proposal limit only | Limits at the edge (WAF or API gateway) on sign-in and actions |
 | Demo mode | On by default in `.env.example` | Set `DEMO_MODE` to anything except `true`. The mock provider refuses to run in production otherwise |
 | Reference law library | Sample excerpts | Load verified Acts, Legislative Instruments and the Constitution |
