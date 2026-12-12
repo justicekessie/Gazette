@@ -25,7 +25,9 @@ model User {
   fullName      String?
   /// "region" (Verified citizen · Region), "initials" or "full"
   displayMode   String   @default("region")
-  /// Global role: citizen | clerk | speaker | moderator | admin. Drafting rights are per bill (Appointment).
+  /// Global office: citizen | clerk | speaker | leader | moderator | admin. Being an MP, a CSO
+  /// or an expert is a verified Affiliation, not a role. Drafting rights are per bill
+  /// (Sponsorship and BillMember on drafts, Appointment on gazetted bills).
   role          String   @default("citizen")
   /// Set for officials, MPs and CSO representatives, e.g. "MP · Committee on Communications".
   title         String?
@@ -33,21 +35,55 @@ model User {
   verifiedAt    DateTime @default(now())
   createdAt     DateTime @default(now())
 
-  sessions       Session[]
-  proposals      Proposal[]
-  supports       Support[]
-  changeRequests ChangeRequest[] @relation("CRAuthor")
-  decisionsMade  Decision[]
-  appointments   Appointment[]   @relation("Appointee")
-  appointedBy    Appointment[]   @relation("Appointer")
-  checkRuns      AICheckRun[]
-  auditEvents    AuditEvent[]
-  notifications  Notification[]
-  follows        Follow[]
-  reports        Report[]
-  appeals        Appeal[]        @relation("AppealAuthor")
-  appealsDecided Appeal[]        @relation("AppealDecider")
-  moderated      Proposal[]      @relation("Moderator")
+  sessions             Session[]
+  proposals            Proposal[]
+  supports             Support[]
+  changeRequests       ChangeRequest[]      @relation("CRAuthor")
+  decisionsMade        Decision[]
+  appointments         Appointment[]        @relation("Appointee")
+  appointedBy          Appointment[]        @relation("Appointer")
+  checkRuns            AICheckRun[]
+  auditEvents          AuditEvent[]
+  notifications        Notification[]
+  follows              Follow[]
+  reports              Report[]
+  appeals              Appeal[]             @relation("AppealAuthor")
+  appealsDecided       Appeal[]             @relation("AppealDecider")
+  moderated            Proposal[]           @relation("Moderator")
+  affiliations         Affiliation[]        @relation("AffiliationHolder")
+  affiliationsVerified Affiliation[]        @relation("AffiliationVerifier")
+  sponsorships         Sponsorship[]        @relation("Sponsor")
+  sponsorInvites       Sponsorship[]        @relation("SponsorInviter")
+  billMemberships      BillMember[]         @relation("Member")
+  billInvites          BillMember[]         @relation("MemberInviter")
+  stageEvents          StageEvent[]
+  gazetteNotices       GazetteNotice[]
+  gazettementRequests  GazettementRequest[] @relation("Requester")
+  gazettementDecisions GazettementRequest[] @relation("RequestDecider")
+  billIdeas            BillIdea[]           @relation("IdeaAuthor")
+  billIdeasAdopted     BillIdea[]           @relation("IdeaAdopter")
+}
+
+/// A verified capacity a person holds: an MP (constituency, caucus), a CSO, an expert, or an
+/// office such as Majority Leader. The Clerk verifies MPs and offices; an admin verifies CSOs and experts.
+model Affiliation {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation("AffiliationHolder", fields: [userId], references: [id], onDelete: Cascade)
+  /// mp | cso | expert | office
+  kind         String
+  /// MP: constituency. CSO: organisation name. Expert: field of expertise. Office: the office key
+  /// (speaker | majority_leader | minority_leader | committee_chair | clerk).
+  detail       String
+  /// MP: caucus ("majority" | "minority" | "independent"). Committee chair: the committee.
+  extra        String?
+  verifiedById String?
+  verifiedBy   User?     @relation("AffiliationVerifier", fields: [verifiedById], references: [id])
+  verifiedAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, kind])
 }
 
 model Session {
@@ -76,33 +112,168 @@ model VerificationChallenge {
 }
 
 model Bill {
-  id             String   @id @default(cuid())
-  slug           String   @unique
+  id             String    @id @default(cuid())
+  slug           String    @unique
   title          String
   summary        String
+  /// Display label for the sponsor, e.g. "Minister for Communications". Linked sponsors are in Sponsorship.
   sponsor        String
   committee      String
   /// Comma-separated topic tags.
-  tags           String   @default("")
-  /// Index into STAGES in src/lib/domain.ts.
-  stage          Int      @default(0)
-  urgent         Boolean  @default(false)
-  gazettedAt     DateTime
-  firstReadingAt DateTime
-  inputOpensAt   DateTime
-  inputClosesAt  DateTime
-  currentVersion String   @default("1.0")
-  createdAt      DateTime @default(now())
+  tags           String    @default("")
+  /// "draft" (Track A: drafting workspace, not before Parliament) or "gazetted" (Track B: House record).
+  track          String    @default("gazetted")
+  /// "government" or "private_member".
+  billType       String    @default("government")
+  /// Track A drafts only: private | invited | public. Gazetted bills are always public.
+  visibility     String    @default("public")
+  /// Stage key from DRAFT_STAGES or HOUSE_STAGES in src/lib/domain.ts, matching the track.
+  stage          String    @default("gazetted")
+  urgent         Boolean   @default(false)
+  /// Dates below are set once a bill is gazetted; drafts have none.
+  gazettedAt     DateTime?
+  firstReadingAt DateTime?
+  /// Public input window (Track B) or public consultation window (Track A).
+  inputOpensAt   DateTime?
+  inputClosesAt  DateTime?
+  currentVersion String    @default("1.0")
+  createdAt      DateTime  @default(now())
 
-  clauses        Clause[]
-  versions       BillVersion[]
-  proposals      Proposal[]
-  changeRequests ChangeRequest[]
-  decisions      Decision[]
-  appointments   Appointment[]
-  themes         Theme[]
-  checkRuns      AICheckRun[]
-  follows        Follow[]
+  clauses             Clause[]
+  versions            BillVersion[]
+  proposals           Proposal[]
+  changeRequests      ChangeRequest[]
+  decisions           Decision[]
+  appointments        Appointment[]
+  themes              Theme[]
+  checkRuns           AICheckRun[]
+  follows             Follow[]
+  sponsorships        Sponsorship[]
+  members             BillMember[]
+  stageEvents         StageEvent[]
+  gazetteNotice       GazetteNotice?
+  gazettementRequests GazettementRequest[]
+  fromIdea            BillIdea?
+}
+
+/// An MP sponsoring a bill. The lead sponsor starts a draft; co-sponsors join only once they accept.
+/// userId is null for a sponsor not on the platform (e.g. a Minister named on a government bill).
+model Sponsorship {
+  id          String    @id @default(cuid())
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?     @relation("Sponsor", fields: [userId], references: [id], onDelete: Cascade)
+  /// Shown when userId is null, or to override the account's label.
+  name        String?
+  /// lead | co
+  role        String
+  invitedById String?
+  invitedBy   User?     @relation("SponsorInviter", fields: [invitedById], references: [id])
+  acceptedAt  DateTime?
+  declinedAt  DateTime?
+  withdrawnAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([billId, userId])
+  @@index([userId])
+}
+
+/// A CSO, expert or other invited person in a draft's workspace (sponsors are in Sponsorship).
+model BillMember {
+  id          String    @id @default(cuid())
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation("Member", fields: [userId], references: [id], onDelete: Cascade)
+  /// contributor (drafts clauses, files memoranda) | reviewer (reads and comments)
+  role        String
+  /// Declared interest, required on acceptance, e.g. "Represents the miners' association".
+  interest    String?
+  invitedById String
+  invitedBy   User      @relation("MemberInviter", fields: [invitedById], references: [id])
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([billId, userId])
+  @@index([userId])
+}
+
+/// One recorded step in a bill's life, e.g. first reading, with its Votes and Proceedings reference.
+model StageEvent {
+  id           String   @id @default(cuid())
+  billId       String
+  bill         Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  stage        String
+  occurredAt   DateTime
+  /// e.g. "Votes and Proceedings No. 12, 4 March 2026"
+  reference    String?
+  note         String?
+  recordedById String?
+  recordedBy   User?    @relation(fields: [recordedById], references: [id])
+  createdAt    DateTime @default(now())
+
+  @@index([billId, occurredAt])
+}
+
+/// The Gazette notice for a bill. Recording it is what moves a draft to Track B.
+model GazetteNotice {
+  id           String   @id @default(cuid())
+  billId       String   @unique
+  bill         Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  /// Notice or Gazette number as printed.
+  number       String
+  publishedAt  DateTime
+  /// Link to the published PDF, if available.
+  documentUrl  String?
+  recordedById String?
+  recordedBy   User?    @relation(fields: [recordedById], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+/// A sponsor's request to move a draft to Track B. The Speaker decides; the Clerk records the notice.
+model GazettementRequest {
+  id              String    @id @default(cuid())
+  billId          String
+  bill            Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  requestedById   String
+  requestedBy     User      @relation("Requester", fields: [requestedById], references: [id])
+  /// The draft version frozen when the request was filed.
+  frozenVersion   String
+  /// submitted | returned | approved | declined | withdrawn | published
+  status          String    @default("submitted")
+  clerkCheckedAt  DateTime?
+  /// Advice of the Committee on Private Members' Bills, as recorded by the Clerk.
+  committeeAdvice String?
+  /// The Speaker's Article 108 determination and reason.
+  article108View  String?
+  decisionReason  String?
+  decidedById     String?
+  decidedBy       User?     @relation("RequestDecider", fields: [decidedById], references: [id])
+  decidedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([billId, status])
+}
+
+/// A bill idea from anyone, which an MP can adopt as a draft. The originator stays credited.
+model BillIdea {
+  id            String   @id @default(cuid())
+  authorId      String
+  author        User     @relation("IdeaAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  title         String
+  problem       String
+  proposal      String
+  /// open | adopted | closed
+  status        String   @default("open")
+  adoptedBillId String?  @unique
+  adoptedBill   Bill?    @relation(fields: [adoptedBillId], references: [id], onDelete: SetNull)
+  adoptedById   String?
+  adoptedBy     User?    @relation("IdeaAdopter", fields: [adoptedById], references: [id])
+  createdAt     DateTime @default(now())
+
+  @@index([status, createdAt])
 }
 
 model Clause {
@@ -149,22 +320,22 @@ model BillVersion {
 }
 
 model Proposal {
-  id           String   @id @default(cuid())
-  billId       String
-  bill         Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
-  clauseId     String
-  clause       Clause   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
-  authorId     String
-  author       User     @relation(fields: [authorId], references: [id])
+  id                 String    @id @default(cuid())
+  billId             String
+  bill               Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseId           String
+  clause             Clause    @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  authorId           String
+  author             User      @relation(fields: [authorId], references: [id])
   /// keep | amend | delete | insert
-  type         String
-  text         String   @default("")
-  reason       String
+  type               String
+  text               String    @default("")
+  reason             String
   /// under_review | adopted | partly_adopted | not_adopted | withdrawn
-  status       String   @default("under_review")
-  reply        String?
+  status             String    @default("under_review")
+  reply              String?
   /// Denormalised count of Support rows, kept in step inside transactions.
-  supportCount Int      @default(0)
+  supportCount       Int       @default(0)
   /// visible | held (awaiting review, shown only to the author) | removed
   moderation         String    @default("visible")
   /// JSON array of {category, reason} from automatic screening.
@@ -212,15 +383,15 @@ model Appointment {
 }
 
 model ChangeRequest {
-  id          String    @id @default(cuid())
+  id          String      @id @default(cuid())
   /// Human-readable code, e.g. "CR-101".
-  code        String    @unique
+  code        String      @unique
   billId      String
-  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  bill        Bill        @relation(fields: [billId], references: [id], onDelete: Cascade)
   clauseId    String
-  clause      Clause    @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  clause      Clause      @relation(fields: [clauseId], references: [id], onDelete: Cascade)
   authorId    String
-  author      User      @relation("CRAuthor", fields: [authorId], references: [id])
+  author      User        @relation("CRAuthor", fields: [authorId], references: [id])
   baseVersion String
   title       String
   rationale   String
@@ -228,13 +399,13 @@ model ChangeRequest {
   oldText     String
   newText     String
   /// open | merged | rejected
-  status      String    @default("open")
+  status      String      @default("open")
   checkRunId  String?
   checkRun    AICheckRun? @relation(fields: [checkRunId], references: [id])
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime    @default(now())
   decidedAt   DateTime?
 
-  links     ChangeRequestProposal[]
+  links ChangeRequestProposal[]
 }
 
 model ChangeRequestProposal {
@@ -248,40 +419,40 @@ model ChangeRequestProposal {
 
 /// Result of AI / rule checks on a proposed clause text. Kept for audit.
 model AICheckRun {
-  id         String   @id @default(cuid())
-  billId     String
-  bill       Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
-  clauseKey  String
+  id        String   @id @default(cuid())
+  billId    String
+  bill      Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseKey String
   /// SHA-256 of the checked text, so a change request can prove its text was checked.
-  textHash   String
+  textHash  String
   /// "claude" or "rules"
-  engine     String
-  model      String?
+  engine    String
+  model     String?
   /// JSON array of flags.
-  results    String
-  authorId   String
-  author     User     @relation(fields: [authorId], references: [id])
-  createdAt  DateTime @default(now())
+  results   String
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  createdAt DateTime @default(now())
 
   changeRequests ChangeRequest[]
 }
 
 model Decision {
-  id           String   @id @default(cuid())
-  billId       String
-  bill         Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
-  clauseId     String
-  clause       Clause   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  billId      String
+  bill        Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseId    String
+  clause      Clause   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
   /// "proposal" or "change_request"
-  targetType   String
-  targetRef    String
+  targetType  String
+  targetRef   String
   /// adopted | adopted_with_edits | not_adopted
-  outcome      String
-  reason       String
-  decidedById  String
-  decidedBy    User     @relation(fields: [decidedById], references: [id])
-  version      String
-  createdAt    DateTime @default(now())
+  outcome     String
+  reason      String
+  decidedById String
+  decidedBy   User     @relation(fields: [decidedById], references: [id])
+  version     String
+  createdAt   DateTime @default(now())
 
   @@index([billId])
 }

@@ -118,7 +118,7 @@ a{color:var(--brand);text-decoration:none}
 .countdown{padding:10px 14px;display:flex;flex-direction:column;gap:7px}
 .countdown .big{font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1}
 .stepper{display:flex;margin:12px 0 0;gap:0}
-.step{flex:1;position:relative;padding:0 0 8px;font-size:11px;color:var(--faint);font-weight:500}
+.step{flex:1;position:relative;padding:0 4px 8px 0;font-size:11px;color:var(--faint);font-weight:500}
 .step::before{content:"";display:block;height:3px;border-radius:99px;background:var(--surface-2);margin:0 3px 6px}
 .step.done{color:var(--muted)} .step.done::before{background:var(--brand-line)}
 .step.now{color:var(--brand-ink);font-weight:700} .step.now::before{background:var(--brand)}
@@ -249,7 +249,7 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}
 .bar-row .track{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
 .bar-row .fill{height:100%;border-radius:99px;background:var(--brand);transition:width .6s cubic-bezier(.2,.7,.2,1)}
 .bar-row .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.pipeline{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px}
+.pipeline{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
 .pipe{border-radius:8px;background:var(--surface);padding:9px 10px;min-height:72px}
 .pipe .pn{font-size:19px;font-weight:700;line-height:1.2}
 .pipe .pl{font-size:11.5px;color:var(--muted);font-weight:500}

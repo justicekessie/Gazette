@@ -123,7 +123,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
             <h1>{view.title}</h1>
             <div className="bill-meta">
               <span>Sponsor <b>{view.sponsor}</b></span><span>Gazetted <b>{fmtDate(view.gazettedAt)}</b></span>
-              <span>First reading <b>{fmtDate(view.firstReadingAt)}</b></span><span>Version <b>v{view.version}</b></span>
+              <span>First reading <b>{view.firstReadingAt ? fmtDate(view.firstReadingAt) : "Not yet set"}</b></span><span>Version <b>v{view.version}</b></span>
             </div>
             <div className="stage-mobile">Stage {view.stage + 1} of {STAGES.length} · <b>{STAGES[view.stage]}</b>{view.open ? ` · ${view.daysLeft} days left` : ""}</div>
             <div className="stepper">{STAGES.map((s, i) => <div key={s} className={`step ${i < view.stage ? "done" : i === view.stage ? "now" : ""}`}>{s}</div>)}</div>

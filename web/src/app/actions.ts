@@ -62,7 +62,7 @@ export async function demoSignIn(formData: FormData) {
   const user = await db.user.findUnique({ where: { ghanaCardHash: hash } });
   if (!user) redirect(`/demo?error=missing${next ? `&next=${encodeURIComponent(next)}` : ""}`);
   await setSessionCookie(await createSession(user.id));
-  const home: Record<string, string> = { clerk: "/merge", speaker: "/dashboard", moderator: "/moderation" };
+  const home: Record<string, string> = { clerk: "/merge", speaker: "/dashboard", leader: "/dashboard", moderator: "/moderation" };
   redirect(next.startsWith("/") ? next : home[user.role] ?? "/");
 }
 

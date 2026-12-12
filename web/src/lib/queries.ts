@@ -1,29 +1,32 @@
 import type { User } from "@prisma/client";
 import { db } from "./db";
-import { publicName, REGIONS, type CheckFlag, type ScreenFlag } from "./domain";
+import { houseStagesThrough, publicName, REGIONS, stageIndex, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
 import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
 
-function windowInfo(b: { stage: number; inputOpensAt: Date; inputClosesAt: Date }) {
+function windowInfo(b: { track: string; stage: string; inputOpensAt: Date | null; inputClosesAt: Date | null }) {
   const now = new Date();
   const open = inputOpen(b, now);
+  if (!b.inputOpensAt || !b.inputClosesAt) return { open, daysLeft: 0, pct: 0 };
   const total = Math.max(1, daysBetween(b.inputOpensAt, b.inputClosesAt));
   const left = Math.max(0, daysBetween(now, b.inputClosesAt));
   return { open, daysLeft: left, pct: Math.min(100, Math.round(((total - left) / total) * 100)) };
 }
 
 export async function homeBills() {
-  const bills = await db.bill.findMany({
-    orderBy: [{ stage: "asc" }, { gazettedAt: "desc" }],
+  const found = await db.bill.findMany({
+    where: { track: "gazetted" },
+    orderBy: { gazettedAt: "desc" },
     include: { clauses: { orderBy: { order: "asc" }, select: { key: true, num: true, heading: true, text: true } }, _count: { select: { proposals: true } } },
   });
   const participants = await db.$queryRaw<{ billId: string; n: bigint }[]>`
     SELECT p."billId" AS "billId", COUNT(DISTINCT s."userId") AS n
     FROM "Support" s JOIN "Proposal" p ON p.id = s."proposalId" GROUP BY p."billId"`;
   const pmap = new Map(participants.map((r) => [r.billId, Number(r.n)]));
+  const bills = found.sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage));
   return bills.map((b) => ({
-    slug: b.slug, title: b.title, summary: b.summary, stage: b.stage, tags: b.tags.split(",").filter(Boolean),
+    slug: b.slug, title: b.title, summary: b.summary, stage: stageIndex(b.stage), tags: b.tags.split(",").filter(Boolean),
     version: b.currentVersion, clauses: b.clauses, proposals: b._count.proposals, participants: pmap.get(b.id) ?? 0,
     ...windowInfo(b),
   }));
@@ -35,7 +38,7 @@ export async function platformStats() {
     db.user.count({ where: { role: "citizen" } }),
     db.proposal.count(),
     db.proposal.count({ where: { status: { not: "under_review" } } }),
-    db.bill.count(),
+    db.bill.count({ where: { track: "gazetted" } }),
   ]);
   return { users, proposals, bills, answeredPct: proposals ? Math.round((answered / proposals) * 100) : 0 };
 }
@@ -53,7 +56,8 @@ export async function billView(slug: string, user: User | null) {
       versions: { orderBy: { createdAt: "desc" } },
     },
   });
-  if (!bill) return null;
+  // Drafts (Track A) get their own workspace view in a later phase; the public reader shows gazetted bills only.
+  if (!bill || bill.track !== "gazetted") return null;
   const mine = user
     ? new Set((await db.support.findMany({ where: { userId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((s) => s.proposalId))
     : new Set<string>();
@@ -66,7 +70,7 @@ export async function billView(slug: string, user: User | null) {
     following,
     moderation: await moderationStats(bill.id),
     slug: bill.slug, title: bill.title, summary: bill.summary, sponsor: bill.sponsor, committee: bill.committee,
-    stage: bill.stage, version: bill.currentVersion, gazettedAt: bill.gazettedAt.toISOString(), firstReadingAt: bill.firstReadingAt.toISOString(),
+    stage: stageIndex(bill.stage), version: bill.currentVersion, gazettedAt: (bill.gazettedAt ?? bill.createdAt).toISOString(), firstReadingAt: bill.firstReadingAt?.toISOString() ?? null,
     ...windowInfo(bill),
     canPropose: canPropose(user, bill),
     canDraft: await canDraft(user, bill.id),
@@ -88,7 +92,7 @@ export type BillView = NonNullable<Awaited<ReturnType<typeof billView>>>;
 
 export async function draftingBills(user: User | null) {
   const ids = await draftableBillIds(user);
-  return db.bill.findMany({ where: ids === "all" ? { stage: { lte: 4 } } : { id: { in: ids } }, orderBy: { gazettedAt: "desc" }, select: { slug: true, title: true } });
+  return db.bill.findMany({ where: ids === "all" ? { track: "gazetted", stage: { in: houseStagesThrough("consideration") } } : { id: { in: ids } }, orderBy: { gazettedAt: "desc" }, select: { slug: true, title: true } });
 }
 
 export async function draftingView(slug: string, user: User) {
@@ -138,7 +142,7 @@ export type QueueItem = Awaited<ReturnType<typeof mergeQueue>>[number];
 
 export async function dashboard() {
   const [bills, citizens, proposals, answered, openCRs, merged, themes, regionRows, appointments, candidates] = await Promise.all([
-    db.bill.findMany({ orderBy: { gazettedAt: "desc" }, select: { id: true, slug: true, title: true, stage: true } }),
+    db.bill.findMany({ where: { track: "gazetted" }, orderBy: { gazettedAt: "desc" }, select: { id: true, slug: true, title: true, stage: true } }),
     db.user.count({ where: { role: "citizen" } }),
     db.proposal.count(),
     db.proposal.count({ where: { status: { not: "under_review" } } }),
@@ -153,7 +157,7 @@ export async function dashboard() {
   ]);
   const rmap = new Map(regionRows.map((r) => [r.region, Number(r.n)]));
   return {
-    bills,
+    bills: bills.map((b) => ({ ...b, stage: stageIndex(b.stage) })),
     kpis: { citizens, proposals, answeredPct: proposals ? Math.round((answered / proposals) * 100) : 0, openCRs, merged },
     themes: themes.map((t) => ({ billId: t.billId, label: t.label, count: t.count })),
     regions: REGIONS.map((r) => ({ region: r, n: rmap.get(r) ?? 0 })).sort((a, b) => b.n - a.n),

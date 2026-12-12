@@ -11,7 +11,7 @@ const FILTERS = [["all", "All bills"], ["open", "Open for input"], ["committee",
 type F = (typeof FILTERS)[number][0];
 
 function matchesFilter(b: HomeBill, f: F) {
-  return f === "all" || (f === "open" && b.stage <= 1) || (f === "committee" && b.stage >= 2 && b.stage <= 4) || (f === "floor" && b.stage === 5) || (f === "passed" && b.stage >= 6);
+  return f === "all" || (f === "open" && b.stage <= 1) || (f === "committee" && b.stage >= 2 && b.stage <= 4) || (f === "floor" && b.stage >= 5 && b.stage <= 7) || (f === "passed" && b.stage >= 8);
 }
 
 export function HomeClient({ bills, stats }: { bills: HomeBill[]; stats: { users: number; proposals: number; bills: number; answeredPct: number } }) {
@@ -77,7 +77,7 @@ export function HomeClient({ bills, stats }: { bills: HomeBill[]; stats: { users
         {list.length ? list.map((b) => (
           <Link key={b.slug} href={`/bills/${b.slug}`} className="card bill-card" style={{ color: "inherit" }}>
             <div className="row">
-              <span className={`pill ${b.open ? "green" : b.stage >= 6 ? "outline" : "blue"}`}>{b.open ? "● Open for input" : STAGES[b.stage]}</span>
+              <span className={`pill ${b.open ? "green" : b.stage >= 8 ? "outline" : "blue"}`}>{b.open ? "● Open for input" : STAGES[b.stage]}</span>
               <span className="spacer" /><span className="tag">{b.tags[0]}</span>
             </div>
             <h3>{b.title}</h3>
