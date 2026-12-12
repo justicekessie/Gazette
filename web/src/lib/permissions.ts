@@ -9,24 +9,32 @@ export function isOfficial(u: U) {
   return !!u && (u.role === "clerk" || u.role === "speaker" || u.role === "moderator" || u.role === "admin");
 }
 
-/** Public input is open while the bill is at the public-input stage and before the window closes. */
-export function inputOpen(bill: Pick<Bill, "stage" | "inputOpensAt" | "inputClosesAt">, now = new Date()) {
-  return bill.stage === STAGE_PUBLIC_INPUT && now >= bill.inputOpensAt && now < bill.inputClosesAt;
+type Window = Pick<Bill, "track" | "stage" | "inputOpensAt" | "inputClosesAt">;
+
+/** Public input is open while a gazetted bill is at the public-input stage and inside its window. */
+export function inputOpen(bill: Window, now = new Date()) {
+  return bill.track === "gazetted" && bill.stage === STAGE_PUBLIC_INPUT
+    && !!bill.inputOpensAt && !!bill.inputClosesAt && now >= bill.inputOpensAt && now < bill.inputClosesAt;
 }
 
 /** Merge Panel and leadership stay neutral: they cannot submit proposals in an official capacity. */
-export function canPropose(u: U, bill: Pick<Bill, "stage" | "inputOpensAt" | "inputClosesAt">) {
+export function canPropose(u: U, bill: Window) {
   return !!u && !isOfficial(u) && inputOpen(bill);
 }
 
 export const canMerge = (u: U) => !!u && u.role === "clerk";
-export const canViewDashboard = (u: U) => !!u && ["clerk", "speaker", "admin"].includes(u.role);
+export const canViewDashboard = (u: U) => !!u && ["clerk", "speaker", "leader", "admin"].includes(u.role);
 export const canModerate = (u: U) => !!u && (u.role === "moderator" || u.role === "admin");
 export const canAppoint = (u: U) => !!u && (u.role === "speaker" || u.role === "admin");
 
-/** Clerks can draft on any bill; others need an active appointment for this bill. */
+/**
+ * Gazetted bills (Track B): clerks can propose amendments on any bill; others need an active
+ * appointment. Drafts (Track A) are not handled here yet: their workspace arrives in a later phase.
+ */
 export async function canDraft(u: U, billId: string, now = new Date()) {
   if (!u) return false;
+  const bill = await db.bill.findUnique({ where: { id: billId }, select: { track: true } });
+  if (!bill || bill.track !== "gazetted") return false;
   if (u.role === "clerk") return true;
   const a = await db.appointment.findFirst({ where: { userId: u.id, billId, revokedAt: null, expiresAt: { gt: now } } });
   return !!a;
@@ -35,9 +43,53 @@ export async function canDraft(u: U, billId: string, now = new Date()) {
 export async function draftableBillIds(u: U, now = new Date()): Promise<string[] | "all"> {
   if (!u) return [];
   if (u.role === "clerk") return "all";
-  const rows = await db.appointment.findMany({ where: { userId: u.id, revokedAt: null, expiresAt: { gt: now } }, select: { billId: true } });
+  const rows = await db.appointment.findMany({ where: { userId: u.id, revokedAt: null, expiresAt: { gt: now }, bill: { track: "gazetted" } }, select: { billId: true } });
   return rows.map((r) => r.billId);
 }
+
+type Affiliated = Pick<User, "id"> | null | undefined;
+
+/** Active, verified affiliations of one kind. */
+async function affiliations(u: Affiliated, kind: string) {
+  if (!u) return [];
+  return db.affiliation.findMany({ where: { userId: u.id, kind, verifiedAt: { not: null }, revokedAt: null } });
+}
+
+/** A verified, current Member of Parliament. */
+export async function isMP(u: Affiliated) {
+  return (await affiliations(u, "mp")).length > 0;
+}
+
+/** Holds a verified office, e.g. "majority_leader". */
+export async function holdsOffice(u: Affiliated, office: string) {
+  return (await affiliations(u, "office")).some((a) => a.detail === office);
+}
+
+/** Only verified MPs can start a Track A draft; they become its lead sponsor. */
+export const canStartDraft = isMP;
+
+/** Anyone signed in can file a bill idea for an MP to adopt, except neutral officials. */
+export const canFileBillIdea = (u: U) => !!u && !["clerk", "speaker", "moderator"].includes(u.role);
+
+/** Only verified MPs can adopt a bill idea, which starts a draft. */
+export const canAdoptBillIdea = isMP;
+
+/** Who sees a bill at all. Gazetted bills are public; drafts follow their visibility setting. */
+export async function canSeeBill(u: Affiliated, bill: Pick<Bill, "id" | "track" | "visibility">) {
+  if (bill.track === "gazetted" || bill.visibility === "public") return true;
+  if (!u) return false;
+  const sponsor = await db.sponsorship.findFirst({ where: { billId: bill.id, userId: u.id, withdrawnAt: null, declinedAt: null } });
+  if (sponsor) return true;
+  if (bill.visibility === "invited")
+    return !!(await db.billMember.findFirst({ where: { billId: bill.id, userId: u.id, acceptedAt: { not: null }, revokedAt: null } }));
+  return false;
+}
+
+/** The Speaker approves gazettement and refers bills; the Clerk records notices and stage steps. */
+export const canDecideGazettement = (u: U) => !!u && (u.role === "speaker" || u.role === "admin");
+export const canRecordHouseSteps = (u: U) => !!u && (u.role === "clerk" || u.role === "admin");
+/** The Clerk verifies MPs and offices. */
+export const canVerifyAffiliations = (u: U) => !!u && (u.role === "clerk" || u.role === "admin");
 
 export function ensure(cond: boolean, message = "You do not have permission to do that."): asserts cond {
   if (!cond) throw new DomainError(message, "forbidden");

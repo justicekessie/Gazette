@@ -76,13 +76,13 @@ export async function followBill(tx: Tx, userId: string, billId: string) {
  */
 export async function sendClosingReminders(now = new Date(), days = 3) {
   const soon = new Date(now.getTime() + days * 86_400_000);
-  const bills = await db.bill.findMany({ where: { stage: 1, inputClosesAt: { gt: now, lte: soon } } });
+  const bills = await db.bill.findMany({ where: { track: "gazetted", stage: "public_input", inputClosesAt: { gt: now, lte: soon } } });
   let sent = 0;
   for (const b of bills) {
     const link = `/bills/${b.slug}`;
     const already = new Set((await db.notification.findMany({ where: { type: "input_closing", link }, select: { userId: true } })).map((n) => n.userId));
     const due = (await followersOf(db, b.id)).filter((id) => !already.has(id));
-    const left = Math.max(1, Math.ceil((b.inputClosesAt.getTime() - now.getTime()) / 86_400_000));
+    const left = Math.max(1, Math.ceil((b.inputClosesAt!.getTime() - now.getTime()) / 86_400_000));
     sent += await notify(db, due, {
       type: "input_closing", link,
       title: `Public input closes in ${left} day${left === 1 ? "" : "s"}`,

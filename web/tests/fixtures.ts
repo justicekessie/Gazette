@@ -7,6 +7,8 @@ export async function reset() {
   await db.auditEvent.deleteMany(); await db.notification.deleteMany(); await db.follow.deleteMany(); await db.appeal.deleteMany(); await db.report.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
   await db.changeRequest.deleteMany(); await db.aICheckRun.deleteMany(); await db.support.deleteMany(); await db.proposal.deleteMany();
   await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.clause.deleteMany();
+  await db.billIdea.deleteMany(); await db.gazettementRequest.deleteMany(); await db.gazetteNotice.deleteMany(); await db.stageEvent.deleteMany();
+  await db.billMember.deleteMany(); await db.sponsorship.deleteMany(); await db.affiliation.deleteMany();
   await db.bill.deleteMany(); await db.session.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
   await db.referenceDoc.deleteMany();
 }
@@ -22,7 +24,7 @@ export async function bill(opts: { open?: boolean } = {}) {
   const b = await db.bill.create({
     data: {
       slug: `bill-${++n}`, title: "Public Data Access Bill, 2026", summary: "Test bill", sponsor: "Minister", committee: "Committee",
-      stage: open ? 1 : 2, gazettedAt: new Date(Date.now() - 5 * day), firstReadingAt: new Date(Date.now() + 10 * day),
+      stage: open ? "public_input" : "committee", gazettedAt: new Date(Date.now() - 5 * day), firstReadingAt: new Date(Date.now() + 10 * day),
       inputOpensAt: new Date(Date.now() - 5 * day), inputClosesAt: new Date(Date.now() + (open ? 10 : -1) * day),
       clauses: {
         create: [
@@ -33,6 +35,7 @@ export async function bill(opts: { open?: boolean } = {}) {
       },
     },
   });
+  await db.$executeRaw`UPDATE "Clause" SET "gazettedText" = "text" WHERE "billId" = ${b.id}`;
   await recordVersion(db, b, "1.0", "gazette");
   return b;
 }

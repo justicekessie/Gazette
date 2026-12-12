@@ -1,29 +1,33 @@
 import type { User } from "@prisma/client";
 import { db } from "./db";
-import { publicName, REGIONS, type CheckFlag, type ScreenFlag } from "./domain";
+import { houseStagesThrough, publicName, REGIONS, stageIndex, stageLabel, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
 import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
+import { ageLevel, claimActive, duplicateClusters, priorityScore, reportBurst } from "./moderation-priority";
 
-function windowInfo(b: { stage: number; inputOpensAt: Date; inputClosesAt: Date }) {
+function windowInfo(b: { track: string; stage: string; inputOpensAt: Date | null; inputClosesAt: Date | null }) {
   const now = new Date();
   const open = inputOpen(b, now);
+  if (!b.inputOpensAt || !b.inputClosesAt) return { open, daysLeft: 0, pct: 0 };
   const total = Math.max(1, daysBetween(b.inputOpensAt, b.inputClosesAt));
   const left = Math.max(0, daysBetween(now, b.inputClosesAt));
   return { open, daysLeft: left, pct: Math.min(100, Math.round(((total - left) / total) * 100)) };
 }
 
 export async function homeBills() {
-  const bills = await db.bill.findMany({
-    orderBy: [{ stage: "asc" }, { gazettedAt: "desc" }],
+  const found = await db.bill.findMany({
+    where: { track: "gazetted" },
+    orderBy: { gazettedAt: "desc" },
     include: { clauses: { orderBy: { order: "asc" }, select: { key: true, num: true, heading: true, text: true } }, _count: { select: { proposals: true } } },
   });
   const participants = await db.$queryRaw<{ billId: string; n: bigint }[]>`
     SELECT p."billId" AS "billId", COUNT(DISTINCT s."userId") AS n
     FROM "Support" s JOIN "Proposal" p ON p.id = s."proposalId" GROUP BY p."billId"`;
   const pmap = new Map(participants.map((r) => [r.billId, Number(r.n)]));
+  const bills = found.sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage));
   return bills.map((b) => ({
-    slug: b.slug, title: b.title, summary: b.summary, stage: b.stage, tags: b.tags.split(",").filter(Boolean),
+    slug: b.slug, title: b.title, summary: b.summary, stage: stageIndex(b.stage), tags: b.tags.split(",").filter(Boolean),
     version: b.currentVersion, clauses: b.clauses, proposals: b._count.proposals, participants: pmap.get(b.id) ?? 0,
     ...windowInfo(b),
   }));
@@ -35,7 +39,7 @@ export async function platformStats() {
     db.user.count({ where: { role: "citizen" } }),
     db.proposal.count(),
     db.proposal.count({ where: { status: { not: "under_review" } } }),
-    db.bill.count(),
+    db.bill.count({ where: { track: "gazetted" } }),
   ]);
   return { users, proposals, bills, answeredPct: proposals ? Math.round((answered / proposals) * 100) : 0 };
 }
@@ -51,9 +55,12 @@ export async function billView(slug: string, user: User | null) {
       },
       decisions: { orderBy: { createdAt: "desc" }, include: { clause: true } },
       versions: { orderBy: { createdAt: "desc" } },
+      gazetteNotice: true,
+      stageEvents: { orderBy: { occurredAt: "asc" } },
     },
   });
-  if (!bill) return null;
+  // Drafts (Track A) get their own workspace view in a later phase; the public reader shows gazetted bills only.
+  if (!bill || bill.track !== "gazetted") return null;
   const mine = user
     ? new Set((await db.support.findMany({ where: { userId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((s) => s.proposalId))
     : new Set<string>();
@@ -66,11 +73,13 @@ export async function billView(slug: string, user: User | null) {
     following,
     moderation: await moderationStats(bill.id),
     slug: bill.slug, title: bill.title, summary: bill.summary, sponsor: bill.sponsor, committee: bill.committee,
-    stage: bill.stage, version: bill.currentVersion, gazettedAt: bill.gazettedAt.toISOString(), firstReadingAt: bill.firstReadingAt.toISOString(),
+    stage: stageIndex(bill.stage), version: bill.currentVersion, gazettedAt: (bill.gazettedAt ?? bill.createdAt).toISOString(), firstReadingAt: bill.firstReadingAt?.toISOString() ?? null,
     ...windowInfo(bill),
     canPropose: canPropose(user, bill),
     canDraft: await canDraft(user, bill.id),
-    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, plain: c.plain })),
+    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: c.plain })),
+    notice: bill.gazetteNotice ? { number: bill.gazetteNotice.number, documentUrl: bill.gazetteNotice.documentUrl } : null,
+    steps: bill.stageEvents.map((e) => ({ stage: stageLabel(e.stage), occurredAt: e.occurredAt.toISOString(), reference: e.reference })),
     changedKeys: [...new Set(bill.versions.filter((v) => v.clauseKey).map((v) => v.clauseKey!))],
     proposals: bill.proposals.map((p) => ({
       id: p.id, clauseKey: clauseKey.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, reply: p.reply,
@@ -88,7 +97,7 @@ export type BillView = NonNullable<Awaited<ReturnType<typeof billView>>>;
 
 export async function draftingBills(user: User | null) {
   const ids = await draftableBillIds(user);
-  return db.bill.findMany({ where: ids === "all" ? { stage: { lte: 4 } } : { id: { in: ids } }, orderBy: { gazettedAt: "desc" }, select: { slug: true, title: true } });
+  return db.bill.findMany({ where: ids === "all" ? { track: "gazetted", stage: { in: houseStagesThrough("consideration") } } : { id: { in: ids } }, orderBy: { gazettedAt: "desc" }, select: { slug: true, title: true } });
 }
 
 export async function draftingView(slug: string, user: User) {
@@ -138,7 +147,7 @@ export type QueueItem = Awaited<ReturnType<typeof mergeQueue>>[number];
 
 export async function dashboard() {
   const [bills, citizens, proposals, answered, openCRs, merged, themes, regionRows, appointments, candidates] = await Promise.all([
-    db.bill.findMany({ orderBy: { gazettedAt: "desc" }, select: { id: true, slug: true, title: true, stage: true } }),
+    db.bill.findMany({ where: { track: "gazetted" }, orderBy: { gazettedAt: "desc" }, select: { id: true, slug: true, title: true, stage: true } }),
     db.user.count({ where: { role: "citizen" } }),
     db.proposal.count(),
     db.proposal.count({ where: { status: { not: "under_review" } } }),
@@ -153,7 +162,7 @@ export async function dashboard() {
   ]);
   const rmap = new Map(regionRows.map((r) => [r.region, Number(r.n)]));
   return {
-    bills,
+    bills: bills.map((b) => ({ ...b, stage: stageIndex(b.stage) })),
     kpis: { citizens, proposals, answeredPct: proposals ? Math.round((answered / proposals) * 100) : 0, openCRs, merged },
     themes: themes.map((t) => ({ billId: t.billId, label: t.label, count: t.count })),
     regions: REGIONS.map((r) => ({ region: r, n: rmap.get(r) ?? 0 })).sort((a, b) => b.n - a.n),
@@ -162,29 +171,100 @@ export async function dashboard() {
   };
 }
 
-export async function moderationQueue() {
+export async function moderationQueue(me: User) {
   const include = {
-    author: true, bill: true, clause: true, moderatedBy: true,
+    author: true, bill: true, clause: true, moderatedBy: true, claimedBy: true,
     reports: { where: { resolvedAt: null }, orderBy: { createdAt: "asc" as const } },
   };
-  const [pending, appeals, decided] = await Promise.all([
+  const now = new Date();
+  const [pending, appeals, decided, returned] = await Promise.all([
     db.proposal.findMany({ where: { OR: [{ moderation: "held" }, { moderation: "visible", reports: { some: { resolvedAt: null } } }] }, include, orderBy: { createdAt: "asc" } }),
     db.appeal.findMany({ where: { status: "open" }, include: { proposal: { include } }, orderBy: { createdAt: "asc" } }),
     db.proposal.findMany({ where: { moderatedAt: { not: null } }, include: { ...include, appeal: true }, orderBy: { moderatedAt: "desc" }, take: 30 }),
+    db.proposal.count({ where: { moderation: "returned" } }),
   ]);
-  const item = (p: (typeof pending)[number]) => ({
-    id: p.id, billTitle: p.bill.title, billSlug: p.bill.slug, clauseNum: p.clause.num, clauseHeading: p.clause.heading, clauseKey: p.clause.key,
-    type: p.type, text: p.text, reason: p.reason, author: publicName(p.author), moderation: p.moderation,
-    createdAt: p.createdAt.toISOString(), flags: JSON.parse(p.screenFlags) as ScreenFlag[],
-    reports: p.reports.map((r) => ({ category: r.category, note: r.note })),
-    moderatedById: p.moderatedById, moderatedBy: p.moderatedBy?.fullName ?? null,
-    moderationCategory: p.moderationCategory, moderationReason: p.moderationReason,
-    moderatedAt: p.moderatedAt?.toISOString() ?? null,
-  });
+  // Each author's record, so a first slip reads differently from a pattern.
+  const authorIds = [...new Set([...pending, ...appeals.map((a) => a.proposal)].map((p) => p.authorId))];
+  const history = new Map<string, { visible: number; held: number; returned: number; removed: number }>();
+  if (authorIds.length) {
+    const rows = await db.proposal.groupBy({ by: ["authorId", "moderation"], where: { authorId: { in: authorIds } }, _count: { _all: true } });
+    for (const r of rows) {
+      const h = history.get(r.authorId) ?? { visible: 0, held: 0, returned: 0, removed: 0 };
+      if (r.moderation in h) h[r.moderation as keyof typeof h] = r._count._all;
+      history.set(r.authorId, h);
+    }
+  }
+  const clusters = duplicateClusters(pending.map((p) => ({ id: p.id, clauseId: p.clauseId, text: `${p.text} ${p.reason}` })));
+  const clusterSize = new Map<string, number>();
+  clusters.forEach((c) => clusterSize.set(c, (clusterSize.get(c) ?? 0) + 1));
+
+  const item = (p: (typeof pending)[number]) => {
+    const flags = JSON.parse(p.screenFlags) as ScreenFlag[];
+    const claimed = p.claimedById && claimActive(p.claimedAt, now) ? { by: p.claimedBy?.fullName ?? "A moderator", mine: p.claimedById === me.id } : null;
+    return {
+      id: p.id, billTitle: p.bill.title, billSlug: p.bill.slug, clauseNum: p.clause.num, clauseHeading: p.clause.heading, clauseKey: p.clause.key, clauseText: p.clause.text,
+      type: p.type, text: p.text, reason: p.reason, author: publicName(p.author), mine: p.authorId === me.id, moderation: p.moderation,
+      createdAt: p.createdAt.toISOString(), flags,
+      reports: p.reports.map((r) => ({ category: r.category, note: r.note, createdAt: r.createdAt.toISOString() })),
+      moderatedById: p.moderatedById, moderatedBy: p.moderatedBy?.fullName ?? null,
+      moderationCategory: p.moderationCategory, moderationReason: p.moderationReason,
+      moderatedAt: p.moderatedAt?.toISOString() ?? null,
+      priority: priorityScore({ createdAt: p.createdAt, categories: [...flags.map((f) => f.category), ...p.reports.map((r) => r.category)], reporters: p.reports.length, inputClosesAt: p.bill.inputClosesAt, escalated: !!p.escalatedAt }, now),
+      age: ageLevel(p.createdAt, now),
+      closesAt: p.bill.inputClosesAt?.toISOString() ?? null,
+      burst: reportBurst(p.reports.map((r) => r.createdAt)),
+      cluster: clusters.get(p.id) ?? null,
+      clusterSize: clusterSize.get(clusters.get(p.id) ?? "") ?? 0,
+      claimed,
+      escalated: p.escalatedAt ? { at: p.escalatedAt.toISOString(), note: p.escalationNote } : null,
+      resubmissions: p.resubmissions,
+      history: history.get(p.authorId) ?? { visible: 0, held: 0, returned: 0, removed: 0 },
+    };
+  };
   return {
-    pending: pending.map(item),
+    isAdmin: me.role === "admin",
+    pending: pending.map(item).sort((x, y) => y.priority - x.priority),
+    returned,
     appeals: appeals.map((a) => ({ id: a.id, text: a.text, createdAt: a.createdAt.toISOString(), proposal: item(a.proposal) })),
     decided: decided.map((p) => ({ ...item(p), appealStatus: p.appeal?.status ?? null })),
   };
 }
 export type ModerationQueue = Awaited<ReturnType<typeof moderationQueue>>;
+
+/** The Clerk's Office: every gazetted bill with its notice and next step, and verified accounts. */
+export async function clerkOffice() {
+  const [bills, affiliations] = await Promise.all([
+    db.bill.findMany({
+      where: { track: "gazetted" },
+      orderBy: { gazettedAt: "desc" },
+      include: { gazetteNotice: true, stageEvents: { orderBy: { occurredAt: "desc" }, take: 1 } },
+    }),
+    db.affiliation.findMany({ where: { revokedAt: null, verifiedAt: { not: null } }, include: { user: true }, orderBy: [{ kind: "asc" }, { createdAt: "desc" }] }),
+  ]);
+  const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
+  return {
+    bills: bills.map((b) => ({
+      slug: b.slug, title: b.title, stage: b.stage, stageIndex: stageIndex(b.stage), committee: b.committee, urgent: b.urgent, billType: b.billType,
+      gazettedAt: iso(b.gazettedAt), firstReadingAt: iso(b.firstReadingAt), inputOpensAt: iso(b.inputOpensAt), inputClosesAt: iso(b.inputClosesAt),
+      notice: b.gazetteNotice ? { number: b.gazetteNotice.number, publishedAt: b.gazetteNotice.publishedAt.toISOString(), documentUrl: b.gazetteNotice.documentUrl } : null,
+      lastStep: b.stageEvents[0] ? { stage: b.stageEvents[0].stage, occurredAt: b.stageEvents[0].occurredAt.toISOString(), reference: b.stageEvents[0].reference } : null,
+    })),
+    affiliations: affiliations.map((a) => ({
+      id: a.id, kind: a.kind, detail: a.detail, extra: a.extra, verifiedAt: iso(a.verifiedAt),
+      name: a.user.fullName ?? publicName(a.user), role: a.user.role,
+    })),
+  };
+}
+export type ClerkOffice = Awaited<ReturnType<typeof clerkOffice>>;
+
+/** People the Clerk can verify, found by name. Synthetic accounts without a name are left out. */
+export async function searchPeople(q: string) {
+  const term = q.trim();
+  if (term.length < 2) return [];
+  const users = await db.user.findMany({
+    where: { fullName: { contains: term, mode: "insensitive" } },
+    take: 10, orderBy: { fullName: "asc" },
+    include: { affiliations: { where: { revokedAt: null, verifiedAt: { not: null } } } },
+  });
+  return users.map((u) => ({ id: u.id, name: u.fullName!, region: u.region, role: u.role, title: u.title ?? u.organisation ?? null, holds: u.affiliations.map((a) => `${a.kind}:${a.detail}`) }));
+}

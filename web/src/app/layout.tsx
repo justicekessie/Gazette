@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { currentUser, demoMode } from "@/lib/auth";
@@ -27,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Toaster>
           <TopBar user={user} demo={demo} />
           <main id="app">{children}</main>
-          {demo && <div className="footer-note">Demo · sample data · not an official service</div>}
+          <div className="footer-note"><Link href="/transparency">Moderation transparency report</Link>{demo && " · Demo · sample data · not an official service"}</div>
         </Toaster>
       </body>
     </html>

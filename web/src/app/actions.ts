@@ -14,7 +14,10 @@ import { openChangeRequest, runChecks, type NewChangeRequest } from "@/lib/servi
 import { decideChangeRequest, type DecisionInput } from "@/lib/services/merge";
 import { appointDrafter, revokeAppointment } from "@/lib/services/appointments";
 import { latestNotifications, markAllRead, markRead, toggleFollow } from "@/lib/services/notifications";
-import { appealRemoval, decideAppeal, moderateProposal, reportProposal, type ModerationAction } from "@/lib/services/moderation";
+import { appealRemoval, bulkModerate, claimProposal, decideAppeal, escalateProposal, moderateProposal, releaseClaim, reportProposal, resubmitProposal, type ModerationAction } from "@/lib/services/moderation";
+import { intakeGazettedBill, recordStage, revokeAffiliation, setInputWindow, verifyAffiliation, type AffiliationInput, type IntakeInput, type StageInput } from "@/lib/services/clerk";
+import { searchPeople } from "@/lib/queries";
+import { canVerifyAffiliations } from "@/lib/permissions";
 
 async function requireUser() {
   const u = await currentUser();
@@ -51,11 +54,18 @@ export async function demoSignIn(formData: FormData) {
   if (!demoMode()) throw new Error("Demo sign-in is disabled");
   const card = String(formData.get("card"));
   if (!DEMO_ACCOUNTS.some((a) => a.card === card)) throw new Error("Unknown demo account");
-  const user = await db.user.findUnique({ where: { ghanaCardHash: hmac(card) } });
-  if (!user) throw new Error("Demo account missing: run npm run db:seed");
-  await setSessionCookie(await createSession(user.id));
   const next = String(formData.get("next") || "");
-  const home: Record<string, string> = { clerk: "/merge", speaker: "/dashboard", moderator: "/moderation" };
+  // Show setup problems on the demo page instead of a generic server error.
+  let hash: string;
+  try {
+    hash = hmac(card);
+  } catch {
+    redirect(`/demo?error=secret`);
+  }
+  const user = await db.user.findUnique({ where: { ghanaCardHash: hash } });
+  if (!user) redirect(`/demo?error=missing${next ? `&next=${encodeURIComponent(next)}` : ""}`);
+  await setSessionCookie(await createSession(user.id));
+  const home: Record<string, string> = { clerk: "/clerk", speaker: "/dashboard", leader: "/dashboard", moderator: "/moderation" };
   redirect(next.startsWith("/") ? next : home[user.role] ?? "/");
 }
 
@@ -146,6 +156,30 @@ export async function moderateAction(proposalId: string, action: ModerationActio
   return r;
 }
 
+export async function bulkModerateAction(ids: string[], action: ModerationAction, category: string, reason: string): Promise<ActionResult<{ done: number; failed: { id: string; error: string }[] }>> {
+  const r = await toResult(async () => { const out = await bulkModerate(await requireUser(), ids, action, category, reason); return { done: out.done.length, failed: out.failed }; });
+  revalidatePath("/moderation");
+  return r;
+}
+
+export async function claimAction(proposalId: string, release = false): Promise<ActionResult> {
+  const r = await toResult(async () => { const u = await requireUser(); if (release) await releaseClaim(u, proposalId); else await claimProposal(u, proposalId); return undefined; });
+  if (r.ok) revalidatePath("/moderation");
+  return r;
+}
+
+export async function escalateAction(proposalId: string, note: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await escalateProposal(await requireUser(), proposalId, note); return undefined; });
+  if (r.ok) revalidatePath("/moderation");
+  return r;
+}
+
+export async function resubmitAction(proposalId: string, text: string, reason: string, billSlug: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await resubmitProposal(await requireUser(), proposalId, { text, reason }); return undefined; });
+  if (r.ok) { revalidatePath(`/bills/${billSlug}`); revalidatePath("/moderation"); }
+  return r;
+}
+
 export async function appealAction(proposalId: string, text: string, billSlug: string): Promise<ActionResult> {
   const r = await toResult(async () => { await appealRemoval(await requireUser(), proposalId, text); return undefined; });
   if (r.ok) { revalidatePath(`/bills/${billSlug}`); revalidatePath("/moderation"); }
@@ -155,5 +189,44 @@ export async function appealAction(proposalId: string, text: string, billSlug: s
 export async function decideAppealAction(appealId: string, outcome: "upheld" | "overturned", reason: string): Promise<ActionResult> {
   const r = await toResult(async () => { await decideAppeal(await requireUser(), appealId, outcome, reason); return undefined; });
   if (r.ok) revalidatePath("/moderation");
+  return r;
+}
+
+/* ---------- Clerk's Office ---------- */
+export async function intakeBillAction(input: IntakeInput): Promise<ActionResult<{ slug: string }>> {
+  const r = await toResult(async () => ({ slug: (await intakeGazettedBill(await requireUser(), input)).slug }));
+  if (r.ok) { revalidatePath("/clerk"); revalidatePath("/"); revalidatePath("/dashboard"); }
+  return r;
+}
+
+export async function recordStageAction(input: StageInput): Promise<ActionResult<{ stage: string }>> {
+  const r = await toResult(async () => recordStage(await requireUser(), input));
+  if (r.ok) { revalidatePath("/clerk"); revalidatePath(`/bills/${input.billSlug}`); revalidatePath("/"); revalidatePath("/dashboard"); }
+  return r;
+}
+
+export async function setInputWindowAction(billSlug: string, opensAt: string, closesAt: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await setInputWindow(await requireUser(), billSlug, opensAt, closesAt); return undefined; });
+  if (r.ok) { revalidatePath("/clerk"); revalidatePath(`/bills/${billSlug}`); }
+  return r;
+}
+
+export async function searchPeopleAction(q: string): Promise<ActionResult<Awaited<ReturnType<typeof searchPeople>>>> {
+  return toResult(async () => {
+    const u = await requireUser();
+    if (!canVerifyAffiliations(u)) throw new DomainError("Only the Clerk can search accounts.", "forbidden");
+    return searchPeople(q);
+  });
+}
+
+export async function verifyAffiliationAction(input: AffiliationInput): Promise<ActionResult> {
+  const r = await toResult(async () => { await verifyAffiliation(await requireUser(), input); return undefined; });
+  if (r.ok) revalidatePath("/clerk");
+  return r;
+}
+
+export async function revokeAffiliationAction(id: string, reason: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await revokeAffiliation(await requireUser(), id, reason); return undefined; });
+  if (r.ok) revalidatePath("/clerk");
   return r;
 }
