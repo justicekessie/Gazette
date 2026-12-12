@@ -7,9 +7,10 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  /// Pooled connection used by the running app (on Vercel / Neon, the pooled URL with ?pgbouncer=true).
+  /// Pooled connection used by the running app (on Vercel / Neon, the pooled URL).
   url       = env("DATABASE_URL")
-  /// Direct (unpooled) connection used by migrations.
+  /// Direct (unpooled) connection used by migrations. Optional: the npm scripts fill it in from
+  /// DATABASE_URL_UNPOOLED, then DATABASE_URL (see scripts/with-db-env.mjs).
   directUrl = env("DIRECT_URL")
 }
 

@@ -28,7 +28,7 @@ npm install
 cp .env.example .env
 ```
 
-In `.env`, set `DATABASE_URL` and `DIRECT_URL` to your database (both the same locally; the defaults match the example above), and set `APP_SECRET` to a long random value. You can generate one with this command:
+In `.env`, set `DATABASE_URL` to your database (the default matches the example above; `DIRECT_URL` can be the same URL or left out), and set `APP_SECRET` to a long random value. You can generate one with this command:
 
 ```bash
 openssl rand -hex 32
@@ -78,13 +78,14 @@ To try the real sign-in flow instead, open **Sign in** and enter any well-formed
 The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Vercel's Postgres integration provides, or any other host).
 
 1. **Import the repository** in Vercel and set **Root Directory** to `web`. Vercel runs `npm run vercel-build`, which generates the Prisma client, applies migrations, then builds.
-2. **Add a database.** In the project, go to **Storage** and connect a Postgres database (Neon), or use one you already have.
+2. **Add a database.** In the project, go to **Storage** and connect a Postgres database (Neon). The integration sets `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) for you, and nothing more is needed for the database. If you use a database from elsewhere, set those two yourself.
 3. **Set environment variables** in **Settings → Environment Variables**, for Production (and Preview if you use it):
 
    | Variable | Value |
    |---|---|
-   | `DATABASE_URL` | The **pooled** connection string, with `?pgbouncer=true&connect_timeout=15` appended (use `&` instead of `?` if it already has parameters) |
-   | `DIRECT_URL` | The **unpooled** (direct) connection string; used only for migrations during the build |
+   | `DATABASE_URL` | The **pooled** connection string. Set by the Neon integration |
+   | `DATABASE_URL_UNPOOLED` | The **unpooled** (direct) connection string, used only for migrations during the build. Set by the Neon integration |
+   | `DIRECT_URL` | Optional. Overrides `DATABASE_URL_UNPOOLED` if set. Without either, migrations fall back to `DATABASE_URL` |
    | `APP_SECRET` | A long random value (`openssl rand -hex 32`). The app refuses the placeholder |
    | `DEMO_MODE` | `true` for a demo with sample data and simulated Ghana Card checks. The mock identity provider refuses to run in production otherwise |
    | `CRON_SECRET` | A long random value; protects the daily reminders job |
@@ -94,7 +95,7 @@ The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Verc
 5. **Load the sample data once**, from your own machine, pointing at the hosted database's **direct** URL:
 
    ```bash
-   DATABASE_URL="<direct connection string>" npm run db:seed
+   DATABASE_URL="<unpooled connection string>" npm run db:seed
    ```
 
    This refuses to run if the database already has bills, so it can't wipe real data by accident.
