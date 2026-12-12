@@ -259,6 +259,7 @@ Priority: **P0** = MVP, **P1** = next release, **P2** = later.
 | READ-8 | Follow bill (in-app, SMS, email, WhatsApp) | P0 |
 | READ-9 | Download as PDF or Akoma Ntoso XML; deep links to any clause and version | P1 |
 | READ-10 | Text-to-speech for each clause and summary | P1 |
+| READ-12 | Compact / Comfortable density switch, remembered per device | P0 |
 | READ-11 | "Amended" marker on clauses changed since v1.0 | P0 |
 
 ### 9.3 Public proposals (`PROP`)
@@ -463,6 +464,15 @@ The interactive prototype in [`prototype/index.html`](../prototype/index.html) i
 | Controls | 34 px buttons (28 px small), 20 px pills |
 
 At 1440 × 900, the bill reader shows about 7 clauses at once (about 3 at the earlier, looser scale), and the home grid shows 4 bill cards per row.
+
+**Density switch (user preference).** A two-option control in the top bar (icon buttons with tooltips, exposed to screen readers as a radio group) lets each person choose:
+
+| Mode | For | Bill text | Interface | Reader panes |
+|---|---|---|---|---|
+| **Compact** (default) | Officials, drafters, power readers | 15 px / 1.58 | 13 px | 236 · flexible · 384 px |
+| **Comfortable** | First-time readers, low vision, presenting on a projector | 17 px / 1.7 | 14 px | 270 · flexible · 420 px |
+
+The preference is saved per device, and in a later release to the user's account. Switching re-renders the current screen in place, with no reload. Both modes meet WCAG 2.2 AA, and browser zoom keeps working on top of either.
 
 A subtle red, gold and green stripe in the logo mark is the only national-colour reference. The platform does not use official parliamentary insignia unless Parliament authorises it.
 

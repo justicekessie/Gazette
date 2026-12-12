@@ -71,6 +71,8 @@ Use the **"Demo — view as"** switcher in the top bar to move between roles:
 | **Merge Panel — Clerk** | Review the queue, then **Accept & merge** with a reason. Check the bill's *Versions* and *Decision log* tabs. |
 | **Speaker & leadership** | See the **Leadership** dashboard: KPIs, pipeline, AI themes, regional participation and the weekly brief. |
 
+Use the **density switch** next to the role menu to choose **Compact** (default: more on screen) or **Comfortable** (larger text, more space). Your choice is remembered.
+
 Changes persist in your browser's local storage. Choose *↺ Reset demo data* in the role switcher to start over.
 
 | Bill reader | Propose a change |

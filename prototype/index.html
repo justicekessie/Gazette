@@ -311,6 +311,92 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}}
 @keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- density switch ---------- */
+.density{display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);padding:2px;border-radius:8px}
+.density button{width:28px;height:24px;border:0;border-radius:6px;background:none;display:grid;place-items:center;color:var(--faint)}
+.density button:hover{color:var(--ink)}
+.density button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.density-hint{position:absolute;top:40px;right:0;white-space:nowrap;background:var(--ink);color:#fff;font-size:11.5px;padding:5px 9px;border-radius:6px;pointer-events:none;opacity:0;transform:translateY(-3px);transition:opacity .12s,transform .12s;z-index:45}
+.density-wrap:hover .density-hint,.density-wrap:focus-within .density-hint{opacity:1;transform:none}
+
+/* Comfortable: the roomier scale. Compact is the default defined above. */
+body.comfortable{--top-h:60px;font-size:14px;line-height:1.5}
+body.comfortable .btn{height:38px;padding:0 16px;font-size:13.5px;border-radius:9px}
+body.comfortable .btn.sm{height:30px;padding:0 11px;font-size:12.5px}
+body.comfortable .pill{height:22px;padding:0 9px;font-size:11.5px}
+body.comfortable .section-title{font-size:11.5px;margin-bottom:10px}
+body.comfortable .hero{padding:88px 0 40px}
+body.comfortable .hero h1{font-size:52px;margin-bottom:14px}
+body.comfortable .hero p{font-size:17px;margin-bottom:34px}
+body.comfortable .search input{height:60px;font-size:16.5px;padding-left:54px}
+body.comfortable .chip{height:32px;padding:0 14px;font-size:13px}
+body.comfortable .stats-strip{margin:36px 0 56px;font-size:13px}
+body.comfortable .stats-strip b{font-size:20px}
+body.comfortable .bill-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+body.comfortable .bill-card{padding:20px;gap:12px}
+body.comfortable .bill-card h3{font-size:19px}
+body.comfortable .bill-card p{font-size:13.5px;line-height:1.5}
+body.comfortable .how-band{margin-top:64px}
+body.comfortable .how-band .card{padding:20px}
+body.comfortable .bill-head{padding:22px 32px 0}
+body.comfortable .crumbs{font-size:12.5px;margin-bottom:10px}
+body.comfortable .bill-head h1{font-size:32px;margin-bottom:8px}
+body.comfortable .bill-meta{font-size:13px}
+body.comfortable .countdown{padding:16px 18px;gap:10px}
+body.comfortable .countdown .big{font-size:26px}
+body.comfortable .stepper{margin-top:22px}
+body.comfortable .step{font-size:12px;padding-bottom:16px}
+body.comfortable .tab{padding:10px 14px;font-size:13.5px}
+body.comfortable .reader{grid-template-columns:270px minmax(0,1fr) 420px}
+body.comfortable .toc{padding:20px 14px 40px}
+body.comfortable .toc button{padding:7px 10px;font-size:13px}
+body.comfortable .doc{padding:28px 48px 120px}
+body.comfortable .paper,body.comfortable .doc-tools,body.comfortable .lang-note{max-width:720px}
+body.comfortable .part-title{font-size:14px;margin:36px 0 18px}
+body.comfortable .clause{padding:14px 18px 14px 20px;margin:0 -18px 4px -20px}
+body.comfortable .clause .badges{top:14px}
+body.comfortable .clause .c-head{font-size:16px;margin-bottom:6px}
+body.comfortable .clause .c-text{font-size:17px;line-height:1.7}
+body.comfortable .clause .c-text p{margin-bottom:6px}
+body.comfortable .plain{font-size:13.5px;padding:10px 12px;margin-top:10px}
+body.comfortable .side-head{padding:20px 22px 14px}
+body.comfortable .side-head h3{font-size:18px}
+body.comfortable .side-body{padding:16px 22px 40px;gap:12px}
+body.comfortable .prop{padding:14px 16px;gap:8px}
+body.comfortable .prop .ptext{font-size:14.5px;line-height:1.55;padding:8px 10px}
+body.comfortable .prop .reason{font-size:13.5px}
+body.comfortable .ai-box{font-size:13.5px;padding:12px 14px}
+body.comfortable .support{height:28px;font-size:12.5px}
+body.comfortable .diff{font-size:15.5px;line-height:1.75;padding:14px 16px}
+body.comfortable table.t{font-size:13px}
+body.comfortable .t td{padding:12px}
+body.comfortable .ws{grid-template-columns:290px minmax(0,1fr) 400px}
+body.comfortable .ws-left{padding:18px 14px}
+body.comfortable .ws-main{padding:26px 40px 80px}
+body.comfortable .ws-right{padding:20px 22px 60px}
+body.comfortable .ws-title h1{font-size:22px}
+body.comfortable .editor{font-size:16.5px;line-height:1.7;padding:14px 16px;min-height:170px}
+body.comfortable .field label{font-size:13px;margin:18px 0 6px}
+body.comfortable .flag{font-size:13px;padding:10px 12px}
+body.comfortable .cl-list button{padding:8px 10px;font-size:13px}
+body.comfortable .queue-item{padding:12px}
+body.comfortable .queue-item .qt{font-size:13.5px}
+body.comfortable .linked{font-size:13px;padding:10px 12px}
+body.comfortable .dash{padding:28px 32px 80px}
+body.comfortable .kpis{gap:16px;margin:20px 0}
+body.comfortable .kpi{padding:18px 20px}
+body.comfortable .kpi .v{font-size:30px}
+body.comfortable .panel{padding:20px 22px}
+body.comfortable .panel h3{font-size:15.5px}
+body.comfortable .bars{gap:11px;margin-top:16px}
+body.comfortable .bar-row{font-size:13px}
+body.comfortable .pipe{padding:12px;min-height:96px}
+body.comfortable .pipe .pn{font-size:24px}
+body.comfortable .brief li{font-size:13.5px;margin-bottom:9px}
+body.comfortable .modal-head h2{font-size:19px}
+body.comfortable .toast{font-size:13.5px;padding:11px 16px}
+
 @media (max-width:1200px){
   .reader{grid-template-columns:210px minmax(0,1fr) 340px}
   .ws{grid-template-columns:220px minmax(0,1fr) 320px}
@@ -362,6 +448,8 @@ const ICONS = {
   star:'<path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  dense:'<path d="M4 5h16M4 9.5h16M4 14h16M4 18.5h16"/>',
+  roomy:'<path d="M4 6h16M4 12h16M4 18h16"/>',
   scale:'<path d="M12 3v18M5 21h14M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>'
 };
 const ic = (n, s=16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
@@ -490,7 +578,7 @@ function seed(){
 const KEY='gazette-proto-v1';
 let DB;
 try { DB = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch(e){ DB = seed(); }
-const UI = { role: (()=>{try{return localStorage.getItem(KEY+'-role')||'guest'}catch(e){return 'guest'}})(),
+const UI = { density: (()=>{try{return localStorage.getItem(KEY+'-density')||'compact'}catch(e){return 'compact'}})(), role: (()=>{try{return localStorage.getItem(KEY+'-role')||'guest'}catch(e){return 'guest'}})(),
   filter:'all', q:'', sel:{}, tab:'text', plain:false, lang:'English', sort:'support',
   draft:null, flags:null, checking:false, selCR:null, queueTab:'Open', decision:null, notifOpen:false };
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(DB)); localStorage.setItem(KEY+'-role', UI.role);}catch(e){} }
@@ -563,6 +651,12 @@ const flagIcon = l => ic(l==='ok'?'check':l==='warning'?'info':'alert',16);
 const flagHTML = f => `<div class="flag ${f.level}">${flagIcon(f.level)}<div><b>${esc(f.title)}</b>${esc(f.text)}</div></div>`;
 
 /* ---------------- top bar ---------------- */
+function applyDensity(){ document.body.classList.toggle('comfortable', UI.density==='comfortable'); }
+function setDensity(d){
+  if(d===UI.density) return;
+  UI.density=d; try{localStorage.setItem(KEY+'-density',d)}catch(e){}
+  applyDensity(); route(); toast(d==='compact'?'Compact density — more on screen':'Comfortable density — larger text, more space', d==='compact'?'dense':'roomy');
+}
 function renderTop(){
   const r=location.hash||'#/';
   const on = p => r.startsWith(p) ? 'on':'';
@@ -578,6 +672,13 @@ function renderTop(){
       <a href="#/how" class="${on('#/how')}">${ic('info')}How it works</a>
     </nav>
     <div class="top-right">
+      <div class="density-wrap" style="position:relative">
+        <div class="density" role="radiogroup" aria-label="Text density">
+          <button role="radio" data-den="compact" class="${UI.density==='compact'?'on':''}" aria-checked="${UI.density==='compact'}" aria-label="Compact">${ic('dense',15)}</button>
+          <button role="radio" data-den="comfortable" class="${UI.density==='comfortable'?'on':''}" aria-checked="${UI.density==='comfortable'}" aria-label="Comfortable">${ic('roomy',15)}</button>
+        </div>
+        <span class="density-hint">${UI.density==='compact'?'Compact — more on screen':'Comfortable — larger, roomier'}</span>
+      </div>
       <label class="role-switch" title="Prototype only: switch role to see each experience">Demo — view as
         <select id="roleSel">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===UI.role?'selected':''}>${v.label}</option>`).join('')}<option value="__reset">↺ Reset demo data</option></select>
       </label>
@@ -593,6 +694,7 @@ function renderTop(){
     const h=location.hash;
     if((h.startsWith('#/drafting')&&!can.draft())||(h.startsWith('#/merge')&&!can.merge())||(h.startsWith('#/dashboard')&&!can.dash())) location.hash='#/'; else route();
   };
+  $$('[data-den]').forEach(b=>b.onclick=()=>setDensity(b.dataset.den));
   $('#bellBtn').onclick = () => { UI.notifOpen=!UI.notifOpen; renderTop(); };
   const si=$('#signinBtn'); si && (si.onclick=()=>signup());
 }
@@ -1115,6 +1217,7 @@ let lastBill=null;
 window.addEventListener('hashchange',()=>{ const m=location.hash.match(/^#\/bill\/(\w+)/); if(m && m[1]!==lastBill){UI.tab='text';} lastBill=m?m[1]:null; route(); });
 window.addEventListener('resize',()=>{const h=$('#billHead'); h && document.documentElement.style.setProperty('--head-h',h.offsetHeight+'px');});
 document.addEventListener('keydown',e=>{ if(e.key==='/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ const q=$('#q'); if(q){e.preventDefault(); q.focus();} } });
+applyDensity();
 route();
 </script>
 </body>
