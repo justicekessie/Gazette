@@ -1,11 +1,11 @@
 import type { User } from "@prisma/client";
 import { db } from "../db";
 import { DomainError } from "../errors";
-import { canAppoint, require } from "../permissions";
+import { canAppoint, ensure } from "../permissions";
 import { audit } from "./audit";
 
 export async function appointDrafter(by: User, input: { userId: string; billSlug: string; days: number }) {
-  require(canAppoint(by), "Only the Speaker or leadership can appoint drafters.");
+  ensure(canAppoint(by), "Only the Speaker or leadership can appoint drafters.");
   const bill = await db.bill.findUnique({ where: { slug: input.billSlug } });
   if (!bill) throw new DomainError("Bill not found.", "not_found");
   const user = await db.user.findUnique({ where: { id: input.userId } });
@@ -20,7 +20,7 @@ export async function appointDrafter(by: User, input: { userId: string; billSlug
 }
 
 export async function revokeAppointment(by: User, appointmentId: string) {
-  require(canAppoint(by), "Only the Speaker or leadership can revoke appointments.");
+  ensure(canAppoint(by), "Only the Speaker or leadership can revoke appointments.");
   const a = await db.appointment.update({ where: { id: appointmentId }, data: { revokedAt: new Date() } });
   await audit(by.id, "appointment.revoke", `appointment:${a.id}`);
 }

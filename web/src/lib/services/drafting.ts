@@ -2,7 +2,7 @@ import type { User } from "@prisma/client";
 import { db } from "../db";
 import { DomainError } from "../errors";
 import { LIMITS, type CheckFlag } from "../domain";
-import { canDraft, require } from "../permissions";
+import { canDraft, ensure } from "../permissions";
 import { sha256 } from "../crypto";
 import { normaliseSpace } from "../text";
 import { checkProposedText } from "../ai/checks";
@@ -11,7 +11,7 @@ import { audit } from "./audit";
 async function loadForDrafting(user: User, billSlug: string, clauseKey: string) {
   const bill = await db.bill.findUnique({ where: { slug: billSlug }, include: { clauses: { orderBy: { order: "asc" } } } });
   if (!bill) throw new DomainError("Bill not found.", "not_found");
-  require(await canDraft(user, bill.id), "You are not appointed to draft this bill.");
+  ensure(await canDraft(user, bill.id), "You are not appointed to draft this bill.");
   const clause = bill.clauses.find((c) => c.key === clauseKey);
   if (!clause) throw new DomainError("Clause not found.", "not_found");
   return { bill, clause };

@@ -4,7 +4,7 @@
 
 Gazette is a citizen legislative participation and collaborative drafting platform designed for the Parliament of Ghana. Any verified Ghanaian can read a gazetted bill and propose changes clause by clause. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into version-controlled change requests. The Office of the Clerk decides each change, and every decision comes with a public reason.
 
-> **Status:** concept and interactive prototype. All bills, people, organisations and figures shown are **fictional sample data**. This is not an official Parliament of Ghana service.
+> **Status:** working MVP in `web/` (demo data and a mock identity provider), plus the interactive prototype. All bills, people, organisations and figures shown are **fictional sample data**. This is not an official Parliament of Ghana service.
 
 ![Home](docs/screenshots/01-home.png)
 
@@ -45,6 +45,16 @@ Gazette follows GitHub's collaboration pattern, adapted for Parliament:
 6. **Consideration and passage:** the House votes. Legislative authority always stays with Parliament.
 
 AI assists, and people decide. Every AI output is labelled, cited and reviewed by a person.
+
+## The app
+
+The working application is in [`web/`](web/): Next.js, Prisma and TypeScript. It includes Ghana Card sign-in (with a mock NIA provider until a real integration is contracted), the bill reader with proposals and support, the Drafting Room with Claude-powered or rule-based contradiction checks, the Merge Panel with hash-chained versions, and the leadership dashboard with drafter appointments. To run it locally:
+
+```bash
+cd web && npm install && cp .env.example .env && npm run setup && npm run dev
+```
+
+Before the first run, set `APP_SECRET` in `web/.env` to a long random value. See [`web/README.md`](web/README.md) for the demo accounts, the architecture and what is needed before production.
 
 ## Interactive prototype
 
@@ -156,8 +166,9 @@ The **Leadership dashboard** works on a phone too. It has a 2×2 grid of headlin
 ├── docs/
 │   ├── PRD.md              # Product requirements document
 │   └── screenshots/        # Prototype screenshots
-└── prototype/
-    └── index.html          # Interactive desktop prototype (single file, no build)
+├── prototype/
+│   └── index.html          # Interactive prototype (single file, no build): the design reference
+└── web/                    # The application (Next.js + Prisma + TypeScript)
 ```
 
 ## Contributing

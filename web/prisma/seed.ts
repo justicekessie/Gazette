@@ -9,6 +9,7 @@ import { REGIONS } from "../src/lib/domain";
 import { recordVersion } from "../src/lib/services/versions";
 import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
 import { respondToProposal } from "../src/lib/services/merge";
+import { DEMO_ACCOUNTS } from "../src/lib/demo";
 
 
 const DAY = 86_400_000;
@@ -88,15 +89,7 @@ const BILLS: SeedBill[] = [
   },
 ];
 
-/** Demo accounts. Card numbers are fake and only work with the mock identity provider. */
-export const DEMO_ACCOUNTS = [
-  { card: "GHA-000000001-1", role: "citizen", fullName: "Abena Nyarko", region: "Ashanti", label: "Citizen" },
-  { card: "GHA-000000002-2", role: "citizen", fullName: "Hon. Kofi Asante", region: "Eastern", title: "MP · Committee on Communications (sample)", label: "Drafter (MP)" },
-  { card: "GHA-000000003-3", role: "citizen", fullName: "Ama Owusu", region: "Greater Accra", organisation: "Open Data Coalition (sample)", label: "Drafter (CSO)" },
-  { card: "GHA-000000006-6", role: "citizen", fullName: "Efua Boateng", region: "Central", title: "Legislative drafter (sample)", label: "Drafter (expert)" },
-  { card: "GHA-000000004-4", role: "clerk", fullName: "Selorm Agbeko", region: "Volta", title: "Office of the Clerk · Merge Panel (sample)", label: "Merge Panel (Clerk)" },
-  { card: "GHA-000000005-5", role: "speaker", fullName: "Office of the Speaker", region: "Greater Accra", title: "Office of the Speaker (sample)", label: "Speaker & leadership" },
-] as const;
+
 
 type P = [bill: string, clause: string, type: string, text: string, reason: string, support: number, region?: string];
 const PROPOSALS: P[] = [
@@ -217,7 +210,6 @@ async function main() {
   await respondToProposal(clerk, created[6], "not_adopted", "Outside the scope of this Bill. The Committee has referred the matter to the relevant Ministry for separate legislation.");
 
   console.log(`Seeded ${BILLS.length} bills, ${PROPOSALS.length} proposals, ${synth.length + DEMO_ACCOUNTS.length} users, ${crs.length} change requests.`);
-  console.log(`Demo citizen card: ${citizen.id ? DEMO_ACCOUNTS[0].card : ""}`);
 }
 
 main().then(() => db.$disconnect()).catch(async (e) => { console.error(e); await db.$disconnect(); process.exit(1); });

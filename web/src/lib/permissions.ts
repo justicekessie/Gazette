@@ -38,6 +38,6 @@ export async function draftableBillIds(u: U, now = new Date()): Promise<string[]
   return rows.map((r) => r.billId);
 }
 
-export function require(cond: boolean, message = "You do not have permission to do that."): asserts cond {
+export function ensure(cond: boolean, message = "You do not have permission to do that."): asserts cond {
   if (!cond) throw new DomainError(message, "forbidden");
 }

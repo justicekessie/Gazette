@@ -2,7 +2,7 @@ import type { User } from "@prisma/client";
 import { db } from "../db";
 import { DomainError } from "../errors";
 import { DECISION_OUTCOMES, type DecisionOutcome, LIMITS } from "../domain";
-import { canMerge, require } from "../permissions";
+import { canMerge, ensure } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
 import { nextVersion, recordVersion } from "./versions";
@@ -10,7 +10,7 @@ import { nextVersion, recordVersion } from "./versions";
 export interface DecisionInput { crCode: string; outcome: string; reason: string; finalText?: string }
 
 export async function decideChangeRequest(user: User, input: DecisionInput) {
-  require(canMerge(user), "Only the Merge Panel can decide change requests.");
+  ensure(canMerge(user), "Only the Merge Panel can decide change requests.");
   if (!DECISION_OUTCOMES.includes(input.outcome as DecisionOutcome)) throw new DomainError("Choose a decision.");
   const outcome = input.outcome as DecisionOutcome;
   const reason = normaliseSpace(input.reason);
@@ -20,7 +20,7 @@ export async function decideChangeRequest(user: User, input: DecisionInput) {
     const cr = await tx.changeRequest.findUnique({ where: { code: input.crCode }, include: { bill: true, clause: true, links: { include: { proposal: true } } } });
     if (!cr) throw new DomainError("Change request not found.", "not_found");
     if (cr.status !== "open") throw new DomainError("This change request has already been decided.", "conflict");
-    require(cr.authorId !== user.id, "You cannot decide a change request you wrote.");
+    ensure(cr.authorId !== user.id, "You cannot decide a change request you wrote.");
     if (outcome !== "not_adopted" && normaliseSpace(cr.clause.text) !== normaliseSpace(cr.oldText))
       throw new DomainError("The clause has changed since this request was opened. Ask the drafter to update it.", "conflict");
 
@@ -56,7 +56,7 @@ export async function decideChangeRequest(user: User, input: DecisionInput) {
 
 /** Respond to a citizen proposal directly (e.g. out of scope), without a change request. */
 export async function respondToProposal(user: User, proposalId: string, outcome: "not_adopted", reason: string) {
-  require(canMerge(user), "Only the Merge Panel can respond to proposals.");
+  ensure(canMerge(user), "Only the Merge Panel can respond to proposals.");
   const r = normaliseSpace(reason);
   if (r.length < LIMITS.reasonMin) throw new DomainError("A public reason is required.");
   return db.$transaction(async (tx) => {

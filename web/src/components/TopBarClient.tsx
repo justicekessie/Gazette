@@ -1,0 +1,48 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { signOut } from "@/app/actions";
+import { Icon, type IconName } from "./Icon";
+
+type L = { href: string; label: string; icon: IconName; match: string[]; count?: number };
+
+export function NavLinks({ links }: { links: L[] }) {
+  const path = usePathname();
+  const active = (l: L) => l.match.some((m) => (m === "/" ? path === "/" : path.startsWith(m)));
+  return (
+    <nav className="nav" aria-label="Main">
+      {links.map((l) => (
+        <Link key={l.href} href={l.href} className={active(l) ? "on" : ""}>
+          <Icon name={l.icon} />{l.label}{l.count ? <span className="count">{l.count}</span> : null}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+const ROLE_LABEL: Record<string, string> = { citizen: "Verified citizen", clerk: "Merge Panel (Clerk)", speaker: "Speaker & leadership", admin: "Administrator" };
+
+export function UserMenu({ initials, name, label, role }: { initials: string; name: string; label: string; role: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, []);
+  return (
+    <div className="user-menu" ref={ref}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Account"><span className="avatar">{initials}</span></button>
+      {open && (
+        <div className="user-pop">
+          <div className="who">{name}</div>
+          <div className="muted">{ROLE_LABEL[role] ?? role}</div>
+          <div className="faint" style={{ marginTop: 6 }}>Shown publicly as: {label}</div>
+          <hr />
+          <form action={signOut}><button className="signout" type="submit"><Icon name="arrow" size={14} /> Sign out</button></form>
+        </div>
+      )}
+    </div>
+  );
+}

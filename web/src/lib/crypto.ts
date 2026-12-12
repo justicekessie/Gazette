@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 
 function secret(): string {
   const s = process.env.APP_SECRET;
-  if (!s || s.length < 16) throw new Error("APP_SECRET must be set to a long random string");
+  if (!s || s.length < 16 || s.startsWith("change-me")) throw new Error("APP_SECRET must be set to a long random string (see .env.example)");
   return s;
 }
 

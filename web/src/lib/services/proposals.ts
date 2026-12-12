@@ -2,7 +2,7 @@ import type { User } from "@prisma/client";
 import { db } from "../db";
 import { DomainError } from "../errors";
 import { LIMITS, PROPOSAL_TYPES, type ProposalType } from "../domain";
-import { canPropose, inputOpen, isOfficial, require } from "../permissions";
+import { canPropose, inputOpen, isOfficial, ensure } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
 
@@ -11,8 +11,8 @@ export interface NewProposal { billSlug: string; clauseKey: string; type: string
 export async function createProposal(user: User, input: NewProposal) {
   const bill = await db.bill.findUnique({ where: { slug: input.billSlug } });
   if (!bill) throw new DomainError("Bill not found.", "not_found");
-  require(!isOfficial(user), "Officials cannot submit proposals in an official capacity.");
-  require(canPropose(user, bill), "Public input is closed for this bill.");
+  ensure(!isOfficial(user), "Officials cannot submit proposals in an official capacity.");
+  ensure(canPropose(user, bill), "Public input is closed for this bill.");
   const clause = await db.clause.findUnique({ where: { billId_key: { billId: bill.id, key: input.clauseKey } } });
   if (!clause) throw new DomainError("Clause not found.", "not_found");
 
@@ -45,8 +45,8 @@ export async function createProposal(user: User, input: NewProposal) {
 export async function toggleSupport(user: User, proposalId: string) {
   const p = await db.proposal.findUnique({ where: { id: proposalId }, include: { bill: true } });
   if (!p || p.moderation !== "visible") throw new DomainError("Proposal not found.", "not_found");
-  require(!isOfficial(user), "Officials cannot add support in an official capacity.");
-  require(inputOpen(p.bill), "Public input is closed for this bill.");
+  ensure(!isOfficial(user), "Officials cannot add support in an official capacity.");
+  ensure(inputOpen(p.bill), "Public input is closed for this bill.");
   return db.$transaction(async (tx) => {
     const existing = await tx.support.findUnique({ where: { proposalId_userId: { proposalId, userId: user.id } } });
     if (existing) {

@@ -1,0 +1,356 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Fragment, useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import type { BillView } from "@/lib/queries";
+import { OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, STAGES, cap } from "@/lib/domain";
+import { fmtDate, fmtNum, similarity, subsections } from "@/lib/text";
+import { submitProposal, supportProposal } from "@/app/actions";
+import { Icon } from "@/components/Icon";
+import { Diff } from "@/components/Diff";
+import { Modal } from "@/components/Modal";
+import { useToast } from "@/components/Toaster";
+
+type Proposal = BillView["proposals"][number];
+const TYPE_PILL: Record<string, string> = { amend: "blue", delete: "red", insert: "green", keep: "outline" };
+const STATUS_PILL: Record<string, string> = { under_review: "gold", adopted: "green", partly_adopted: "blue", not_adopted: "red", withdrawn: "" };
+const VERB: Record<string, string> = { keep: "keeping", amend: "amending", delete: "deleting", insert: "adding to" };
+const LANGS = ["English", "Twi", "Ewe", "Ga", "Dagbani", "Hausa", "Fante", "Nzema"];
+
+function ago(iso: string) {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  if (m < 1440) return `${Math.round(m / 60)}h ago`;
+  return `${Math.round(m / 1440)}d ago`;
+}
+
+const isMobile = () => typeof window !== "undefined" && window.matchMedia("(max-width:860px)").matches;
+
+export function BillReader({ view, signedIn, isOfficial, initialClause, initialTab }: { view: BillView; signedIn: boolean; isOfficial: boolean; initialClause?: string; initialTab?: string }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [pending, start] = useTransition();
+  const mostDiscussed = useMemo(() => {
+    const w = (k: string) => view.proposals.filter((p) => p.clauseKey === k).reduce((s, p) => s + p.supportCount, 0);
+    return [...view.clauses].sort((a, b) => w(b.key) - w(a.key))[0]?.key;
+  }, [view]);
+  const [sel, setSel] = useState(initialClause && view.clauses.some((c) => c.key === initialClause) ? initialClause : mostDiscussed);
+  const [tab, setTab] = useState(initialTab === "log" || initialTab === "versions" ? initialTab : "text");
+  const [plain, setPlain] = useState(false);
+  const [lang, setLang] = useState("English");
+  const [sort, setSort] = useState<"support" | "new">("support");
+  const [proposing, setProposing] = useState(false);
+  const [sheet, setSheet] = useState<null | "toc" | "side">(null);
+
+  const clause = view.clauses.find((c) => c.key === sel) ?? view.clauses[0];
+  const parts = [...new Set(view.clauses.map((c) => c.part))];
+  const forClause = (k: string) => view.proposals.filter((p) => p.clauseKey === k);
+  const props = useMemo(() => {
+    const ps = forClause(clause.key);
+    return sort === "support" ? [...ps].sort((a, b) => b.supportCount - a.supportCount) : ps;
+  }, [view.proposals, clause.key, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mobile sheets toggle body classes used by the CSS.
+  useEffect(() => {
+    document.body.classList.add("has-mbar");
+    return () => document.body.classList.remove("has-mbar", "sheet-open", "sheet-toc", "sheet-side");
+  }, []);
+  useEffect(() => {
+    document.body.classList.toggle("sheet-open", !!sheet);
+    document.body.classList.toggle("sheet-toc", sheet === "toc");
+    document.body.classList.toggle("sheet-side", sheet === "side");
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !proposing && setSheet(null);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sheet, proposing]);
+
+  // Scroll the selected clause into view on first load.
+  useEffect(() => {
+    if (!sel || sel === view.clauses[0]?.key) return;
+    const el = document.querySelector<HTMLElement>(`.clause[data-c="${sel}"]`), doc = document.getElementById("doc");
+    if (!el) return;
+    if (isMobile() || !doc) el.scrollIntoView({ block: "center" });
+    else doc.scrollTop = el.offsetTop - 120;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const select = useCallback((k: string, opts: { scroll?: boolean; openSheet?: boolean } = {}) => {
+    setSel(k);
+    if (opts.scroll) setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`.clause[data-c="${k}"]`), doc = document.getElementById("doc");
+      if (!el) return;
+      if (isMobile() || !doc) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      else doc.scrollTo({ top: el.offsetTop - 120, behavior: "smooth" });
+    }, 50);
+    if (opts.openSheet && isMobile()) setSheet("side");
+  }, []);
+
+  const needSignIn = () => router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${clause.key}`)}`);
+  const onPropose = () => (signedIn ? setProposing(true) : needSignIn());
+  const onSupport = (p: Proposal) => {
+    if (!signedIn) return needSignIn();
+    start(async () => {
+      const r = await supportProposal(p.id, view.slug);
+      if (!r.ok) return toast(r.error, "info");
+      if (r.data.supported) toast("Support recorded — one verified person, one voice");
+      router.refresh();
+    });
+  };
+
+  const total = props.reduce((s, p) => s + p.supportCount, 0);
+  const lead = Object.entries(props.reduce<Record<string, number>>((m, p) => ((m[p.type] = (m[p.type] ?? 0) + p.supportCount), m), {})).sort((a, b) => b[1] - a[1])[0];
+  const top = [...props].sort((a, b) => b.supportCount - a.supportCount)[0];
+
+  return (
+    <>
+      <div className="bill-head" id="billHead">
+        <div className="crumbs"><Link href="/">Bills</Link> / {view.committee}</div>
+        <div className="head-grid">
+          <div>
+            <h1>{view.title}</h1>
+            <div className="bill-meta">
+              <span>Sponsor <b>{view.sponsor}</b></span><span>Gazetted <b>{fmtDate(view.gazettedAt)}</b></span>
+              <span>First reading <b>{fmtDate(view.firstReadingAt)}</b></span><span>Version <b>v{view.version}</b></span>
+            </div>
+            <div className="stage-mobile">Stage {view.stage + 1} of {STAGES.length} · <b>{STAGES[view.stage]}</b>{view.open ? ` · ${view.daysLeft} days left` : ""}</div>
+            <div className="stepper">{STAGES.map((s, i) => <div key={s} className={`step ${i < view.stage ? "done" : i === view.stage ? "now" : ""}`}>{s}</div>)}</div>
+          </div>
+          <div className="card countdown">
+            {view.open ? (
+              <>
+                <div className="row"><span className="pill green">● Open for public input</span></div>
+                <div><span className="big">{view.daysLeft} days</span> <span className="muted">left to contribute</span></div>
+                <div className="progress"><i style={{ width: `${view.pct}%` }} /></div>
+              </>
+            ) : (
+              <>
+                <div className="row"><span className="pill blue">{STAGES[view.stage]}</span></div>
+                <div className="muted" style={{ fontSize: 13 }}>Public input has closed. You can still read the bill and see the decision log.</div>
+              </>
+            )}
+            <div className="row">
+              {view.canDraft && <Link className="btn sm" href={`/drafting/${view.slug}?clause=${clause.key}`}><Icon name="branch" size={14} /> Draft</Link>}
+              <a className="btn sm ghost" id="dlBtn" href={`/bills/${view.slug}/akn`} download><Icon name="download" size={14} /><span className="dl-long"> Akoma Ntoso XML</span></a>
+            </div>
+          </div>
+        </div>
+        <div className="tabs" role="tablist">
+          {([["text", "Bill text"], ["log", "Decision log"], ["versions", "Versions"]] as const).map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>
+              {l}{k === "log" && <span className="pill" style={{ marginLeft: 4 }}>{view.decisions.length}</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <HeadHeight />
+      <div className="reader">
+        <aside className="toc" data-sheet="toc" aria-label="Clauses">
+          <div className="toc-head"><b>Clauses</b><span className="faint" style={{ marginLeft: 8, fontSize: 12 }}>{view.clauses.length} in {parts.length} parts</span>
+            <button className="icon-btn sheet-x" onClick={() => setSheet(null)} aria-label="Close clause list"><Icon name="x" /></button></div>
+          {parts.map((p) => (
+            <Fragment key={p}>
+              <h5>{p}</h5>
+              {view.clauses.filter((c) => c.part === p).map((c) => {
+                const n = forClause(c.key).length;
+                return (
+                  <button key={c.key} data-c={c.key} className={sel === c.key ? "on" : ""} onClick={() => { setSheet(null); setTab("text"); select(c.key, { scroll: true }); }}>
+                    <span className="num">{c.num}</span><span>{c.heading}</span>{n > 0 && <span className="cnt">{n}</span>}
+                  </button>
+                );
+              })}
+            </Fragment>
+          ))}
+        </aside>
+
+        <section className="doc" id="doc">
+          {tab === "text" && (
+            <>
+              <div className="doc-tools">
+                <label className="toggle"><input type="checkbox" checked={plain} onChange={(e) => setPlain(e.target.checked)} /><span className="sw" /><Icon name="spark" size={14} /> Plain-language summary</label>
+                <span className="spacer" />
+                <select className="select" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">{LANGS.map((l) => <option key={l}>{l}</option>)}</select>
+              </div>
+              {lang !== "English" && <div className="lang-note"><Icon name="spark" size={14} /> <b>{lang}</b> translations are being prepared and will be checked by certified translators before they are published. The official text is the English version below.</div>}
+              <div className="paper">
+                <div style={{ textAlign: "center", marginBottom: 10 }}>
+                  <div className="faint" style={{ fontSize: 12, letterSpacing: ".12em", textTransform: "uppercase" }}>A Bill entitled</div>
+                  <div style={{ fontFamily: "var(--serif)", fontSize: 19, fontWeight: 600, marginTop: 2 }}>{view.title.replace(/, \d{4}$/, "")}</div>
+                  <div className="muted" style={{ fontFamily: "var(--serif)", fontStyle: "italic", marginTop: 6 }}>{view.summary}</div>
+                </div>
+                {parts.map((p) => (
+                  <Fragment key={p}>
+                    <div className="part-title">{p}</div>
+                    {view.clauses.filter((c) => c.part === p).map((c) => {
+                      const n = forClause(c.key).length;
+                      return (
+                        <article key={c.key} data-c={c.key} tabIndex={0}
+                          className={`clause ${sel === c.key ? "on" : ""} ${view.changedKeys.includes(c.key) ? "changed" : ""}`}
+                          onClick={() => select(c.key, { openSheet: true })} onKeyDown={(e) => e.key === "Enter" && select(c.key, { openSheet: true })}>
+                          <div className="badges">{n > 0 && <span className="pill gold">{n} proposal{n > 1 ? "s" : ""}</span>}</div>
+                          <h3 className="c-head"><span className="n">{c.num}.</span>{c.heading}</h3>
+                          <div className="c-text">{subsections(c.text).map((t, i) => <p key={i}>{t}</p>)}</div>
+                          {plain && c.plain && <div className="plain"><Icon name="spark" size={14} /><span>{c.plain}</span></div>}
+                        </article>
+                      );
+                    })}
+                  </Fragment>
+                ))}
+              </div>
+            </>
+          )}
+          {tab === "log" && (
+            <div className="paper">
+              <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>Decision log</h2>
+              <p className="muted" style={{ margin: "0 0 12px" }}>Every proposal and change request receives a recorded decision with a reason. This log is public and permanent.</p>
+              {view.decisions.length ? (
+                <table className="t"><thead><tr><th>Clause</th><th>Item</th><th>Decision</th><th>Reason</th><th>Version</th></tr></thead>
+                  <tbody>{view.decisions.map((d) => (
+                    <tr key={d.id}><td><b>{d.clauseNum}</b> {d.clauseHeading}</td>
+                      <td>{d.targetType === "change_request" ? `Change request ${d.targetRef}` : "Citizen proposal"}<div className="faint" style={{ fontSize: 12 }}>{fmtDate(d.createdAt)} · Merge Panel</div></td>
+                      <td><span className={`pill ${d.outcome === "not_adopted" ? "red" : "green"}`}>{OUTCOME_LABEL[d.outcome]}</span></td>
+                      <td style={{ maxWidth: 280 }}>{d.reason}</td><td>v{d.version}</td></tr>
+                  ))}</tbody></table>
+              ) : <div className="empty">No decisions yet.</div>}
+            </div>
+          )}
+          {tab === "versions" && (
+            <div className="paper">
+              <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>Version history</h2>
+              <p className="muted" style={{ margin: "0 0 12px" }}>Each merged change creates a new numbered version. Every version is hash-chained to the one before it, so the record cannot be quietly altered.</p>
+              {view.versions.map((v) => {
+                const c = view.clauses.find((x) => x.key === v.clauseKey);
+                return (
+                  <div key={v.number} className="card" style={{ padding: "14px 16px", marginBottom: 10 }}>
+                    <div className="row" style={{ marginBottom: v.oldText ? 10 : 4, flexWrap: "wrap" }}>
+                      <span className={`pill ${v.source === "gazette" ? "outline" : "green"}`}>v{v.number}</span>
+                      <b>{v.source === "gazette" ? "As published in the Gazette" : `Clause ${c?.num} · ${c?.heading}`}</b>
+                      <span className="spacer" /><span className="faint" style={{ fontSize: 12 }}>{v.source !== "gazette" && `${v.source} · `}{fmtDate(v.createdAt)}</span>
+                    </div>
+                    {v.oldText && v.newText && <Diff from={v.oldText} to={v.newText} />}
+                    <div className="hash" style={{ marginTop: 6 }}>sha256 {v.hash}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <aside className="side" id="side" data-sheet="side" aria-label="Contributions">
+          <div className="side-head">
+            <div className="row"><div style={{ flex: 1, minWidth: 0 }}><div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>CLAUSE {clause.num}</div><h3>{clause.heading}</h3></div>
+              <button className="icon-btn sheet-x" onClick={() => setSheet(null)} aria-label="Close"><Icon name="x" /></button></div>
+            <div className="row" style={{ marginTop: 12 }}>
+              <button className="btn primary" style={{ flex: 1 }} disabled={!view.open || isOfficial} onClick={onPropose}><Icon name="plus" size={15} /> Propose a change</button>
+            </div>
+            {!view.open && <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>Public input is closed for this bill.</div>}
+            {view.open && isOfficial && <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>Officials can’t submit proposals in an official capacity.</div>}
+          </div>
+          <div className="side-body">
+            <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
+              <p>{props.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
+            <div className="row"><b style={{ fontSize: 14 }}>{props.length} proposal{props.length === 1 ? "" : "s"}</b><span className="spacer" />
+              <div className="sort"><button className={sort === "support" ? "on" : ""} onClick={() => setSort("support")}>Most supported</button><button className={sort === "new" ? "on" : ""} onClick={() => setSort("new")}>Newest</button></div></div>
+            {props.length ? props.map((p) => (
+              <div className="prop" key={p.id}>
+                <div className="row"><span className={`pill ${TYPE_PILL[p.type]}`}>{cap(p.type)}</span><span className={`pill ${STATUS_PILL[p.status]}`}>{PROPOSAL_STATUS_LABEL[p.status]}</span><span className="spacer" /><span className="faint" style={{ fontSize: 11.5 }}>{ago(p.createdAt)}</span></div>
+                {p.type === "delete" ? <div className="ptext del">Delete this clause</div> : p.text ? <div className="ptext">{p.text}</div> : null}
+                <div className="reason">{p.reason}</div>
+                {p.reply && <div className="reply"><b>Response from the Merge Panel</b>{p.reply}</div>}
+                <div className="row"><span className="who"><Icon name="shield" size={13} /> {p.author}{p.mine ? " (you)" : ""}</span><span className="spacer" />
+                  <button className={`support ${p.supported ? "on" : ""}`} aria-pressed={p.supported} disabled={pending || !view.open || isOfficial} onClick={() => onSupport(p)}><Icon name="up" size={14} /> {fmtNum(p.supportCount)}</button></div>
+              </div>
+            )) : <div className="empty">Nothing here yet.</div>}
+          </div>
+        </aside>
+      </div>
+
+      <div className="sheet-backdrop" onClick={() => setSheet(null)} />
+      <nav className="mbar" aria-label="Bill actions">
+        <button className="btn mb-toc" onClick={() => setSheet("toc")} aria-label="Clause list"><Icon name="dense" size={20} /></button>
+        <button className="mb-clause" onClick={() => setSheet("side")}><small>Clause {clause.num} · {props.length} proposal{props.length === 1 ? "" : "s"}</small><span>{clause.heading}</span></button>
+        <button className="btn primary" disabled={!view.open || isOfficial} onClick={onPropose}><Icon name="plus" size={16} /> Propose</button>
+      </nav>
+
+      {proposing && (
+        <ProposeModal view={view} clauseKey={clause.key} onClose={() => setProposing(false)}
+          onDone={(supportedExisting) => {
+            setProposing(false); setSort("new"); router.refresh();
+            toast(supportedExisting ? "Added your support to the existing proposal" : "Proposal submitted. You will see the response here when it is reviewed.");
+            if (isMobile()) setSheet("side");
+          }} />
+      )}
+    </>
+  );
+}
+
+/** Keeps the reader's pane height in step with the header's real height. */
+function HeadHeight() {
+  useEffect(() => {
+    const set = () => { const h = document.getElementById("billHead"); if (h) document.documentElement.style.setProperty("--head-h", h.offsetHeight + "px"); };
+    set();
+    window.addEventListener("resize", set);
+    const ro = new ResizeObserver(set);
+    const h = document.getElementById("billHead");
+    if (h) ro.observe(h);
+    return () => { window.removeEventListener("resize", set); ro.disconnect(); };
+  }, []);
+  return null;
+}
+
+function ProposeModal({ view, clauseKey, onClose, onDone }: { view: BillView; clauseKey: string; onClose: () => void; onDone: (supportedExisting: boolean) => void }) {
+  const clause = view.clauses.find((c) => c.key === clauseKey)!;
+  const [type, setType] = useState<"keep" | "amend" | "delete" | "insert">("amend");
+  const [text, setText] = useState(clause.text);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+
+  const changeType = (t: typeof type) => {
+    setType(t);
+    if (t === "insert" && text === clause.text) setText("");
+    if (t === "amend" && !text) setText(clause.text);
+  };
+  const probe = `${text !== clause.text ? text : ""} ${reason}`;
+  const similar = useMemo(() => {
+    if (probe.trim().length < 12) return null;
+    return view.proposals.filter((p) => p.clauseKey === clauseKey && !p.mine)
+      .map((p) => ({ p, s: similarity(probe, `${p.reason} ${p.text}`) }))
+      .filter((x) => x.s > 0.15).sort((a, b) => b.s - a.s)[0]?.p ?? null;
+  }, [probe, view.proposals, clauseKey]);
+
+  const submit = () => start(async () => {
+    setError("");
+    const r = await submitProposal({ billSlug: view.slug, clauseKey, type, text, reason });
+    if (r.ok) onDone(false); else setError(r.error);
+  });
+  const supportInstead = (id: string, already: boolean) => start(async () => {
+    if (!already) { const r = await supportProposal(id, view.slug); if (!r.ok) return setError(r.error); }
+    onDone(true);
+  });
+
+  return (
+    <Modal eyebrow={`${view.title} · CLAUSE ${clause.num}`} title={`Propose a change to “${clause.heading}”`} onClose={onClose}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={pending} onClick={submit}>{pending ? <span className="spinner" /> : null} Submit proposal</button></>}>
+      <div className="field"><label>What do you want to do?</label>
+        <div className="seg">{(["keep", "amend", "delete", "insert"] as const).map((t) => <button key={t} className={type === t ? "on" : ""} onClick={() => changeType(t)}>{cap(t)}</button>)}</div></div>
+      {(type === "amend" || type === "insert") && (
+        <div className="field"><label>{type === "insert" ? "New text to insert" : "Your suggested wording"}</label>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} style={{ minHeight: 120, fontFamily: "var(--serif)", fontSize: 15 }} />
+          {type === "amend" && text !== clause.text && <Diff from={clause.text} to={text} className="diff" />}
+        </div>
+      )}
+      <div className="field"><label>Why? <span className="faint" style={{ fontWeight: 400 }}>— this helps drafters decide</span></label>
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Explain the problem and who it affects…" /></div>
+      {similar && (
+        <div className="similar">
+          <div className="ai-mark" style={{ color: "var(--gold)" }}><Icon name="spark" size={13} /> Similar proposal found</div>
+          <div style={{ margin: "6px 0 8px" }}>“{similar.reason}” — <b>{fmtNum(similar.supportCount)}</b> supporters</div>
+          <button className="btn sm" disabled={pending} onClick={() => supportInstead(similar.id, similar.supported)}><Icon name="up" size={13} /> {similar.supported ? "You already support it — close" : "Support it instead"}</button>
+        </div>
+      )}
+      {error && <div className="err" role="alert">{error}</div>}
+      <div className="muted" style={{ marginTop: 12, fontSize: 12.5 }}><Icon name="shield" size={13} /> Your name is never shown unless you chose to show it.</div>
+    </Modal>
+  );
+}
