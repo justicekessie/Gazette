@@ -1,0 +1,8 @@
+.layout { display: flex; gap: 20px; align-items: flex-start; }
+.main { flex: 1 1 auto; min-width: 0; }
+.years { display: flex; flex-direction: column; gap: 4px; min-width: 110px; padding-top: 30px; }
+.years a { justify-content: flex-start; }
+@media (max-width: 760px) {
+  .layout { flex-direction: column-reverse; align-items: stretch; gap: 12px; }
+  .years { flex-direction: row; flex-wrap: wrap; padding-top: 0; }
+}
