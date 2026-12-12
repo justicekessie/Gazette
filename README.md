@@ -48,7 +48,11 @@ AI assists, and people decide. Every AI output is labelled, cited and reviewed b
 
 ## Interactive prototype
 
+**▶ Live prototype:** https://claude.ai/artifact/GsUnYYxoZzDfKvsTsK7BcD (private until shared; works on desktop and on phones)
+
 A complete, clickable desktop prototype is in [`prototype/index.html`](prototype/index.html). It is a single file with no build step.
+
+To link to a screen directly, add `#bill-pda`, `#drafting`, `#merge`, `#dashboard` or `#how` to the link (the drafting, merge and dashboard screens need the matching role selected).
 
 ```bash
 open prototype/index.html        # macOS

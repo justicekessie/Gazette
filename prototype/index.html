@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gazette — citizen legislative platform (prototype)</title>
+<meta name="claude:search" content="Interactive prototype of a civic participation platform where citizens read gazetted bills clause by clause, propose and support changes, and appointed drafters and a merge panel turn them into versioned amendments. Clean white interface with a central search bar, three-pane bill reader, drafting room with diffs and AI checks, review queue and a leadership dashboard. Uses fictional sample data; like a GitHub-style workflow for legislation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -826,18 +827,18 @@ function setDensity(d){
   applyDensity(); route(); toast(d==='compact'?'Compact density — more on screen':'Comfortable density — larger text, more space', d==='compact'?'dense':'roomy');
 }
 function renderTop(){
-  const r=location.hash||'#/';
+  const r=location.hash||'#home';
   const on = p => r.startsWith(p) ? 'on':'';
   const openCRs = DB.crs.filter(c=>c.status==='Open').length;
   const role=ROLES[UI.role];
   $('#top').innerHTML = `
-    <a class="logo" href="#/"><span class="logo-mark">G</span><span>Gazette<small>Citizen legislative platform</small></span></a>
+    <a class="logo" href="#home"><span class="logo-mark">G</span><span>Gazette<small>Citizen legislative platform</small></span></a>
     <nav class="nav" aria-label="Main">
-      <a href="#/" class="${r==='#/'||r.startsWith('#/bill')?'on':''}">${ic('book')}Bills</a>
-      ${can.draft()?`<a href="#/drafting" class="${on('#/drafting')}">${ic('branch')}Drafting Room</a>`:''}
-      ${can.merge()?`<a href="#/merge" class="${on('#/merge')}">${ic('merge')}Merge Panel ${openCRs?`<span class="count">${openCRs}</span>`:''}</a>`:''}
-      ${can.dash()?`<a href="#/dashboard" class="${on('#/dashboard')}">${ic('chart')}Leadership</a>`:''}
-      <a href="#/how" class="${on('#/how')}">${ic('info')}How it works</a>
+      <a href="#home" class="${r==='#home'||r.startsWith('#bill-')?'on':''}">${ic('book')}Bills</a>
+      ${can.draft()?`<a href="#drafting" class="${on('#drafting')}">${ic('branch')}Drafting Room</a>`:''}
+      ${can.merge()?`<a href="#merge" class="${on('#merge')}">${ic('merge')}Merge Panel ${openCRs?`<span class="count">${openCRs}</span>`:''}</a>`:''}
+      ${can.dash()?`<a href="#dashboard" class="${on('#dashboard')}">${ic('chart')}Leadership</a>`:''}
+      <a href="#how" class="${on('#how')}">${ic('info')}How it works</a>
     </nav>
     <div class="top-right">
       <div class="density-wrap" style="position:relative">
@@ -860,7 +861,7 @@ function renderTop(){
     if(e.target.value==='__reset'){ DB=seed(); save(); toast('Demo data reset'); route(); return; }
     UI.role=e.target.value; save(); toast('Now viewing as '+ROLES[UI.role].label, 'users');
     const h=location.hash;
-    if((h.startsWith('#/drafting')&&!can.draft())||(h.startsWith('#/merge')&&!can.merge())||(h.startsWith('#/dashboard')&&!can.dash())) location.hash='#/'; else route();
+    if((h.startsWith('#drafting')&&!can.draft())||(h.startsWith('#merge')&&!can.merge())||(h.startsWith('#dashboard')&&!can.dash())) location.hash='#home'; else route();
   };
   $$('[data-den]').forEach(b=>b.onclick=()=>setDensity(b.dataset.den));
   $('#bellBtn').onclick = () => { UI.notifOpen=!UI.notifOpen; renderTop(); };
@@ -932,7 +933,7 @@ function drawGrid(){
       ${open?`<div><div class="row" style="font-size:12px;margin-bottom:6px"><b>${b.daysLeft} days left</b><span class="spacer"></span><span class="muted">closes before first reading</span></div><div class="progress"><i style="width:${pct}%"></i></div></div>`:''}
       <div class="meta"><span>${ic('users',13)} ${fmt(b.participants)}</span><span>${ic('doc',13)} ${b.clauses.length} clauses</span><span>v${b.version}</span><span class="spacer"></span><span style="color:var(--brand);font-weight:600">Read ${ic('arrow',13)}</span></div>
     </button>`;}).join('') : `<div class="empty" style="grid-column:1/-1">No bills match. Try a different filter or search.</div>`;
-  $$('.bill-card').forEach(c=>c.onclick=()=>location.hash='#/bill/'+c.dataset.id);
+  $$('.bill-card').forEach(c=>c.onclick=()=>location.hash='#bill-'+c.dataset.id);
 }
 function drawResults(){
   const q=UI.q.trim().toLowerCase(), box=$('#results');
@@ -945,12 +946,12 @@ function drawResults(){
       hits.push({b,c,snip}); }
   }));
   box.innerHTML = hits.length ? `<div class="card" style="padding:6px;box-shadow:var(--shadow)">${hits.slice(0,5).map(h=>`<div class="result" data-b="${h.b.id}" data-c="${h.c.id}"><span class="r-ico">${ic('doc')}</span><div><b>${esc(h.b.title)} · Clause ${h.c.num}</b><span class="muted" style="font-size:13px">${h.snip}</span></div></div>`).join('')}</div>` : '';
-  $$('.result',box).forEach(r=>r.onclick=()=>{UI.sel[r.dataset.b]=r.dataset.c; location.hash='#/bill/'+r.dataset.b;});
+  $$('.result',box).forEach(r=>r.onclick=()=>{UI.sel[r.dataset.b]=r.dataset.c; location.hash='#bill-'+r.dataset.b;});
 }
 
 /* ---------------- BILL READER ---------------- */
 function viewBill(id){
-  const b=bill(id); if(!b){ location.hash='#/'; return; }
+  const b=bill(id); if(!b){ location.hash='#home'; return; }
   if(!UI.sel[id]){ const w=c=>propsFor(id,c.id).reduce((s,p)=>s+p.support,0); UI.sel[id]=b.clauses.slice().sort((x,y)=>w(y)-w(x))[0].id; }
   const open=isOpen(b);
   closeSheets(); document.body.classList.add('has-mbar');
@@ -958,7 +959,7 @@ function viewBill(id){
   const changed = new Set(b.history.map(h=>h.clauseId));
   $('#app').innerHTML = `
   <div class="bill-head" id="billHead">
-    <div class="crumbs"><a href="#/">Bills</a> / ${esc(b.committee)}</div>
+    <div class="crumbs"><a href="#home">Bills</a> / ${esc(b.committee)}</div>
     <div class="head-grid">
       <div>
         <h1>${esc(b.title)}</h1>
@@ -1168,10 +1169,10 @@ function signup(after){
       const head=`<div class="modal-head"><div style="flex:1"><h2>${['','Verify with your Ghana Card','Confirm it’s you','You’re verified'][step]}</h2><div class="steps-mini">${[1,2,3].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div></div><button class="icon-btn" data-x aria-label="Close">${ic('x')}</button></div>`;
       let body='', foot='';
       if(step===1){ body=`<p class="muted" style="margin:4px 0 12px">One verified person, one voice. We check your Ghana Card with the National Identification Authority and keep only a verification token — never your card image.</p>
-        <div class="ghana-card"><div style="font-weight:700;letter-spacing:.08em">ECOWAS IDENTITY CARD</div><div class="gc-num" id="gcPrev">GHA-•••••••••-•</div><div style="opacity:.85">Personal ID number</div></div>
-        <div class="field"><label>Ghana Card number</label><input type="text" id="gc" placeholder="GHA-123456789-0" maxlength="15" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em"></div>
-        <div class="field"><label>Mobile number (for the one-time code)</label><input type="text" id="ph" placeholder="024 000 0000"></div>
-        <p class="faint" style="font-size:12px;margin:12px 0 0">${ic('lock',12)} Prototype: nothing you type here is sent anywhere.</p>`;
+        <div class="ghana-card"><div style="font-weight:700;letter-spacing:.08em">ECOWAS IDENTITY CARD</div><div class="gc-num" id="gcPrev">GHA-000000000-0</div><div style="opacity:.85">Personal ID number</div></div>
+        <div class="field"><label>Ghana Card number</label><input type="text" id="gc" value="GHA-000000000-0" placeholder="GHA-000000000-0" maxlength="15" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em"></div>
+        <div class="field"><label>Mobile number (for the one-time code)</label><input type="text" id="ph" value="020 000 0000" placeholder="020 000 0000"></div>
+        <p class="faint" style="font-size:12px;margin:12px 0 0">${ic('lock',12)} Prototype: a demo card number is pre-filled. Please don’t enter a real Ghana Card number; nothing here is sent anywhere.</p>`;
         foot=`<button class="btn" data-x>Cancel</button><button class="btn primary" id="next">Continue</button>`; }
       if(step===2){ body=`<p class="muted" style="margin:4px 0 0;text-align:center">Look at the camera. We match your face to your Ghana Card record (liveness check).</p><div class="face scan">${ic('users',54)}</div><p class="faint" style="text-align:center;font-size:12.5px;margin:0">Checking with NIA…</p>`; }
       if(step===3){ body=`<div class="verified-badge">${ic('check',32)}</div><p style="text-align:center;margin:4px 0 16px">Welcome. Choose how you appear publicly:</p>
@@ -1192,7 +1193,7 @@ function signup(after){
 
 /* ---------------- DRAFTING ROOM ---------------- */
 function viewDrafting(){
-  if(!can.draft()){ location.hash='#/'; return; }
+  if(!can.draft()){ location.hash='#home'; return; }
   const eligible=DB.bills.filter(b=>b.stage>=1&&b.stage<=4);
   if(!UI.draft || !bill(UI.draft.billId)) UI.draft={billId:'pda',clauseId:'c6',text:null,linked:[],rationale:''};
   const b=bill(UI.draft.billId), c=clause(b,UI.draft.clauseId);
@@ -1271,14 +1272,14 @@ function viewDrafting(){
     UI.draft.linked.forEach(pid=>{const p=DB.proposals.find(x=>x.id===pid); if(p.status==='Under review') p.reply='Linked to change request '+id+'.';});
     save(); UI.draft=null; UI.flags=null; UI.selCR=id; UI.mDetail=can.merge();
     toast(id+' opened and sent to the Merge Panel','merge');
-    location.hash = can.merge() ? '#/merge' : '#/drafting';
+    location.hash = can.merge() ? '#merge' : '#drafting';
     if(!can.merge()) viewDrafting();
   };
 }
 
 /* ---------------- MERGE PANEL ---------------- */
 function viewMerge(){
-  if(!can.merge()){ location.hash='#/'; return; }
+  if(!can.merge()){ location.hash='#home'; return; }
   const list=DB.crs.filter(r=>UI.queueTab==='All'||r.status===UI.queueTab || (UI.queueTab==='Decided'&&r.status!=='Open'));
   if(!UI.selCR || !DB.crs.find(r=>r.id===UI.selCR)) UI.selCR=(list[0]||DB.crs[0])?.id;
   const cr=DB.crs.find(r=>r.id===UI.selCR);
@@ -1377,7 +1378,7 @@ function viewMerge(){
 
 /* ---------------- LEADERSHIP DASHBOARD ---------------- */
 function viewDash(){
-  if(!can.dash()){ location.hash='#/'; return; }
+  if(!can.dash()){ location.hash='#home'; return; }
   UI.dashBill = UI.dashBill || 'pda';
   const b=bill(UI.dashBill);
   const maxT=Math.max(...b.themes.map(t=>t[1]));
@@ -1441,15 +1442,15 @@ function viewHow(){
     </div>
     <h2 style="font-size:16px;margin:24px 0 10px">Roles</h2>
     <div class="roles">${[['Citizen','Verified Ghanaian. Reads, proposes, supports, follows bills.'],['Organisation','Verified CSO, union, university or professional body. Submits formal memoranda.'],['Drafter','Appointed per bill by leadership or committee. Opens change requests.'],['Committee member','Drafter rights on committee bills, plus constituency insights.'],['Merge Panel','Clerk to Parliament and officers. Decides and records reasons.'],['Speaker & leadership','Dashboard, briefings and appointments. Not an editor.']].map(([h,p])=>`<div class="card"><h4>${h}</h4><p>${p}</p></div>`).join('')}</div>
-    <div class="row" style="margin-top:32px"><a class="btn primary" href="#/bill/pda">${ic('book',15)} Try it on a sample bill</a></div>
+    <div class="row" style="margin-top:32px"><a class="btn primary" href="#bill-pda">${ic('book',15)} Try it on a sample bill</a></div>
   </div>`;
 }
 
 /* ---------------- router ---------------- */
 function route(){
   UI.notifOpen=false; renderTop(); closeSheets(); document.body.classList.remove('has-mbar');
-  const cur=(location.hash||'#/').split('/')[1]||''; if(cur==='merge' && UI.lastView!=='merge' && UI.lastView!=='drafting') UI.mDetail=false; UI.lastView=cur;
-  const h=location.hash||'#/', parts=h.slice(2).split('/');
+  const cur=(location.hash||'#home').slice(1).split('-')[0]; if(cur==='merge' && UI.lastView!=='merge' && UI.lastView!=='drafting') UI.mDetail=false; UI.lastView=cur;
+  const h=(location.hash||'#home').slice(1), parts=h.startsWith('bill-')?['bill',h.slice(5)]:[h];
   window.scrollTo(0,0);
   if(parts[0]==='bill') viewBill(parts[1]);
   else if(parts[0]==='drafting') viewDrafting();
@@ -1459,7 +1460,7 @@ function route(){
   else viewHome();
 }
 let lastBill=null;
-window.addEventListener('hashchange',()=>{ const m=location.hash.match(/^#\/bill\/(\w+)/); if(m && m[1]!==lastBill){UI.tab='text';} lastBill=m?m[1]:null; route(); });
+window.addEventListener('hashchange',()=>{ const m=location.hash.match(/^#bill-(\w+)/); if(m && m[1]!==lastBill){UI.tab='text';} lastBill=m?m[1]:null; route(); });
 window.addEventListener('resize',()=>{const h=$('#billHead'); h && document.documentElement.style.setProperty('--head-h',h.offsetHeight+'px');});
 document.addEventListener('keydown',e=>{ if(e.key==='/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ const q=$('#q'); if(q){e.preventDefault(); q.focus();} } });
 applyDensity();
