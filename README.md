@@ -1,0 +1,140 @@
+# Gazette
+
+**Read the bills. Shape the law.**
+
+Gazette is a citizen legislative participation and collaborative drafting platform designed for the Parliament of Ghana. Any verified Ghanaian can read a gazetted bill and propose changes clause by clause. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into version-controlled change requests. The Office of the Clerk decides each change, and every decision comes with a public reason.
+
+> **Status:** concept and interactive prototype. All bills, people, organisations and figures shown are **fictional sample data**. This is not an official Parliament of Ghana service.
+
+![Home](docs/screenshots/01-home.png)
+
+---
+
+## Why
+
+The Constitution requires a bill to be published in the Gazette before it is introduced in Parliament. That window exists so the public can engage, but today engagement relies on PDFs, letters and hearings in Accra. Input is hard to give, harder to process, and citizens rarely learn what happened to it.
+
+Gazette makes that window useful:
+
+| For | Gazette provides |
+|---|---|
+| **Citizens** | A clean, searchable reader with plain-language and local-language summaries, and a 3-minute way to propose or support a change |
+| **CSOs and experts** | Formal memoranda and, when appointed, a seat in the Drafting Room |
+| **MPs and committees** | AI-grouped themes, constituency insight and a version-controlled drafting workspace |
+| **The Clerk's office** | An orderly review queue with AI contradiction checks and a decision workflow |
+| **The Speaker and leadership** | A one-page view of public sentiment and the legislative pipeline |
+| **Everyone** | A permanent public decision log and version history |
+
+## How it works
+
+Gazette follows GitHub's collaboration pattern, adapted for Parliament:
+
+```
+ Anyone (verified)          Appointed contributors          Merge Panel (Clerk)          The House
+ ─────────────────          ──────────────────────          ───────────────────          ─────────
+ Proposal  ≈ issue    ──►   Change request ≈ pull     ──►   Accept · Edit · Reject  ──►  Consideration
+ Support   ≈ 👍             request on a branch, with      with a public reason,        Stage vote on the
+                            AI checks ≈ CI                 new numbered version         recommended text
+```
+
+1. **Gazetted:** the bill is published as v1.0, and the public-input countdown starts.
+2. **Public input:** verified citizens propose *Keep / Amend / Delete / Insert* on any clause, or support existing proposals (one person, one voice).
+3. **Committee:** AI groups thousands of proposals into themes and briefs members.
+4. **Drafting:** appointed drafters open change requests and link the citizen proposals they address. AI checks for contradictions within the bill, against other Acts and against the 1992 Constitution.
+5. **Merge review:** the Merge Panel accepts, edits or rejects each change with a public reason. Linked proposals and their supporters are updated automatically.
+6. **Consideration and passage:** the House votes. Legislative authority always stays with Parliament.
+
+AI assists, and people decide. Every AI output is labelled, cited and reviewed by a person.
+
+## Interactive prototype
+
+A complete, clickable desktop prototype is in [`prototype/index.html`](prototype/index.html). It is a single file with no build step.
+
+```bash
+open prototype/index.html        # macOS
+xdg-open prototype/index.html    # Linux
+```
+
+Or serve the folder:
+
+```bash
+npx serve prototype
+```
+
+Use the **"Demo — view as"** switcher in the top bar to move between roles:
+
+| Role | What to try |
+|---|---|
+| **Guest** | Search for "fees", open a bill, toggle *Plain-language summary*, then try to propose. You will be taken through Ghana Card verification. |
+| **Citizen — verified** | Propose a change and watch the live diff and the *similar proposal found* hint. Support proposals. |
+| **Drafter — appointed** | Open the **Drafting Room**. Use citizen wording, link proposals, **Run AI checks**, then open a change request. |
+| **Merge Panel — Clerk** | Review the queue, then **Accept & merge** with a reason. Check the bill's *Versions* and *Decision log* tabs. |
+| **Speaker & leadership** | See the **Leadership** dashboard: KPIs, pipeline, AI themes, regional participation and the weekly brief. |
+
+Changes persist in your browser's local storage. Choose *↺ Reset demo data* in the role switcher to start over.
+
+| Bill reader | Propose a change |
+|---|---|
+| ![Bill reader](docs/screenshots/02-bill-reader.png) | ![Propose](docs/screenshots/03-propose.png) |
+| **Drafting Room** | **Merge Panel** |
+| ![Drafting Room](docs/screenshots/04-drafting-room.png) | ![Merge Panel](docs/screenshots/05-merge-panel.png) |
+
+![Leadership dashboard](docs/screenshots/06-leadership.png)
+
+## Key features
+
+- **Clause-level everything.** Bills are stored as structured Parts, Sections and Subsections, and are exportable as Akoma Ntoso XML.
+- **Ghana Card (NIA) verification.** One verified person, one voice. Only a salted hash is stored, and people appear as "Verified citizen · Region" by default.
+- **Structured proposals** (Keep / Amend / Delete / Insert), with live diffs and AI duplicate detection.
+- **Drafting Room** with branches, word-level diffs, linked citizen proposals and mandatory AI checks.
+- **Merge Panel** with three decision types, a required public reason, automatic versioning and supporter notifications.
+- **AI layer:** plain-language summaries, translations into Ghanaian languages, theme clustering, contradiction and cross-reference checks, weekly leadership briefs, and moderation triage.
+- **Public accountability:** a decision log, version history with diffs, and a hash-chained integrity record.
+- **Inclusion:** low-bandwidth installable web app, USSD and SMS, voice-note proposals, text-to-speech, and WCAG 2.2 AA.
+
+## Documentation
+
+- 📄 **[Product Requirements Document](docs/PRD.md):** goals, personas, roles and permissions, lifecycle, functional requirements, AI requirements, identity and privacy, design system, architecture, data model, release plan, risks and open questions.
+
+## Proposed technology
+
+| Layer | Choice |
+|---|---|
+| Web | Next.js (React, TypeScript), Tailwind CSS design tokens, Radix UI |
+| API | NestJS or FastAPI, OpenAPI 3.1 |
+| Data | PostgreSQL with pgvector, Redis, OpenSearch, object storage |
+| Documents | Structured clause model, Akoma Ntoso import and export, hash-chained versions |
+| AI | Provider-agnostic LLM gateway, retrieval over a Ghana statute library, evaluation harness in CI |
+| Identity | OIDC, NIA verification adapter, 2FA for privileged roles |
+| Channels | SMS and USSD gateway, email, WhatsApp Business (opt-in) |
+| Hosting | In-country (NITA data centre or a certified local cloud), Terraform, OpenTelemetry |
+
+## Roadmap
+
+| Phase | Scope |
+|---|---|
+| 0. Discovery | Workshops with the Clerk's office, committees and CSOs; legal review; NIA and Data Protection Commission engagement; prototype usability testing |
+| 1. MVP pilot | Bill library, search, reader, proposals and support, Ghana Card sign-up, responses and decision log, core AI |
+| 2. Drafting | Drafting Room, Merge Panel, versions, contradiction checks, leadership dashboard, appointments |
+| 3. Scale and inclusion | Translations, USSD, voice notes, organisation memoranda, open data API |
+| 4. Institutionalise | Standing Orders guidance and e-Parliament integration |
+
+## Repository layout
+
+```
+.
+├── README.md
+├── docs/
+│   ├── PRD.md              # Product requirements document
+│   └── screenshots/        # Prototype screenshots
+└── prototype/
+    └── index.html          # Interactive desktop prototype (single file, no build)
+```
+
+## Contributing
+
+This project is at concept stage. Feedback on the PRD and prototype from parliamentary staff, CSOs, legal drafters, designers and engineers is welcome. Please open an issue.
+
+## Disclaimer
+
+Gazette is an independent concept. It is not affiliated with, endorsed by, or operated by the Parliament of Ghana, the National Identification Authority or any government body. Legal references in the documentation should be verified by qualified counsel.
