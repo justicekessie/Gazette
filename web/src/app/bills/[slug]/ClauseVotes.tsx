@@ -5,7 +5,6 @@ import type { BillView } from "@/lib/queries";
 import { MIN_GROUP_SIZE, OPINION_NOTICE, STANCE_LABEL, VOTE_STANCES, type VoteStance } from "@/lib/domain";
 import { fmtNum } from "@/lib/text";
 import { loadVoteReasons, voteOnClause, withdrawClauseVote } from "@/app/actions";
-import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toaster";
 
 type Result = BillView["votes"]["clauses"][number];
@@ -50,44 +49,113 @@ export function RegionBreakdown({ r }: { r: Result }) {
   );
 }
 
-/** The voting box in the clause panel: your vote, then the results. */
-export function VotePanel({ view, clauseKey, signedIn, isOfficial, onNeedSignIn }: {
-  view: BillView; clauseKey: string; signedIn: boolean; isOfficial: boolean; onNeedSignIn: () => void;
+const EMOJI: Record<VoteStance, string> = { support: "👍", oppose: "👎", unsure: "🤔" };
+const REASON_PROMPT: Record<VoteStance, string> = {
+  support: "What does this clause get right?", oppose: "What is wrong with this clause?", unsure: "What would help you decide?",
+};
+
+/**
+ * One-tap reactions on a clause: tap to vote, tap a different one to change, tap yours again to take
+ * it back. Counts appear only once the clause has MIN_GROUP_SIZE voters. After voting, a short reason
+ * can be added; it goes to the drafters only.
+ */
+export function ReactionBar({ view, clauseKey, signedIn, isOfficial, onNeedSignIn, showClosedNote = false }: {
+  view: BillView; clauseKey: string; signedIn: boolean; isOfficial: boolean; onNeedSignIn: () => void; showClosedNote?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
-  const mine = view.myVotes[clauseKey];
-  const r = view.votes.clauses.find((c) => c.clauseKey === clauseKey)!;
-  const [choice, setChoice] = useState<VoteStance | null>(null);
+  const saved = view.myVotes[clauseKey] ?? null;
+  // Optimistic: the tapped reaction lights up at once; the server's answer replaces it on refresh.
+  const [mine, setMine] = useState<{ stance: VoteStance; reason: string | null } | null>(saved);
+  const [savedKey, setSavedKey] = useState(JSON.stringify(saved));
+  if (JSON.stringify(saved) !== savedKey) { setSavedKey(JSON.stringify(saved)); setMine(saved); }
+  const [editing, setEditing] = useState(false);
   const [reason, setReason] = useState("");
-  const [showRegions, setShowRegions] = useState(false);
-  const [reasons, setReasons] = useState<null | { stance: VoteStance; reason: string; at: string }[]>(null);
-  const t = asTally(r);
+  const r = view.votes.clauses.find((c) => c.clauseKey === clauseKey)!;
   const canVote = view.open && !isOfficial;
 
-  const pick = (s: VoteStance) => {
+  const tap = (s: VoteStance) => {
     if (!signedIn) return onNeedSignIn();
-    setChoice(s);
-    setReason(mine?.stance === s ? mine.reason ?? "" : "");
-  };
-  const submit = () => {
-    if (!choice) return;
+    const before = mine;
+    if (mine?.stance === s) {
+      setMine(null); setEditing(false);
+      start(async () => {
+        const res = await withdrawClauseVote(view.slug, clauseKey);
+        if (!res.ok) { setMine(before); return toast(res.error, "info"); }
+        router.refresh();
+      });
+      return;
+    }
+    setMine({ stance: s, reason: null });
     start(async () => {
-      const res = await voteOnClause(view.slug, clauseKey, choice, reason);
-      if (!res.ok) return toast(res.error, "info");
-      setChoice(null);
-      toast(mine ? "Your vote is updated" : "Vote recorded. One verified person, one vote.");
+      const res = await voteOnClause(view.slug, clauseKey, s);
+      if (!res.ok) { setMine(before); return toast(res.error, "info"); }
+      if (!before) toast("Vote recorded. One verified person, one vote.");
       router.refresh();
     });
   };
-  const withdraw = () => start(async () => {
-    const res = await withdrawClauseVote(view.slug, clauseKey);
-    if (!res.ok) return toast(res.error, "info");
-    setChoice(null);
-    toast("Your vote is withdrawn");
-    router.refresh();
-  });
+  const saveReason = () => {
+    if (!mine) return;
+    start(async () => {
+      const res = await voteOnClause(view.slug, clauseKey, mine.stance, reason);
+      if (!res.ok) return toast(res.error, "info");
+      setEditing(false);
+      toast("Reason sent to the drafters");
+      router.refresh();
+    });
+  };
+  const count = (s: VoteStance) => (r.suppressed ? null : r[s]);
+
+  return (
+    // Clicks here must not also select the clause underneath.
+    <div className="reactions" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <div className="react-row" role="group" aria-label="Your view on this clause">
+        {VOTE_STANCES.map((s) => {
+          const on = mine?.stance === s;
+          const n = count(s);
+          return (
+            <button key={s} type="button" className={`react ${s} ${on ? "on" : ""}`} aria-pressed={on} aria-label={`${STANCE_LABEL[s]}${n !== null ? `, ${n}` : ""}`} disabled={!canVote || pending}
+              title={canVote ? (on ? `Remove your “${STANCE_LABEL[s]}”` : STANCE_LABEL[s]) : undefined}
+              onClick={() => tap(s)}>
+              <span className="emo" aria-hidden="true">{EMOJI[s]}</span><span className="lbl">{STANCE_LABEL[s]}</span>
+              {n !== null && <span className="cnt">{fmtNum(n)}</span>}
+            </button>
+          );
+        })}
+        <span className="react-meta">
+          {r.suppressed && r.total > 0 && <>{fmtNum(r.total)} voted · counts show from {MIN_GROUP_SIZE}</>}
+          {!r.suppressed && <>{fmtNum(r.total)} voted</>}
+          {r.flagged && <span className="pill gold" style={{ marginLeft: 6 }}>Under review</span>}
+        </span>
+      </div>
+      {mine && canVote && !editing && (
+        <button type="button" className="linkish react-why" onClick={() => { setReason(mine.reason ?? saved?.reason ?? ""); setEditing(true); }}>
+          {(mine.reason ?? saved?.reason) ? "Edit your reason" : "Add a reason (optional, for the drafters only)"}
+        </button>
+      )}
+      {editing && mine && (
+        <div className="vote-reason">
+          <textarea value={reason} maxLength={280} autoFocus aria-label="Your reason" onChange={(e) => setReason(e.target.value)} placeholder={`${REASON_PROMPT[mine.stance]} Up to 280 characters. Sent to the drafters only, never shown publicly.`} />
+          <div className="row"><button type="button" className="btn sm primary" disabled={pending} onClick={saveReason}>Send reason</button>
+            <button type="button" className="btn sm ghost" disabled={pending} onClick={() => setEditing(false)}>Cancel</button></div>
+        </div>
+      )}
+      {showClosedNote && !canVote && <div className="faint" style={{ fontSize: 12 }}>{isOfficial ? "Officials can’t vote in an official capacity." : "Voting is closed for this bill."}</div>}
+    </div>
+  );
+}
+
+/** The voting box in the clause panel: your vote, then the results. */
+export function VotePanel({ view, clauseKey, signedIn, isOfficial, onNeedSignIn, initialRegions = false }: {
+  view: BillView; clauseKey: string; signedIn: boolean; isOfficial: boolean; onNeedSignIn: () => void; initialRegions?: boolean;
+}) {
+  const toast = useToast();
+  const [pending, start] = useTransition();
+  const r = view.votes.clauses.find((c) => c.clauseKey === clauseKey)!;
+  const [showRegions, setShowRegions] = useState(initialRegions);
+  const [reasons, setReasons] = useState<null | { stance: VoteStance; reason: string; at: string }[]>(null);
+  const t = asTally(r);
   const openReasons = () => start(async () => {
     if (reasons) return setReasons(null);
     const res = await loadVoteReasons(view.slug, clauseKey);
@@ -97,28 +165,8 @@ export function VotePanel({ view, clauseKey, signedIn, isOfficial, onNeedSignIn 
 
   return (
     <div className="vote-box" aria-label="Your view on this clause">
-      <div className="row"><b style={{ fontSize: 13 }}>Your view on this clause</b><span className="spacer" />
-        {mine && <span className={`pill ${mine.stance === "support" ? "green" : mine.stance === "oppose" ? "red" : "gold"}`}>You: {STANCE_LABEL[mine.stance]}</span>}</div>
-      {canVote ? (
-        <div className="vote-btns" role="group" aria-label="Vote">
-          {VOTE_STANCES.map((s) => (
-            <button key={s} className={`vbtn ${s} ${(choice ?? mine?.stance) === s ? "on" : ""}`} aria-pressed={(choice ?? mine?.stance) === s} disabled={pending} onClick={() => pick(s)}>
-              <Icon name={s === "support" ? "check" : s === "oppose" ? "x" : "info"} size={14} /> {STANCE_LABEL[s]}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="faint" style={{ fontSize: 12 }}>{isOfficial ? "Officials can’t vote in an official capacity." : "Voting is closed for this bill."}</div>
-      )}
-      {choice && (
-        <div className="vote-reason">
-          <label className="faint" style={{ fontSize: 12 }} htmlFor="vreason">Why? <span style={{ fontWeight: 400 }}>(optional, up to 280 characters, sent to the drafters only and never shown publicly)</span></label>
-          <textarea id="vreason" value={reason} maxLength={280} onChange={(e) => setReason(e.target.value)} placeholder={choice === "oppose" ? "What is wrong with this clause?" : choice === "support" ? "What does this clause get right?" : "What would help you decide?"} />
-          <div className="row"><button className="btn sm primary" disabled={pending} onClick={submit}>{mine ? "Update my vote" : "Cast my vote"}</button>
-            <button className="btn sm ghost" disabled={pending} onClick={() => setChoice(null)}>Cancel</button><span className="spacer" />
-            {mine && <button className="linkish" style={{ fontSize: 12 }} disabled={pending} onClick={withdraw}>Withdraw my vote</button>}</div>
-        </div>
-      )}
+      <b style={{ fontSize: 13 }}>Your view on this clause</b>
+      <ReactionBar view={view} clauseKey={clauseKey} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={onNeedSignIn} showClosedNote />
 
       <div className="vote-results">
         {r.flagged && <div className="mod-banner held" style={{ marginBottom: 6 }}><b>Under review.</b> Moderators are checking unusual voting on this clause. The results below may change.</div>}

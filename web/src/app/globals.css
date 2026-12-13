@@ -749,3 +749,41 @@ body.demo{--banner-h:31px}
 .input{border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;background:#fff;font-size:13px}
 .rs-row.rs-head{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
 .rs-row.rs-head .val{font-weight:600}
+
+/* ---------- inline clause reactions ---------- */
+.reactions{display:flex;flex-direction:column;gap:6px;margin-top:10px;cursor:default}
+.react-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.react{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font:600 12.5px var(--sans);color:var(--ink-2);cursor:pointer;transition:transform .12s ease,background .12s,border-color .12s}
+.react .emo{font-size:15px;line-height:1;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.react:hover:not(:disabled) .emo{transform:scale(1.25)}
+.react:active:not(:disabled){transform:scale(.96)}
+.react:disabled{cursor:default;opacity:.75}
+.react .cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
+.react.support.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-ink)}
+.react.oppose.on{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.react.unsure.on{background:var(--gold-soft);border-color:var(--gold);color:var(--gold)}
+.react.on .cnt{color:inherit}
+.react.on .emo{animation:reactPop .3s ease}
+@keyframes reactPop{0%{transform:scale(.6)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+.react-meta{font-size:11.5px;color:var(--faint);margin-left:4px}
+.react-why{font-size:12px;align-self:flex-start}
+.vote-box .reactions{margin-top:0}
+@media (max-width:860px){.react{height:34px;padding:0 12px}.react-meta{flex-basis:100%;margin-left:2px}}
+@media (prefers-reduced-motion:reduce){.react,.react .emo{transition:none}.react.on .emo{animation:none}}
+
+/* ---------- clause context menu ---------- */
+.ctx-menu{position:fixed;z-index:80;min-width:250px;max-width:300px;background:#fff;border:1px solid var(--line-strong);border-radius:11px;box-shadow:0 12px 32px rgba(15,26,20,.18),0 2px 6px rgba(15,26,20,.08);padding:5px;animation:ctxIn .12s ease-out;font-size:13px}
+@keyframes ctxIn{from{opacity:0;transform:scale(.97) translateY(-3px)}to{opacity:1;transform:none}}
+.ctx-title{padding:6px 10px 6px;font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx-sec + .ctx-sec{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.ctx-item{display:flex;align-items:center;gap:9px;width:100%;padding:7px 10px;border:0;background:none;border-radius:7px;text-align:left;cursor:pointer;color:var(--ink)}
+.ctx-item:hover:not(:disabled),.ctx-item:focus-visible{background:var(--surface-2);outline:none}
+.ctx-item:disabled{color:var(--faint);cursor:default}
+.ctx-item.on{font-weight:600}
+.ctx-emo{width:18px;text-align:center;font-size:14px;flex:none}
+.ctx-lbl{flex:1}
+.ctx-check{color:var(--brand);font-weight:700}
+.ctx-hint{font-size:11px;color:var(--faint);margin-left:6px;white-space:nowrap}
+.clause{-webkit-touch-callout:none}
+@media (prefers-reduced-motion:reduce){.ctx-menu{animation:none}}
+@media (max-width:480px){.react .lbl{display:none}.react{padding:0 13px;gap:6px}.react .emo{font-size:17px}}
