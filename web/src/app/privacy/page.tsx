@@ -27,8 +27,9 @@ export default function Privacy() {
       <h2>What we collect</h2>
       <ul>
         <li><b>Identity check.</b> Your Ghana Card number and mobile number are checked with the National Identification Authority and used to send a one-time code. We keep only coded fingerprints (keyed hashes) of the two numbers, never the numbers themselves and never a card image. They let us make sure each person has one account.</li>
-        <li><b>Name and region</b> returned by the identity check. Your name is shown only if you choose to show it; by default you appear as “Verified citizen · your region”.</li>
-        <li><b>What you contribute:</b> proposals, endorsements, bill ideas, change requests, reports, appeals and the bills you follow.</li>
+        <li><b>Name and region</b> returned by the identity check. Your name is shown only if you choose to show it; by default you appear as “Verified citizen · your region”. You can change the region you take part from in your account, at most once every 90 days.</li>
+        <li><b>What you contribute:</b> proposals, replies, endorsements and upvotes, bill ideas, change requests, reports, appeals and the bills you follow.</li>
+        <li><b>Clause votes:</b> whether you support, oppose or are unsure about a clause, any short reason you add, and whether you voted on the web, by USSD or by SMS.</li>
         <li><b>Official capacities</b> you hold, such as being an MP or representing an organisation, once verified.</li>
         <li><b>Records of actions</b> in our audit log, such as when you verified your account or changed your privacy settings.</li>
         <li>A <b>sign-in cookie</b> that keeps you signed in. We use no advertising or tracking cookies.</li>
@@ -38,13 +39,14 @@ export default function Privacy() {
       <p>To verify that each participant is a unique, real person; to show and route your contributions to Parliament’s committees and the Office of the Clerk; to tell you about bills you follow; to keep the platform free of abuse; and to keep an accurate, tamper-evident record of official actions on bills. We process your data on the basis of your consent and to carry out this public participation service. We do not sell your data or use it for marketing.</p>
 
       <h2>What is public</h2>
-      <p>Published proposals appear on the bill with the public name you chose. Your contribution activity page shows how many contributions you made each day, under that name; you can hide it at any time. Official actions taken by the Clerk, the Speaker and other office holders are public on the <Link href="/record">official record</Link>.</p>
+      <p><b>Clause votes are never shown next to your name.</b> We publish only totals: support, oppose and unsure for each clause, overall and by region. A clause’s split is shown only once at least 10 people have voted on it, and a region’s only when at least 10 people there voted; smaller regions are combined, so no one’s vote can be picked out. Reasons you give with a vote are not published; the people drafting the bill, the Clerk’s office, House leadership and Members of Parliament can read them, without your name or region. Results are the opinion of people who chose to take part, not a poll. Individual votes are not written to the permanent audit log, so deleting your account removes them completely.</p>
+      <p>Published proposals and replies appear on the bill with the public name you chose. Your contribution activity page shows how many contributions you made each day, under that name; you can hide it at any time. Official actions taken by the Clerk, the Speaker and other office holders are public on the <Link href="/record">official record</Link>.</p>
 
       <h2>Who else processes it</h2>
       <p>Our hosting and database providers store the data for us, and may store it outside Ghana under their data processing terms. The National Identification Authority checks your card, and an SMS provider delivers sign-in codes. When you run an automatic check on proposed clause text, that text (not your identity) is sent to an AI service. We share data with public authorities only where the law requires it.</p>
 
       <h2>How long we keep it</h2>
-      <p>Sign-in attempts are deleted after a day and expired sessions are removed daily. Your account data is kept until you delete your account. When you do, we remove your personal data; proposals already published on a bill stay on the legislative record but are shown as by “Former participant” and can no longer be linked to you. Proposals that were never published are deleted. The audit log keeps a record that an account was deleted, without your personal details.</p>
+      <p>Sign-in attempts are deleted after a day and expired sessions are removed daily. Your account data is kept until you delete your account. When you do, we remove your personal data, including your clause votes; proposals and replies already published on a bill stay on the legislative record but are shown as by “Former participant” and can no longer be linked to you. Proposals that were never published are deleted. The audit log keeps a record that an account was deleted, without your personal details.</p>
 
       <h2>Your rights</h2>
       <ul>

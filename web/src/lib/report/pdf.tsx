@@ -10,6 +10,7 @@ import { OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, cap } from "../domain";
 
 const C = { ink: "#0f1a14", ink2: "#2b3631", muted: "#5d6862", faint: "#8a948f", line: "#d3d8d5", soft: "#f7f8f7", brand: "#0a6b47", brandSoft: "#e6f3ec", gold: "#9a6b00", goldSoft: "#fbf3dc", red: "#b42318", blue: "#1f5fbf", violet: "#5b3fb8", violetSoft: "#f0ecfb" };
 const TYPE_COLOR: Record<string, string> = { keep: C.brand, amend: C.blue, delete: C.red, insert: C.gold };
+const STANCE_COLOR = { support: C.brand, oppose: C.red, unsure: C.faint } as const;
 const TYPE_LABEL: Record<string, string> = { keep: "Keep", amend: "Amend", delete: "Delete", insert: "Insert" };
 
 const s = StyleSheet.create({
@@ -82,6 +83,18 @@ function Bar({ parts }: { parts: { value: number; color: string }[] }) {
   );
 }
 
+type Split = { support: number | null; oppose: number | null; unsure: number | null; total: number };
+function VoteSplit({ v, label, width = 120 }: { v: Split; label: string; width?: number }) {
+  const n = (x: number | null) => x ?? 0;
+  return (
+    <View style={[s.tr, { alignItems: "center" }]} wrap={false}>
+      <T style={{ width }}>{label}</T>
+      <View style={{ flex: 1, marginRight: 10 }}><Bar parts={[{ value: n(v.support), color: STANCE_COLOR.support }, { value: n(v.unsure), color: STANCE_COLOR.unsure }, { value: n(v.oppose), color: STANCE_COLOR.oppose }]} /></View>
+      <T style={{ width: 190, textAlign: "right", fontSize: 8.5 }}>{`${pct(n(v.support), v.total)}% support · ${pct(n(v.oppose), v.total)}% oppose · ${pct(n(v.unsure), v.total)}% unsure (${num(v.total)})`}</T>
+    </View>
+  );
+}
+
 function Meta({ k, v }: { k: string; v: string }) {
   return <View style={s.metaCell}><T style={s.metaKey}>{k}</T><T style={s.metaVal}>{v}</T></View>;
 }
@@ -94,8 +107,9 @@ function ReportDocument({ r }: { r: BillReport }) {
   const b = r.bill;
   const maxRegion = Math.max(1, ...r.regions.shown.map((x) => x.n), r.regions.combined?.n ?? 0);
   const withInput = r.clauses.filter((c) => c.proposals > 0);
-  const quiet = r.clauses.filter((c) => c.proposals === 0 && !c.amendments.length);
-  const detailed = r.clauses.filter((c) => c.proposals > 0 || c.amendments.length);
+  const voted = (c: BillReport["clauses"][number]) => (c.votes?.total ?? 0) > 0;
+  const quiet = r.clauses.filter((c) => c.proposals === 0 && !c.amendments.length && !voted(c));
+  const detailed = r.clauses.filter((c) => c.proposals > 0 || c.amendments.length || voted(c));
   return (
     <Document title={pdfText(`${b.title}: report for Members of Parliament`)} author="Gazette" subject="Public participation report" creator="Gazette" producer="Gazette">
       <Page size="A4" style={s.page} wrap>
@@ -147,6 +161,22 @@ function ReportDocument({ r }: { r: BillReport }) {
           </>
         )}
 
+        {r.votes && r.votes.participants > 0 && (
+          <View>
+            <T style={s.h2} minPresenceAhead={100}>Clause votes</T>
+            <T style={[s.small, { marginBottom: 4 }]}>{`${num(r.votes.participants)} verified people voted support, oppose or unsure on clauses. Each person has one vote per clause. Clauses with fewer than ${r.votes.minGroup} votes show no split.`}</T>
+            <View style={{ flexDirection: "row", marginBottom: 4 }}>
+              {(["support", "unsure", "oppose"] as const).map((k) => <View key={k} style={{ flexDirection: "row", alignItems: "center", marginRight: 12 }}><View style={{ width: 8, height: 8, backgroundColor: STANCE_COLOR[k], marginRight: 4 }} /><T style={s.small}>{cap(k)}</T></View>)}
+            </View>
+            <View style={s.table}>
+              {r.clauses.filter(voted).map((c) => c.votes!.suppressed
+                ? <View key={c.key} style={s.tr} wrap={false}><T style={{ width: 150 }}>{`${c.num}. ${c.heading}`}</T><T style={[s.muted, { flex: 1, textAlign: "right", fontSize: 8.5 }]}>{`Fewer than ${r.votes!.minGroup} votes`}</T></View>
+                : <VoteSplit key={c.key} v={c.votes!} label={`${c.num}. ${c.heading}${c.votes!.flagged ? " *" : ""}`} width={150} />)}
+            </View>
+            {r.clauses.some((c) => c.votes?.flagged) && <T style={[s.small, { marginTop: 3 }]}>* Moderators are reviewing unusual voting on this clause; read its result with care.</T>}
+          </View>
+        )}
+
         <View wrap={false}>
           <T style={s.h2}>Where participants live</T>
           {r.regions.totalShown ? (
@@ -183,7 +213,7 @@ function ReportDocument({ r }: { r: BillReport }) {
         )}
 
         <T style={s.h2} break>Clause by clause</T>
-        <T style={s.small}>For each clause: the published plain-language summary, what the public proposed (by kind, with how many endorsements each kind drew), the most endorsed proposals in their authors&apos; words, and any amendment adopted. Proposals are quoted without names.</T>
+        <T style={s.small}>For each clause: the published plain-language summary, how people voted (overall and by region), what the public proposed (by kind, with how many endorsements each kind drew), the most endorsed proposals in their authors&apos; words, and any amendment adopted. Proposals are quoted without names.</T>
         <View style={{ flexDirection: "row", marginTop: 6 }}>
           {Object.entries(TYPE_LABEL).map(([k, l]) => <View key={k} style={{ flexDirection: "row", alignItems: "center", marginRight: 12 }}><View style={{ width: 8, height: 8, backgroundColor: TYPE_COLOR[k], marginRight: 4 }} /><T style={s.small}>{l}</T></View>)}
         </View>
@@ -195,7 +225,7 @@ function ReportDocument({ r }: { r: BillReport }) {
               <T style={[s.small, { marginBottom: 4 }]}>{`${c.part}${c.changed ? " · amended since gazettement" : ""}`}</T>
             </View>
             {c.plain ? (
-              <View style={[s.box, { backgroundColor: C.violetSoft, marginTop: 2 }]}>
+              <View style={[s.box, { backgroundColor: C.violetSoft, marginTop: 2 }]} wrap={false}>
                 <T style={[s.label, { color: C.violet }]}>Plain-language summary · unofficial</T>
                 <T>{c.plain.text}</T>
                 {c.plain.stale && <T style={s.small}>Written for an earlier wording of this clause.</T>}
@@ -216,6 +246,17 @@ function ReportDocument({ r }: { r: BillReport }) {
                 </View>
               </View>
             )}
+
+            {c.votes && !c.votes.suppressed && (
+              <View style={{ marginTop: 6 }}>
+                <T style={{ fontFamily: "Helvetica-Bold" }}>{`Votes: ${num(c.votes.total)}${c.votes.flagged ? " · unusual voting under review" : ""}`}</T>
+                <VoteSplit v={c.votes} label="All regions" />
+                {c.votes.regions.map((x) => <VoteSplit key={x.region} v={x} label={x.region} />)}
+                {c.votes.other && <VoteSplit v={c.votes.other} label={`${c.votes.hiddenRegions} other regions`} />}
+                {!c.votes.other && c.votes.hiddenRegions > 0 && <T style={s.small}>{`${c.votes.hiddenRegions} region${c.votes.hiddenRegions === 1 ? "" : "s"} with too few votes to show.`}</T>}
+              </View>
+            )}
+            {c.votes?.suppressed && c.votes.total > 0 && <T style={[s.small, { marginTop: 4 }]}>{`Fewer than ${r.votes?.minGroup ?? 10} people voted on this clause, so no split is shown.`}</T>}
 
             {c.top.map((p, i) => (
               <View key={i} style={[s.quote, { borderLeftColor: TYPE_COLOR[p.type] }]} wrap={false}>

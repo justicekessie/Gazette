@@ -71,7 +71,7 @@ describe("export and deletion", () => {
     const before = (await db.proposal.findUniqueOrThrow({ where: { id: p.id } })).supportCount;
 
     const r = await deleteAccount(leaver, "delete");
-    expect(r).toEqual({ endorsementsRemoved: 1, unpublishedProposalsRemoved: 1 });
+    expect(r).toEqual({ endorsementsRemoved: 1, votesRemoved: 0, unpublishedProposalsRemoved: 1 });
 
     const gone = await db.user.findUniqueOrThrow({ where: { id: leaver.id } });
     expect(gone.deletedAt).toBeInstanceOf(Date);

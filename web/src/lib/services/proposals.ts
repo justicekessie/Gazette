@@ -1,11 +1,11 @@
 import type { User } from "@prisma/client";
 import { db } from "../db";
 import { DomainError } from "../errors";
-import { LIMITS, PROPOSAL_TYPES, type ProposalType } from "../domain";
+import { LIMITS, PROPOSAL_TYPES, REPLY_MAX_DEPTH, REPLY_TYPE, type ProposalType } from "../domain";
 import { canPropose, inputOpen, isOfficial, ensure } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
-import { followBill } from "./notifications";
+import { followBill, notify } from "./notifications";
 import { screenProposal } from "../ai/screening";
 
 export interface NewProposal { billSlug: string; clauseKey: string; type: string; text?: string; reason: string }
@@ -30,7 +30,7 @@ export async function createProposal(user: User, input: NewProposal, opts: { use
   if (text.length > LIMITS.textMax) throw new DomainError("Suggested wording is too long.");
 
   const since = new Date(Date.now() - 24 * 3600_000);
-  const recent = await db.proposal.count({ where: { authorId: user.id, billId: bill.id, createdAt: { gt: since } } });
+  const recent = await db.proposal.count({ where: { authorId: user.id, billId: bill.id, parentId: null, createdAt: { gt: since } } });
   if (recent >= LIMITS.proposalsPerBillPerDay) throw new DomainError("You have reached today’s limit of proposals for this bill.", "rate_limited");
 
   // Automatic screening: anything flagged is held for a moderator, never removed automatically.
@@ -66,5 +66,51 @@ export async function toggleSupport(user: User, proposalId: string) {
     await tx.support.create({ data: { proposalId, userId: user.id } });
     const r = await tx.proposal.update({ where: { id: proposalId }, data: { supportCount: { increment: 1 } } });
     return { supported: true, count: r.supportCount };
+  });
+}
+
+/**
+ * Reply to a proposal or to another reply. Replies are proposals of type "reply" in a thread, so they
+ * go through the same screening, moderation, reports, appeals and upvotes as proposals do.
+ */
+export async function createReply(user: User, input: { proposalId: string; text: string }, opts: { useAI?: boolean } = {}) {
+  const parent = await db.proposal.findUnique({ where: { id: input.proposalId }, include: { bill: true, clause: true } });
+  if (!parent || parent.moderation !== "visible") throw new DomainError("Proposal not found.", "not_found");
+  ensure(!isOfficial(user), "Officials cannot take part in discussions in an official capacity.");
+  ensure(canPropose(user, parent.bill), "Public input is closed for this bill.");
+
+  // Depth of the parent below the proposal that starts the thread.
+  let depth = 0;
+  for (let id = parent.parentId; id; depth++) {
+    if (depth >= REPLY_MAX_DEPTH) break;
+    id = (await db.proposal.findUnique({ where: { id }, select: { parentId: true } }))?.parentId ?? null;
+  }
+  if (depth + 1 > REPLY_MAX_DEPTH) throw new DomainError("This thread is as deep as it goes. Reply further up instead.");
+
+  const text = normaliseSpace(input.text ?? "");
+  if (text.length < LIMITS.replyMin) throw new DomainError("Write your reply first.");
+  if (text.length > LIMITS.replyMax) throw new DomainError("Please keep replies under 1,000 characters.");
+
+  const since = new Date(Date.now() - 24 * 3600_000);
+  const recent = await db.proposal.count({ where: { authorId: user.id, billId: parent.billId, parentId: { not: null }, createdAt: { gt: since } } });
+  if (recent >= LIMITS.repliesPerBillPerDay) throw new DomainError("You have reached today’s limit of replies on this bill.", "rate_limited");
+
+  const flags = await screenProposal({ billTitle: parent.bill.title, clauseHeading: parent.clause.heading, text }, opts);
+  return db.$transaction(async (tx) => {
+    const r = await tx.proposal.create({
+      data: {
+        billId: parent.billId, clauseId: parent.clauseId, parentId: parent.id, authorId: user.id, type: REPLY_TYPE, text: "", reason: text,
+        supportCount: 1, moderation: flags.length ? "held" : "visible", screenFlags: JSON.stringify(flags),
+      },
+    });
+    await tx.support.create({ data: { proposalId: r.id, userId: user.id } });
+    if (!flags.length && parent.authorId !== user.id)
+      await notify(tx, [parent.authorId], {
+        type: "reply", link: `/bills/${parent.bill.slug}?clause=${parent.clause.key}`,
+        title: parent.parentId ? "New reply in your discussion" : "New reply to your proposal",
+        body: `Someone replied on ${parent.bill.title}, section ${parent.clause.num}: “${text.slice(0, 120)}${text.length > 120 ? "…" : ""}”`,
+      });
+    await audit(user.id, "proposal.reply", `proposal:${r.id}`, { bill: parent.bill.slug, clause: parent.clause.key, held: flags.length > 0 }, tx);
+    return r;
   });
 }
