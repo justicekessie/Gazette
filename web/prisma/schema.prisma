@@ -98,6 +98,7 @@ model User {
   clauseVotes          ClauseVote[]
   emailSettings        EmailSettings?
   emailOutbox          EmailOutbox[]
+  minorityStatements   MinorityStatement[]
 }
 
 /// A verified capacity a person holds: an MP (constituency, caucus), a CSO, an expert, or an
@@ -679,7 +680,9 @@ model MinorityStatement {
   @@index([billId])
 }
 
-/// Themes grouped from public input, shown to leadership.
+/// A main concern in the public input on a clause: proposals, replies and vote reasons grouped by
+/// AI (or by keywords when no AI is set up), then checked by a person before it is public.
+/// See src/lib/services/themes.ts.
 model Theme {
   id           String    @id @default(cuid())
   billId       String
