@@ -3,14 +3,19 @@ import { db, type Tx } from "../db";
 import { DomainError } from "../errors";
 import { audit } from "./audit";
 import { enqueueSms, siteLink } from "./phone";
+import { queueNoticeEmails } from "./email";
 
 export interface NoticeInput { type: string; title: string; body: string; link: string }
 
-/** Create one in-app notification per distinct user. */
+/**
+ * Create one in-app notification per distinct user, and queue an email for those who asked for this
+ * kind of notification by email at once (see ./email; digests are built later from these rows).
+ */
 export async function notify(tx: Tx, userIds: Iterable<string>, n: NoticeInput) {
   const ids = [...new Set(userIds)].filter(Boolean);
   if (!ids.length) return 0;
   await tx.notification.createMany({ data: ids.map((userId) => ({ userId, ...n })) });
+  await queueNoticeEmails(tx, ids, n);
   return ids.length;
 }
 
