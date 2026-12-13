@@ -1,19 +1,24 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { currentUser } from "@/lib/auth";
+import { currentSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { publicName, REGION_CHANGE_DAYS } from "@/lib/domain";
 import { OFFICIAL_ROLES, PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
+import { RECOVERY_REPLACE_WINDOW_MS, twoFactorStatus } from "@/lib/services/two-factor";
 import { AccountControls } from "./AccountControls";
+import { TwoFactorPanel } from "./TwoFactorPanel";
 
 export const metadata: Metadata = { title: "Account and privacy" };
 export const dynamic = "force-dynamic";
 
 export default async function Account() {
-  const me = await currentUser();
+  const session = await currentSession();
+  const me = session && !session.needs ? session.user : null;
   if (!me) redirect("/signin?next=/account");
-  const [proposals, replies, votes, supports, follows, notifications, office, smsAlerts] = await Promise.all([
+  // Signed in with a recovery code just now (lost phone): offer to set up the new phone straight away.
+  const recentRecovery = session!.mfaMethod === "recovery" && !!session!.mfaAt && session!.mfaAt.getTime() > Date.now() - RECOVERY_REPLACE_WINDOW_MS;
+  const [proposals, replies, votes, supports, follows, notifications, office, smsAlerts, twoFactor] = await Promise.all([
     db.proposal.count({ where: { authorId: me.id, parentId: null } }),
     db.proposal.count({ where: { authorId: me.id, parentId: { not: null } } }),
     db.clauseVote.count({ where: { userId: me.id } }),
@@ -22,6 +27,7 @@ export default async function Account() {
     db.notification.count({ where: { userId: me.id } }),
     db.affiliation.findFirst({ where: { userId: me.id, kind: { in: ["mp", "office"] }, verifiedAt: { not: null }, revokedAt: null } }),
     me.phoneHash ? db.smsSubscription.count({ where: { contact: { phoneHash: me.phoneHash } } }) : 0,
+    twoFactorStatus(me.id),
   ]);
   const closedByAdmin = OFFICIAL_ROLES.includes(me.role) || !!office;
   const consentCurrent = me.consentVersion === PRIVACY_NOTICE_VERSION;
@@ -43,6 +49,8 @@ export default async function Account() {
           <li>Verified {me.verifiedAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</li>
         </ul>
       </section>
+
+      <TwoFactorPanel enabled={twoFactor.enabled} enabledAt={twoFactor.enabledAt?.toISOString() ?? null} required={twoFactor.required} recoveryCodesLeft={twoFactor.recoveryCodesLeft} recentRecovery={recentRecovery && twoFactor.enabled} />
 
       <AccountControls
         profilePublic={me.profilePublic}
