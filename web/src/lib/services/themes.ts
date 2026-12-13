@@ -80,6 +80,30 @@ async function clauseInput(clauseId: string): Promise<RawItem[]> {
 
 /* ---------- reading ---------- */
 
+/**
+ * People and items in each theme now, not when it was grouped: input that was removed by a moderator,
+ * a withdrawn vote, a cleared vote reason or a deleted account no longer counts. Seeded sample themes
+ * have no items and keep their stored count.
+ */
+async function liveCounts(themes: Pick<Theme, "id" | "engine" | "count" | "items">[]) {
+  const ids = themes.filter((t) => t.engine !== "seed").map((t) => t.id);
+  const rows = ids.length ? await db.$queryRaw<{ themeId: string; people: number; items: number }[]>`
+      SELECT ti."themeId" AS "themeId", COUNT(DISTINCT COALESCE(p."authorId", v."userId"))::int AS people, COUNT(*)::int AS items
+      FROM "ThemeItem" ti
+      LEFT JOIN "Proposal" p ON ti.kind = 'proposal' AND p.id = ti."refId" AND p.moderation = 'visible'
+      LEFT JOIN "ClauseVote" v ON ti.kind = 'vote' AND v.id = ti."refId" AND v.reason IS NOT NULL
+      LEFT JOIN "User" u ON u.id = v."userId"
+      WHERE ti."themeId" = ANY(${ids}) AND (p.id IS NOT NULL OR (v.id IS NOT NULL AND u."deletedAt" IS NULL))
+      GROUP BY ti."themeId"` : [];
+  const m = new Map(rows.map((r) => [r.themeId, r]));
+  return new Map(themes.map((t) => [t.id, t.engine === "seed" ? { people: t.count, items: t.items } : { people: m.get(t.id)?.people ?? 0, items: m.get(t.id)?.items ?? 0 }]));
+}
+
+/** For public event data: a theme's label is on the public record only if the theme is big enough to be shown. */
+async function publicLabel(t: Theme) {
+  return ((await liveCounts([t])).get(t.id)!.people >= MIN_GROUP) ? { label: t.label } : {};
+}
+
 /** Quotes for themes, read live so removed proposals and deleted votes drop out. */
 async function quotesFor(themes: Pick<Theme, "id">[], withVoteReasons: boolean) {
   const items = themes.length ? await db.themeItem.findMany({ where: { themeId: { in: themes.map((t) => t.id) }, quote: true } }) : [];
@@ -109,8 +133,10 @@ export interface PublicClauseThemes { themes: PublicTheme[]; smaller: number }
  * MIN_GROUP people are left out (only how many were left out is given), and quotes come only from
  * published proposals and replies.
  */
-export async function publishedThemes(billId: string) {
-  const rows = await db.theme.findMany({ where: { billId, status: "published" }, orderBy: [{ count: "desc" }, { order: "asc" }], include: { clause: { select: { key: true, num: true, heading: true } } } });
+export async function publishedThemes(billId?: string) {
+  const found = await db.theme.findMany({ where: { ...(billId ? { billId } : {}), status: "published" }, orderBy: { order: "asc" }, include: { clause: { select: { key: true, num: true, heading: true } } } });
+  const live = await liveCounts(found);
+  const rows = found.map((t) => ({ ...t, count: live.get(t.id)!.people })).sort((a, b) => b.count - a.count);
   const big = rows.filter((t) => t.count >= MIN_GROUP);
   const quotes = await quotesFor(big, false);
   const pub = (t: (typeof rows)[number]): PublicTheme => ({
@@ -127,7 +153,7 @@ export async function publishedThemes(billId: string) {
   return {
     byClause,
     /** Across the bill, largest first, for the dashboard and the report's overview. */
-    top: big.map((t) => ({ ...pub(t), clause: t.clause ? { key: t.clause.key, num: t.clause.num, heading: t.clause.heading } : null })),
+    top: big.map((t) => ({ ...pub(t), billId: t.billId, clause: t.clause ? { key: t.clause.key, num: t.clause.num, heading: t.clause.heading } : null })),
   };
 }
 
@@ -138,7 +164,7 @@ export async function themeWorkspace(user: User, slug: string) {
     db.theme.findMany({ where: { billId: bill.id, clauseId: { not: null } }, orderBy: [{ count: "desc" }, { order: "asc" }], include: { editedBy: { select: { fullName: true } }, reviewedBy: { select: { fullName: true } } } }),
     canReadVoteReasons(user, bill.id),
   ]);
-  const quotes = await quotesFor(themes, readReasons);
+  const [quotes, live] = await Promise.all([quotesFor(themes, readReasons), liveCounts(themes)]);
   const clauses = await Promise.all(bill.clauses.map(async (c) => {
     const items = await clauseInput(c.id);
     const ts = themes.filter((t) => t.clauseId === c.id);
@@ -150,9 +176,9 @@ export async function themeWorkspace(user: User, slug: string) {
       groupedAt: groupedAt?.toISOString() ?? null,
       newSince: groupedAt ? items.filter((i) => i.at > groupedAt).length : items.length,
       themes: ts.map((t) => ({
-        id: t.id, label: t.label, summary: t.summary, people: t.count, items: t.items, status: t.status as ThemeStatus, engine: t.engine, model: t.model,
+        id: t.id, label: t.label, summary: t.summary, people: live.get(t.id)!.people, items: live.get(t.id)!.items, status: t.status as ThemeStatus, engine: t.engine, model: t.model,
         edited: !!t.editedById, editedBy: t.editedBy?.fullName ?? null, reviewedBy: t.reviewedBy?.fullName ?? null, reviewedAt: t.reviewedAt?.toISOString() ?? null,
-        publicOk: t.count >= MIN_GROUP, quotes: quotes.get(t.id) ?? [],
+        publicOk: live.get(t.id)!.people >= MIN_GROUP, quotes: quotes.get(t.id) ?? [],
       })),
     };
   }));
@@ -184,8 +210,10 @@ export async function groupThemes(user: User, slug: string, scope: GroupScope, g
   const targets = scope === "stale" ? bill.clauses : bill.clauses.filter((c) => c.key === scope.clause);
   if (scope !== "stale" && !targets.length) throw new DomainError("Clause not found.", "not_found");
 
-  const work: { clause: (typeof bill.clauses)[number]; items: RawItem[]; before: Theme[] }[] = [];
+  const work: { clause: (typeof bill.clauses)[number]; items: RawItem[]; before: Theme[]; snapshotAt: Date }[] = [];
   for (const c of targets) {
+    // Themes are stamped with this time, not when they are saved, so input that arrives while the AI runs counts as new.
+    const snapshotAt = new Date();
     const [items, before] = await Promise.all([clauseInput(c.id), db.theme.findMany({ where: { clauseId: c.id } })]);
     if (items.length < MIN_ITEMS) {
       if (scope !== "stale") throw new DomainError(`Clause ${c.num} has ${items.length} piece${items.length === 1 ? "" : "s"} of input. Grouping starts at ${MIN_ITEMS}.`);
@@ -195,7 +223,7 @@ export async function groupThemes(user: User, slug: string, scope: GroupScope, g
       const groupedAt = Math.min(...before.map((t) => t.createdAt.getTime()));
       if (!items.some((i) => i.at.getTime() > groupedAt)) continue;
     }
-    work.push({ clause: c, items, before });
+    work.push({ clause: c, items, before, snapshotAt });
   }
 
   let grouped = 0, themesMade = 0, skipped = 0;
@@ -225,7 +253,7 @@ export async function groupThemes(user: User, slug: string, scope: GroupScope, g
           await tx.theme.create({
             data: {
               billId: bill.id, clauseId: w.clause.id, label: clip(t.label, THEME_LIMITS.labelMax), summary: clip(t.summary, THEME_LIMITS.summaryMax),
-              count: new Set(members.map((m) => m.personId)).size, items: members.length, status: "draft", engine, model, order: order++,
+              count: new Set(members.map((m) => m.personId)).size, items: members.length, status: "draft", engine, model, order: order++, createdAt: w.snapshotAt,
               members: { create: members.map((m) => ({ kind: m.kind, refId: m.refId, quote: quotes.has(m.id) })) },
             },
           });
@@ -265,7 +293,7 @@ export async function editTheme(user: User, slug: string, themeId: string, input
       data: { label, summary, ...(edited ? { editedById: user.id } : {}), ...(publish ? { status: "published", reviewedById: user.id, reviewedAt: now } : {}) },
     });
     if (edited) await audit(user.id, "theme.edit", `bill:${bill.slug}`, { billId: bill.id, clause: theme.clause!.key, label }, tx);
-    if (publish) await audit(user.id, "theme.publish", `bill:${bill.slug}`, { billId: bill.id, clause: theme.clause!.key, label, count: 1 }, tx);
+    if (publish) await audit(user.id, "theme.publish", `bill:${bill.slug}`, { billId: bill.id, clause: theme.clause!.key, ...(await publicLabel({ ...theme, label })), count: 1 }, tx);
     return t;
   });
 }
@@ -278,7 +306,8 @@ export async function setThemeStatus(user: User, slug: string, themeId: string, 
   return db.$transaction(async (tx) => {
     const t = await tx.theme.update({ where: { id: theme.id }, data: { status, reviewedById: user.id, reviewedAt: new Date() } });
     const action = status === "published" ? "theme.publish" : theme.status === "published" ? "theme.unpublish" : "theme.hide";
-    await audit(user.id, action, `bill:${bill.slug}`, { billId: bill.id, clause: theme.clause!.key, label: theme.label, ...(status === "published" ? { count: 1 } : {}) }, tx);
+    // theme.publish and theme.unpublish are public: name the theme only if it is big enough to be shown.
+    await audit(user.id, action, `bill:${bill.slug}`, { billId: bill.id, clause: theme.clause!.key, ...(await publicLabel(theme)), ...(status === "published" ? { count: 1 } : {}) }, tx);
     return t;
   });
 }

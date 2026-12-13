@@ -132,7 +132,7 @@ describe("theme grouping and review", () => {
     expect(JSON.stringify(pub)).not.toContain("Secret reason");
 
     // A removed proposal is no longer quoted.
-    await db.proposal.updateMany({ where: { id: { in: ids } }, data: { moderation: "removed" } });
+    await db.proposal.update({ where: { id: ids[0] }, data: { moderation: "removed" } });
     pub = await publishedThemes(b.id);
     expect(pub.byClause.get("s2")!.themes[0].quotes).toEqual([]);
 
@@ -167,5 +167,53 @@ describe("theme grouping and review", () => {
     expect(r.clauses.find((c) => c.key === "s2")!.themes.themes[0].quotes[0]).toContain("Fees exclude");
     const pdf = await renderReportPdf(r);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  });
+
+  it("counts people now: withdrawn votes and removed input lower the count and can hide a theme", async () => {
+    const b = await bill();
+    const { clause, ids } = await input(b, 8, (i) => `Fees exclude people ${i}`, { votes: 3 });
+    const clerk = await user("clerk");
+    await groupThemes(clerk, b.slug, { clause: "s2" }, async (_c, items) => [{ label: "Remove fees", summary: "", itemIds: items.map((i) => i.id), quoteIds: [] }]);
+    await publishClauseThemes(clerk, b.slug, "s2");
+    expect((await publishedThemes(b.id)).byClause.get("s2")!.themes[0].people).toBe(11);
+    // Two voters withdraw: 9 people left, so the theme is no longer shown in public.
+    const votes = await db.clauseVote.findMany({ where: { clauseId: clause.id }, take: 2 });
+    await db.clauseVote.deleteMany({ where: { id: { in: votes.map((v) => v.id) } } });
+    let pub = await publishedThemes(b.id);
+    expect(pub.byClause.get("s2")).toEqual({ themes: [], smaller: 1 });
+    expect(pub.top).toEqual([]);
+    const ws = await themeWorkspace(clerk, b.slug);
+    expect(ws.clauses.find((c) => c.key === "s2")!.themes[0]).toMatchObject({ people: 9, items: 9, publicOk: false });
+    // A removed proposal stops counting too.
+    await db.proposal.update({ where: { id: ids[0] }, data: { moderation: "removed" } });
+    pub = await publishedThemes(b.id);
+    expect((await themeWorkspace(clerk, b.slug)).clauses.find((c) => c.key === "s2")!.themes[0].people).toBe(8);
+  });
+
+  it("does not put the name of a theme too small to show on the public record", async () => {
+    const b = await bill();
+    await input(b, 6, (i) => `Private worry number ${i}`);
+    const clerk = await user("clerk");
+    await groupThemes(clerk, b.slug, { clause: "s2" }, async (_c, items) => [{ label: "Sensitive small concern", summary: "", itemIds: items.map((i) => i.id), quoteIds: [] }]);
+    const t = (await themeWorkspace(clerk, b.slug)).clauses.find((c) => c.key === "s2")!.themes[0];
+    await setThemeStatus(clerk, b.slug, t.id, "published");
+    await setThemeStatus(clerk, b.slug, t.id, "draft");
+    await editTheme(clerk, b.slug, t.id, { label: "Renamed small concern", summary: "" }, true);
+    const rec = await publicRecord({});
+    expect(rec.filter((e) => e.action.startsWith("theme.")).length).toBe(3);
+    expect(JSON.stringify(rec)).not.toMatch(/small concern/);
+  });
+
+  it("input that arrives while grouping runs still counts as new afterwards", async () => {
+    const b = await bill();
+    const { clause } = await input(b, 6, (i) => `Fees are a barrier ${i}`);
+    const mod = await user("moderator");
+    const late = await user();
+    await groupThemes(mod, b.slug, { clause: "s2" }, async (_c, items) => {
+      await db.proposal.create({ data: { billId: b.id, clauseId: clause.id, authorId: late.id, type: "keep", reason: "Arrived while the AI was running." } });
+      return [{ label: "Fees", summary: "", itemIds: items.map((i) => i.id), quoteIds: [] }];
+    });
+    expect((await themeWorkspace(mod, b.slug)).clauses.find((c) => c.key === "s2")!.newSince).toBe(1);
+    expect(await groupThemes(mod, b.slug, "stale", async (_c, items) => [{ label: "Fees", summary: "", itemIds: items.map((i) => i.id), quoteIds: [] }])).toMatchObject({ clauses: 1 });
   });
 });
