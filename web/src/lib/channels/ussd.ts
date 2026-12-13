@@ -8,6 +8,7 @@ import { PRIVACY_NOTICE_VERSION } from "../privacy";
 import { audit } from "../services/audit";
 import { deleteAccount, setRegion } from "../services/account";
 import { castClauseVote } from "../services/clause-votes";
+import { clauseSourceHash } from "../services/summaries";
 import {
   accountsForPhone, contactFor, deletePhoneData, enqueueSms, hasAlertConsent, phoneDataSummary, phoneId, siteLink,
   subscribeBill, unsubscribeBill, verifyCardByPhone, type PhoneId,
@@ -214,8 +215,9 @@ async function handle(ctx: Ctx, input: string): Promise<UssdReply | null> {
         if (!inputOpen(bill)) { st.flash = "Voting is closed for this bill."; return null; }
         needUser(ctx, { s: "reason", billId: cur.billId, clauseId: cur.clauseId, stance: VOTE_STANCES[n - 1] });
       } else if (n === 4) {
-        const c = await db.clause.findUniqueOrThrow({ where: { id: cur.clauseId } });
-        const plain = c.plain ? `In plain words: ${c.plain} ` : "";
+        const c = await db.clause.findUniqueOrThrow({ where: { id: cur.clauseId }, include: { plainSummary: true } });
+        const p = approvedPlain(c);
+        const plain = p ? `In plain words (unofficial): ${p} ` : "";
         await enqueueSms(db, { hash: ctx.phone.hash, local: ctx.phone.local }, `${bill.title}, clause ${c.num} (${c.heading}). ${plain}Text: ${c.text}`, "requested");
         st.flash = "Sent by SMS.";
       } else if (n === 5) {
@@ -328,6 +330,12 @@ async function clausesOf(billId: string) {
 }
 
 async function slugOf(billId: string) { return (await db.bill.findUniqueOrThrow({ where: { id: billId }, select: { slug: true } })).slug; }
+/** The clause's published plain-language summary, if it still describes the current wording. */
+function approvedPlain(c: { text: string; plainSummary: { status: string; text: string; sourceHash: string } | null }) {
+  const s = c.plainSummary;
+  return s && s.status === "approved" && s.sourceHash === clauseSourceHash(c.text) ? s.text : null;
+}
+
 async function keyOf(clauseId: string) { return (await db.clause.findUniqueOrThrow({ where: { id: clauseId }, select: { key: true } })).key; }
 
 /* ---------- rendering ---------- */
@@ -391,7 +399,7 @@ async function render(ctx: Ctx): Promise<UssdReply> {
     case "clause": {
       const [bill, c] = await Promise.all([
         db.bill.findUniqueOrThrow({ where: { id: cur.billId } }),
-        db.clause.findUniqueOrThrow({ where: { id: cur.clauseId } }),
+        db.clause.findUniqueOrThrow({ where: { id: cur.clauseId }, include: { plainSummary: true } }),
       ]);
       const mine = ctx.user ? await db.clauseVote.findUnique({ where: { clauseId_userId: { clauseId: c.id, userId: ctx.user.id } } }) : null;
       const open = inputOpen(bill);
@@ -401,7 +409,7 @@ async function render(ctx: Ctx): Promise<UssdReply> {
         "0 Back",
       ];
       const status = mine ? `Your vote: ${STANCE_LABEL[mine.stance as VoteStance]}` : open ? "" : "Voting closed.";
-      return con([`${c.num}. ${c.heading}`, ...(status ? [status] : []), c.plain ?? c.text], opts);
+      return con([`${c.num}. ${c.heading}`, ...(status ? [status] : []), approvedPlain(c) ?? c.text], opts);
     }
     case "reason":
       return con([`${STANCE_LABEL[cur.stance]}. Why? Type a short reason for the drafters (optional). It is not shown publicly.`], ["0 Skip"]);
