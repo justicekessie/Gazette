@@ -4,15 +4,16 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { ModerationQueue } from "@/lib/queries";
 import type { moderationTeam } from "@/lib/services/moderation";
+import type { VoteAlert } from "@/lib/services/clause-votes";
 import { CATEGORY_LABEL, REASON_TEMPLATES, REPORT_CATEGORIES, cap } from "@/lib/domain";
 import { fmtDate } from "@/lib/text";
-import { bulkModerateAction, claimAction, decideAppealAction, escalateAction, moderateAction } from "@/app/actions";
+import { bulkModerateAction, claimAction, decideAppealAction, escalateAction, moderateAction, voteReviewAction } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toaster";
 
 type Item = ModerationQueue["pending"][number];
 type Team = Awaited<ReturnType<typeof moderationTeam>>;
-type Tab = "queue" | "appeals" | "decided" | "team";
+type Tab = "queue" | "appeals" | "votes" | "decided" | "team";
 type Filter = "all" | "held" | "reported" | "escalated" | "unclaimed" | "mine" | "duplicates";
 
 const FILTERS: [Filter, string][] = [
@@ -49,6 +50,7 @@ function ProposalBody({ p }: { p: Item }) {
         <span className="spacer" /><span className="faint" style={{ fontSize: 12 }}>{fmtDate(p.createdAt)}</span>
       </div>
       <div className="faint" style={{ fontSize: 12.5, marginTop: 6 }}><Link href={`/bills/${p.billSlug}?clause=${p.clauseKey}`}>{p.billTitle}</Link> · Clause {p.clauseNum} “{p.clauseHeading}” · {p.author}</div>
+      {p.inReplyTo && <div className="faint" style={{ fontSize: 12.5, borderLeft: "2px solid var(--line)", paddingLeft: 8, margin: "4px 0" }}>In reply to: “{p.inReplyTo.length > 200 ? `${p.inReplyTo.slice(0, 200)}…` : p.inReplyTo}”</div>}
       {p.type === "delete" ? <div className="ptext" style={{ color: "var(--red)", textDecoration: "line-through" }}>Delete this clause</div> : p.text ? <div className="ptext">{p.text}</div> : null}
       <div style={{ fontSize: 13.5 }}>{p.reason}</div>
       {p.flags.length > 0 && (
@@ -324,21 +326,62 @@ function AppealItem({ a, me, onDone }: { a: ModerationQueue["appeals"][number]; 
 
 const OUTCOME: Record<string, [string, string]> = { removed: ["Removed", "red"], returned: ["Sent back", "blue"], held: ["Resubmitted", "gold"], visible: ["Published", "green"] };
 
-export function ModerationQueueView({ data, team, me, initialTab, initialFilter }: { data: ModerationQueue; team: Team; me: string; initialTab: Tab; initialFilter: Filter }) {
+const SIGNAL_LABEL: Record<string, string> = { burst: "Sudden burst", new_accounts: "Many new accounts", one_sided: "One-sided surge" };
+
+function VoteAlertItem({ a, onDone }: { a: VoteAlert; onDone: (msg: string) => void }) {
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const act = (flag: boolean) => start(async () => {
+    const r = await voteReviewAction(a.billSlug, a.clauseKey, flag, note);
+    if (!r.ok) return setError(r.error);
+    setNote("");
+    onDone(flag ? "Results marked as under review. A notice now shows on the clause." : "Review closed. The notice is gone.");
+  });
+  return (
+    <div className="card" style={{ padding: "14px 16px", marginBottom: 10 }}>
+      <div className="row" style={{ flexWrap: "wrap" }}>
+        {a.signals.map((s) => <span key={s.kind} className="pill red">{SIGNAL_LABEL[s.kind]}</span>)}
+        {a.flagged && <span className="pill gold">Under review</span>}
+        <span className="spacer" /><span className="faint" style={{ fontSize: 12 }}>{a.votes} votes in total</span>
+      </div>
+      <div style={{ marginTop: 6 }}><Link href={`/bills/${a.billSlug}?clause=${a.clauseKey}`}>{a.billTitle}</Link> · Clause {a.clauseNum} “{a.clauseHeading}”</div>
+      {a.signals.map((s) => <div key={s.kind} className="faint" style={{ fontSize: 12.5, marginTop: 4 }}>{s.detail}</div>)}
+      {a.flagged ? (
+        <div className="row" style={{ marginTop: 10 }}><span className="faint" style={{ fontSize: 12.5, flex: 1 }}>Marked {fmtDate(a.flagged.at)}{a.flagged.note ? `: ${a.flagged.note}` : ""}</span>
+          <button className="btn sm" disabled={pending} onClick={() => act(false)}>Close the review</button></div>
+      ) : (
+        <div className="row" style={{ marginTop: 10, gap: 8 }}>
+          <input className="input" style={{ flex: 1 }} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What looks unusual? (kept internal)" maxLength={500} aria-label="Note" />
+          <button className="btn sm primary" disabled={pending} onClick={() => act(true)}>Mark results as under review</button>
+        </div>
+      )}
+      {error && <div className="err" role="alert" style={{ marginTop: 6 }}>{error}</div>}
+    </div>
+  );
+}
+
+export function ModerationQueueView({ data, team, votes, me, initialTab, initialFilter }: { data: ModerationQueue; team: Team; votes: VoteAlert[]; me: string; initialTab: Tab; initialFilter: Filter }) {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>(initialTab);
   const done = useCallback((msg: string) => { toast(msg, "shield"); router.refresh(); }, [toast, router]);
-  const tabs = [["queue", `Queue · ${data.pending.length}`], ["appeals", `Appeals · ${data.appeals.length}`], ["decided", "Recent decisions"], ["team", "Team"]] as const;
+  const tabs = [["queue", `Queue · ${data.pending.length}`], ["appeals", `Appeals · ${data.appeals.length}`], ["votes", `Votes · ${votes.filter((v) => v.signals.length).length}`], ["decided", "Recent decisions"], ["team", "Team"]] as const;
   return (
     <div className="page" style={{ maxWidth: tab === "queue" ? 1320 : 960 }}>
       <div className="row"><h1 style={{ margin: 0 }}>Moderation</h1><span className="spacer" /><Link className="btn sm" href="/transparency">Public transparency report</Link></div>
       <p className="muted" style={{ marginTop: 6 }}>Highest priority first: the worst category flagged, how many people reported it, how long it has waited, and whether the bill’s input window is about to close. Publish, send back to the author to fix, or remove with a reason; never edit what people wrote. Strong criticism of the bill or of officials is legitimate and stays up.</p>
-      <div className="sort" style={{ margin: "12px 0 16px", maxWidth: 620 }}>
+      <div className="sort" style={{ margin: "12px 0 16px", maxWidth: 720 }}>
         {tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} style={{ flex: 1 }} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === "queue" && <Console data={data} onDone={done} initialFilter={initialFilter} />}
       {tab === "appeals" && (data.appeals.length ? data.appeals.map((a) => <AppealItem key={a.id} a={a} me={me} onDone={done} />) : <div className="empty">No open appeals.</div>)}
+      {tab === "votes" && (
+        <>
+          <p className="muted" style={{ marginTop: 0 }}>Clauses where voting in the last week looks coordinated: a sudden burst, a wave of brand-new accounts, or a one-sided surge. Marking results as under review shows a public notice on the clause and is recorded on the public record; it never hides or deletes votes. Talk to an admin before acting on accounts.</p>
+          {votes.length ? votes.map((a) => <VoteAlertItem key={`${a.billSlug}:${a.clauseKey}`} a={a} onDone={done} />) : <div className="empty">No unusual voting right now.</div>}
+        </>
+      )}
       {tab === "decided" && (data.decided.length ? (
         <table className="t"><thead><tr><th>Proposal</th><th>Outcome</th><th>Reason</th><th>When</th></tr></thead>
           <tbody>{data.decided.map((p) => {

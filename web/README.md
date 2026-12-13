@@ -91,6 +91,12 @@ The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Verc
    | `SEED_DEMO_DATA` | Optional. `true` loads the sample data during the build, only into an empty database (see step 5) |
    | `CRON_SECRET` | A long random value; protects the daily reminders job |
    | `ANTHROPIC_API_KEY` | Optional; enables Claude checks and screening |
+   | `OPENAI_API_KEY` | Optional; lets OpenAI read uploaded bill files into parts and clauses (see below) |
+   | `OPENAI_MODEL` | Optional; model for reading uploads, `gpt-5.4-mini` by default |
+   | `SMS_PROVIDER`, `AT_USERNAME`, `AT_API_KEY`, `CHANNEL_WEBHOOK_SECRET` | Optional; turn on USSD and SMS (see [SMS and USSD](#sms-and-ussd)) |
+   | `AT_SENDER_ID`, `USSD_CODE`, `SMS_SHORTCODE`, `PUBLIC_SITE_URL` | Optional extras for SMS and USSD |
+   | `NEXT_PUBLIC_SENTRY_DSN` | Optional; turns on error monitoring (see [Checks and error monitoring](#checks-and-error-monitoring)) |
+   | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional; upload source maps so Sentry shows readable stack traces |
 
 4. **Deploy.** The first build creates the tables.
 5. **Load the sample data once.** The simplest way: add `SEED_DEMO_DATA` = `true` in Vercel's environment variables and redeploy. The build then seeds the database if (and only if) it has no bills yet, using the server's own `APP_SECRET`. You can remove the variable afterwards; it never touches a database that already has data.
@@ -106,6 +112,15 @@ The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Verc
    This refuses to run if the database already has bills, so it can't wipe real data by accident.
 6. **Reminders.** `vercel.json` schedules `/api/cron/reminders` daily at 06:30 UTC. The route only runs when Vercel sends the `CRON_SECRET`.
 
+## Importing bills from files
+
+The Clerk (Clerk's Office > New gazetted bill, or **New version** on a bill) and verified MPs (**Import bill**) can upload a PDF, Word (.docx), Markdown or text file of up to 4 MB.
+
+- **With `OPENAI_API_KEY` set:** the server sends the file's text to OpenAI (`gpt-5.4-mini` by default; override with `OPENAI_MODEL`) with instructions to copy every clause word for word into a structured result: title, summary, sponsor, the version the document says it is, Gazette notice and date, and parts and clauses. Scanned PDFs with no text layer are sent as the PDF itself. The key is read on the server only.
+- **Without it, or if the call fails:** the rule-based splitter used for pasted text runs instead, and the page says so.
+- **Checked by a person before saving.** Every clause the app cannot find word for word in the file is marked for review. Nothing is saved until the person ticks that they have checked every clause and confirms. Gazetted text saved this way is frozen as version 1.0, as before.
+- **Versions.** Each upload is compared with bills the person can update (every gazetted bill for the Clerk, their own drafts for an MP). A likely match can be imported as the next version: clauses are paired by heading and text, the person sees what changed, added and removed, and the new version is hash-chained like any other. On a gazetted bill this needs a public reason, never changes the gazetted text, and keeps clauses left out of the new text on the record as omitted.
+
 ## AI contradiction checks
 
 Drafters must run checks on the exact final text before opening a change request. The Merge Panel sees the results with each request, and they are stored for audit.
@@ -120,7 +135,7 @@ Reference law lives in the `ReferenceDoc` table. The seeded entries are **sample
 
 ## Notifications
 
-In-app only for now: a bell with an unread count in the top bar, and a full list at `/notifications`. People are notified when:
+A bell with an unread count in the top bar, a full list at `/notifications`, and optional email (below). People are notified when:
 
 | Event | Who is told |
 |---|---|
@@ -132,10 +147,74 @@ In-app only for now: a bell with an unread count in the top bar, and a full list
 | A proposal is published, removed, or an appeal decided | Its author |
 | An appeal is lodged | Moderators other than the one who removed the proposal |
 | Public input closes within 3 days | Followers of the bill (daily job) |
+| The Clerk records a stage, or the bill gets a new version | Followers of the bill |
+| Someone replies to a proposal or reply | Its author |
 
 Nobody is told twice about the same event: the most specific message wins. For example, a supporter who also follows the bill gets the "proposal you supported" message, not both. Writing a proposal automatically follows the bill, and anyone can follow or unfollow from the bill page.
 
-**SMS and email are not built.** SMS needs the person's phone number, but the app deliberately stores phone numbers only as one-way hashes. Sending SMS would need phone numbers stored encrypted, with consent. That is a privacy decision for the project to make first (see the PRD's open questions).
+**SMS:** people who asked for SMS alerts on a bill (through USSD) get a text when the Clerk records a stage, and when votes close within 3 days. See [SMS and USSD](#sms-and-ussd).
+
+### Email
+
+Every notification above can also go by email. In `/account` → *Email notifications* a person adds an address (with a consent tick), confirms it from the link we send, and chooses:
+
+- **How often:** as it happens, a daily digest, or a weekly digest (digests go out with the 06:30 GMT cron).
+- **What:** bills I follow (stages, new versions) · replies to me · decisions on my proposals and moderation · input closing soon · account and official work.
+
+Data protection: the address is stored encrypted (AES-256-GCM with the `APP_SECRET`-derived key) and looked up by keyed hash; nothing but the confirmation link is sent until it's confirmed; unconfirmed addresses are deleted after 7 days and sent emails after a week. Every email has a footer unsubscribe link and RFC 8058 `List-Unsubscribe` headers, so Gmail and others show one-click unsubscribe; unsubscribing deletes the address. The address is in the data export and is deleted with the account.
+
+Emails are written to an outbox inside the transaction that caused them (`EmailOutbox`) and sent right after the response, then by the daily cron, which also retries failures. Code: `src/lib/services/email.ts` (rules), `src/lib/email/sender.ts` (providers), `src/lib/email/templates.ts`.
+
+**Turning it on.** Email is off, and the account page hides the setting, until a provider is configured. With [Resend](https://resend.com) (or [Brevo](https://brevo.com)): create an account, verify a sending domain (add the DNS records it gives you), create an API key, and set in Vercel → Project → Settings → Environment Variables:
+
+| Variable | Value |
+|---|---|
+| `EMAIL_PROVIDER` | `resend` (or `brevo`) |
+| `RESEND_API_KEY` | API key (or `BREVO_API_KEY` for Brevo) |
+| `EMAIL_FROM` | e.g. `Gazette <alerts@your-domain>`, on the verified domain |
+| `EMAIL_REPLY_TO` | Optional |
+| `PUBLIC_SITE_URL` | Optional; base URL for links (defaults to the Vercel production domain) |
+
+`EMAIL_PROVIDER=console` logs emails instead of sending them (development and demo only).
+
+## SMS and USSD
+
+For people without a smartphone or data. Off unless a provider is configured; the webhooks answer 404 and nothing is queued for sending until then.
+
+**What people can do by dialling the USSD code** (menus fit 182 characters, digits only, `0` back, `00` home):
+
+- Browse bills before Parliament (those open for votes first) and read the bill's summary.
+- Go through clauses one by one, reading the plain-language summary (or the text, when there is none yet), and ask for the full clause by SMS.
+- Vote **support / oppose / unsure** on a clause with an optional short reason. This calls the same `castClauseVote` as the website, so the same rules apply: one vote per verified person per clause, only while public input is open, officials can't vote.
+- Verify with a Ghana Card the first time they vote: a short consent screen (with "SMS me the full notice"), then the card's 10 digits. The mobile network vouches for the phone number, which is the USSD equivalent of the web's one-time code. Several people can share one phone, each with their own card ("Use another Ghana Card"). A card already verified with a different phone is refused.
+- Change the region their votes count under in regional totals.
+- Turn SMS alerts on or off per bill, after agreeing to keep their number for that purpose.
+- Data rights: privacy notice by SMS, "SMS me what you hold", stop alerts and delete the number, delete the account (same rules as the web: office holders and MPs can't self-delete).
+
+**Texts people can send** to the shortcode: `STOP` (ends all alerts and deletes the number), `DATA`, `PRIVACY`, `HELP`.
+
+**Personal data.** Lookups use only the keyed hash of the number, as on the web. Sending a text needs the number itself, so it is stored **encrypted** (AES-256-GCM, key derived from `APP_SECRET`) only while the person wants alerts (`PhoneContact`), or until a text they asked for is sent (`SmsOutbox`, deleted a week after). `STOP`, deleting phone data or deleting the account removes it (unless another live account shares that phone). The account export includes the number and alert subscriptions. USSD sessions are deleted after 30 minutes. The audit log records consent, subscriptions and stops against a contact id, never the number.
+
+**How it works.** `src/lib/channels/gateway.ts` defines a provider-neutral `PhoneGateway`; `africastalking.ts` is the first adapter and `console.ts` logs texts for development. Texts are written to `SmsOutbox` inside the transaction that caused them and sent right after the response (and retried by the daily cron), so an alert is never sent for a change that rolled back. The menu is in `src/lib/channels/ussd.ts`; its screen stack is saved per session so a vote is cast exactly once.
+
+**Setting it up with Africa's Talking** (USSD and SMS on MTN, Telecel and AirtelTigo in Ghana):
+
+1. Create an Africa's Talking account and an app; note the **username** and generate an **API key**.
+2. Ask Africa's Talking for a **USSD code** for Ghana (a shared code such as `*920*NN#` is quickest; a dedicated code takes longer and costs more), and an **SMS sender ID** or two-way **shortcode** for incoming keywords.
+3. In Vercel, set `SMS_PROVIDER=africastalking`, `AT_USERNAME`, `AT_API_KEY`, `CHANNEL_WEBHOOK_SECRET` (`openssl rand -hex 32`), and optionally `AT_SENDER_ID`, `USSD_CODE` (shown in texts) and `SMS_SHORTCODE`. Redeploy.
+4. In the Africa's Talking dashboard, set the callback URLs, each ending in `?key=<CHANNEL_WEBHOOK_SECRET>`:
+   - USSD: `https://<your domain>/api/channels/africastalking/ussd?key=…`
+   - Incoming messages: `https://<your domain>/api/channels/africastalking/sms?key=…`
+   - Delivery reports: `https://<your domain>/api/channels/africastalking/delivery?key=…`
+
+Use the username `sandbox` with a sandbox API key to try it in Africa's Talking's simulator first. Locally, `SMS_PROVIDER=console` logs texts instead of sending them, and you can post to the USSD webhook with curl:
+
+```bash
+curl -d "sessionId=s1&phoneNumber=%2B233244000000&text=" localhost:3000/api/channels/console/ussd
+curl -d "sessionId=s1&phoneNumber=%2B233244000000&text=1" localhost:3000/api/channels/console/ussd
+```
+
+Adding another provider (Hubtel, Arkesel, mNotify) means one more class implementing `PhoneGateway` and a line in `phoneGateway()`.
 
 ## Moderation
 
@@ -188,25 +267,38 @@ All writes go through `src/lib/services/*`, which enforce permissions and valida
 - **Sessions.** Random tokens in an HttpOnly, SameSite=Lax cookie; only their SHA-256 hash is stored in the database.
 - **Sign-in codes.** One-time codes expire after 10 minutes and lock after 5 wrong attempts.
 
+## Checks and error monitoring
+
+**Automated checks.** `.github/workflows/ci.yml` runs on every pull request and every push to `main`, against a throwaway PostgreSQL 16:
+Prisma schema validation, a check that the migrations match `schema.prisma`, the type check, the tests, `prisma migrate deploy` on an empty database, and a production build.
+To stop a failing branch reaching production, protect `main` in GitHub (**Settings → Branches → Add rule** for `main`): tick **Require status checks to pass** and pick **checks**.
+
+**Error monitoring (Sentry).** Off unless a DSN is set. To turn it on, create a Next.js project in Sentry and add `NEXT_PUBLIC_SENTRY_DSN` in Vercel (Production, and Preview if you like), then redeploy.
+Server errors, failed requests and browser errors are then reported; the browser only downloads the Sentry SDK when the DSN is set.
+Privacy: no IP addresses, cookies, headers, request bodies or user ids are sent, there is no session replay, and Ghana Card and phone numbers are stripped from messages (`src/lib/monitoring.ts`).
+Optional: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` upload source maps during the build; `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` (e.g. `0.1`) turns on performance tracing (default off).
+
 ## Before production
 
 | Area | Status | What's needed |
 |---|---|---|
 | NIA verification | Mock provider | A contract with NIA or an approved verification service; implement `IdentityProvider` with card lookup and liveness |
-| SMS one-time codes | Logged to console | An SMS gateway in `sendOtp` |
+| SMS one-time codes | Logged to console | An SMS gateway in `sendOtp` (the `PhoneGateway` used for alerts can send them) |
+| USSD identity | Ghana Card checked with the mock provider; phone vouched for by the network | The real provider should also check with the operator that the SIM is registered to that Ghana Card |
 | Database | PostgreSQL, with migrations | Backups and point-in-time recovery on the hosted database; restrict network access |
 | Rate limiting | Per-user proposal limit only | Limits at the edge (WAF or API gateway) on sign-in and actions |
 | Demo mode | On by default in `.env.example` | Set `DEMO_MODE` to anything except `true`. The mock provider refuses to run in production otherwise |
 | Reference law library | Sample excerpts | Load verified Acts, Legislative Instruments and the Constitution |
+| Email | Off until configured | A Resend or Brevo account with a verified sending domain (see [Email](#email)) |
 | Data protection | — | Register with the Data Protection Commission (Act 843); complete the DPIA in the PRD |
 
 ## Not built yet (see PRD release plan)
 
-- SMS, email and WhatsApp notifications (in-app notifications are built)
+- WhatsApp notifications (in-app, email and SMS are built)
 - Organisation memoranda uploads
 - Ghanaian-language translations
 - AI theme clustering (themes are seeded) and the AI leadership brief
-- USSD and voice-note proposals
+- Voice-note proposals, and full proposals over USSD (clause votes with a reason are built)
 - Multi-clause change requests and real-time co-editing
 - Two-person approval for high-impact clauses
 - The open data API

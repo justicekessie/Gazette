@@ -54,11 +54,11 @@ export function DraftingRoom({ view, bills, roleLabel, initialClause }: { view: 
   const open = () => {
     if (!changed) return toast("Make a change to the clause first", "info");
     if (!checkCurrent) return toast("Run AI checks on the final text before opening a change request", "info");
-    if (normaliseSpace(rationale).length < 10) { document.getElementById("rat")?.focus(); return toast("Add a rationale for the Merge Panel", "info"); }
+    if (normaliseSpace(rationale).length < 10) { document.getElementById("rat")?.focus(); return toast("Add a rationale for the committee", "info"); }
     startSubmit(async () => {
       const r = await submitChangeRequest({ billSlug: view.slug, clauseKey: clause.key, newText: text, rationale, checkRunId: check!.id, proposalIds: linked });
       if (!r.ok) return toast(r.error, "info");
-      toast(`${r.data.code} opened and sent to the Merge Panel`, "merge");
+      toast(`${r.data.code} opened and sent to the committee`, "merge");
       setText(clause.text); setRationale(""); setLinked([]); setCheck(null);
       router.refresh();
     });
@@ -112,12 +112,12 @@ export function DraftingRoom({ view, bills, roleLabel, initialClause }: { view: 
             <button className="btn sm ghost" disabled={!changed} onClick={() => { setText(clause.text); setCheck(null); }}>Discard changes</button></div>
           {changed ? <Diff from={clause.text} to={text} /> : <div className="diff"><span className="faint" style={{ fontFamily: "var(--sans)", fontSize: 13 }}>No changes yet. Edit the clause above, or use wording from a citizen proposal.</span></div>}
           <div className="m-only" style={{ marginTop: 14 }}><div className="section-title"><span className="ai-mark"><Icon name="spark" size={13} /> AI checks</span></div><div id="flagsInline">{flagsView}</div></div>
-          <div className="field"><label htmlFor="rat">Rationale for the Merge Panel</label>
+          <div className="field"><label htmlFor="rat">Rationale for the committee</label>
             <textarea id="rat" value={rationale} onChange={(e) => setRationale(e.target.value)} placeholder="Why is this change needed? Which citizen proposals does it respond to?" /></div>
           <div className="field"><label>Linked citizen proposals</label>
             {linked.length ? linked.map((id) => { const p = view.proposals.find((x) => x.id === id)!; return (
               <div key={id} className="linked"><span className={`pill ${TYPE_PILL[p.type]}`}>{cap(p.type)}</span><span style={{ flex: 1 }}>{p.reason}</span><span className="sup">{fmtNum(p.supportCount)} supporters</span></div>
-            ); }) : <div className="faint" style={{ fontSize: 13 }}>Link the proposals this change responds to. Their status updates automatically when the Merge Panel decides.</div>}
+            ); }) : <div className="faint" style={{ fontSize: 13 }}>Link the proposals this change responds to. Their status updates automatically when the committee decides.</div>}
           </div>
           <button className="btn m-only" style={{ width: "100%", marginTop: 8, height: 42 }} onClick={() => setSheet("side")}><Icon name="users" size={15} /> Browse {ps.length} citizen proposal{ps.length === 1 ? "" : "s"} on this clause</button>
           <div className="row ws-actions" style={{ marginTop: 20 }}><span className="spacer" />

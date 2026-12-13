@@ -9,21 +9,27 @@ export function isOfficial(u: U) {
   return !!u && (u.role === "clerk" || u.role === "speaker" || u.role === "moderator" || u.role === "admin");
 }
 
-type Window = Pick<Bill, "track" | "stage" | "inputOpensAt" | "inputClosesAt">;
+type Window = Pick<Bill, "track" | "stage" | "inputOpensAt" | "inputClosesAt"> & { visibility?: string };
 
-/** Public input is open while a gazetted bill is at the public-input stage and inside its window. */
+/**
+ * Public input is open inside the window while a gazetted bill is at the public-input stage, or while
+ * a public draft is in consultation (its sponsors opened it to citizens).
+ */
 export function inputOpen(bill: Window, now = new Date()) {
-  return bill.track === "gazetted" && bill.stage === STAGE_PUBLIC_INPUT
-    && !!bill.inputOpensAt && !!bill.inputClosesAt && now >= bill.inputOpensAt && now < bill.inputClosesAt;
+  const stageOpen = (bill.track === "gazetted" && bill.stage === STAGE_PUBLIC_INPUT)
+    || (bill.track === "draft" && bill.stage === "consultation" && bill.visibility === "public");
+  return stageOpen && !!bill.inputOpensAt && !!bill.inputClosesAt && now >= bill.inputOpensAt && now < bill.inputClosesAt;
 }
 
-/** Merge Panel and leadership stay neutral: they cannot submit proposals in an official capacity. */
+/** The Clerk, the Speaker and moderators stay neutral: they cannot submit proposals in an official capacity. */
 export function canPropose(u: U, bill: Window) {
   return !!u && !isOfficial(u) && inputOpen(bill);
 }
 
 export const canMerge = (u: U) => !!u && u.role === "clerk";
 export const canViewDashboard = (u: U) => !!u && ["clerk", "speaker", "leader", "admin"].includes(u.role);
+/** The full audit log (every recorded action, including moderation and account events). */
+export const canViewAuditLog = (u: U) => !!u && ["admin", "clerk", "speaker"].includes(u.role);
 export const canModerate = (u: U) => !!u && (u.role === "moderator" || u.role === "admin");
 export const canAppoint = (u: U) => !!u && (u.role === "speaker" || u.role === "admin");
 
@@ -85,6 +91,43 @@ export async function canSeeBill(u: Affiliated, bill: Pick<Bill, "id" | "track" 
   return false;
 }
 
+/** Committees whose chair this person is (verified office "committee_chair", committee in extra). */
+export async function committeesChaired(u: Affiliated) {
+  return (await affiliations(u, "office")).filter((a) => a.detail === "committee_chair" && a.extra).map((a) => a.extra!);
+}
+
+/**
+ * Committee Amendments Desk. The committee chair decides amendments to bills before their committee;
+ * the Clerk records a decision on the committee's behalf, with the sitting at which it was taken.
+ */
+export async function amendmentsScope(u: (Affiliated & { role: string }) | null | undefined): Promise<"all" | string[]> {
+  if (!u) return [];
+  if (u.role === "clerk" || u.role === "admin") return "all";
+  return committeesChaired(u);
+}
+export async function canUseAmendmentsDesk(u: (Affiliated & { role: string }) | null | undefined) {
+  const s = await amendmentsScope(u);
+  return s === "all" || s.length > 0;
+}
+export async function canDecideAmendment(u: (Affiliated & { role: string }) | null | undefined, bill: Pick<Bill, "committee">) {
+  const s = await amendmentsScope(u);
+  return s === "all" || (!!bill.committee && s.includes(bill.committee));
+}
+
+/** The caucus a House leader leads: from their office, else from their own MP seat. */
+export async function leaderCaucus(u: Affiliated): Promise<string | null> {
+  const offices = await affiliations(u, "office");
+  if (offices.some((a) => a.detail === "majority_leader")) return "majority";
+  if (offices.some((a) => a.detail === "minority_leader")) return "minority";
+  return null;
+}
+/** House business: leaders plan the Order Paper; the Speaker and Clerk see it too. */
+export async function canPlanBusiness(u: (Affiliated & { role: string }) | null | undefined) {
+  if (!u) return false;
+  if (["leader", "speaker", "clerk", "admin"].includes(u.role)) return true;
+  return !!(await leaderCaucus(u));
+}
+
 /** The Speaker approves gazettement and refers bills; the Clerk records notices and stage steps. */
 export const canDecideGazettement = (u: U) => !!u && (u.role === "speaker" || u.role === "admin");
 export const canRecordHouseSteps = (u: U) => !!u && (u.role === "clerk" || u.role === "admin");
@@ -93,4 +136,14 @@ export const canVerifyAffiliations = (u: U) => !!u && (u.role === "clerk" || u.r
 
 export function ensure(cond: boolean, message = "You do not have permission to do that."): asserts cond {
   if (!cond) throw new DomainError(message, "forbidden");
+}
+
+/**
+ * Who checks and publishes plain-language summaries of a bill: the Clerk's Office (and admins) on any
+ * bill, and the bill's own sponsors who are on the platform and have accepted.
+ */
+export async function canEditSummaries(u: Affiliated & { role?: string } | null | undefined, billId: string) {
+  if (!u) return false;
+  if (u.role === "clerk" || u.role === "admin") return true;
+  return !!(await db.sponsorship.findFirst({ where: { billId, userId: u.id, acceptedAt: { not: null }, withdrawnAt: null, declinedAt: null } }));
 }

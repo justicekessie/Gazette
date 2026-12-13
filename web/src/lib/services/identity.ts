@@ -4,17 +4,26 @@ import { DomainError } from "../errors";
 import { DISPLAY_MODES, type DisplayMode } from "../domain";
 import { GHANA_CARD_RE, identityProvider, normaliseCard, normalisePhone } from "../identity/provider";
 import { audit } from "./audit";
+import { PRIVACY_NOTICE_VERSION } from "../privacy";
+import { MFA_PENDING_TTL_MS, twoFactorRequired } from "./two-factor";
 
 const CHALLENGE_TTL_MS = 10 * 60_000;
 const MAX_ATTEMPTS = 5;
 export const SESSION_TTL_MS = 30 * 24 * 3600_000;
 
 /** Step 1: check the card with the identity provider and send a one-time code. */
-export async function startVerification(cardInput: string, phoneInput: string) {
+export async function startVerification(cardInput: string, phoneInput: string, consent = false) {
   const pin = normaliseCard(cardInput);
   if (!GHANA_CARD_RE.test(pin)) throw new DomainError("Enter a Ghana Card number like GHA-123456789-0.");
   const phone = normalisePhone(phoneInput);
   if (!phone) throw new DomainError("Enter a Ghanaian mobile number, e.g. 024 000 0000.");
+  // Consent under the Data Protection Act is needed before an account is created, and again when
+  // the privacy notice changes. Checked before the card goes to the identity provider.
+  if (!consent) {
+    const existing = await db.user.findUnique({ where: { ghanaCardHash: hmac(pin) }, select: { consentVersion: true } });
+    if (!existing || existing.consentVersion !== PRIVACY_NOTICE_VERSION)
+      throw new DomainError("Please read the privacy notice and tick the box to agree before you continue.");
+  }
 
   const provider = identityProvider();
   const record = await provider.lookupCard(pin);
@@ -27,6 +36,7 @@ export async function startVerification(cardInput: string, phoneInput: string) {
       phoneHash: hmac(phone),
       region: record.region,
       fullName: record.fullName,
+      consentVersion: consent ? PRIVACY_NOTICE_VERSION : null,
       codeHash: sha256(code),
       expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS),
     },
@@ -49,26 +59,54 @@ export async function completeVerification(challengeId: string, code: string) {
   let user = await db.user.findUnique({ where: { ghanaCardHash: ch.ghanaCardHash } });
   const isNew = !user;
   if (!user) {
+    if (!ch.consentVersion) throw new DomainError("Please agree to the privacy notice to create an account.");
     user = await db.user.create({
-      data: { ghanaCardHash: ch.ghanaCardHash, phoneHash: ch.phoneHash, region: ch.region, fullName: ch.fullName },
+      data: { ghanaCardHash: ch.ghanaCardHash, phoneHash: ch.phoneHash, region: ch.region, fullName: ch.fullName, consentVersion: ch.consentVersion, consentedAt: new Date() },
     });
-    await audit(user.id, "user.verified", `user:${user.id}`, { region: ch.region });
+    await audit(user.id, "user.verified", `user:${user.id}`, { region: ch.region, consent: ch.consentVersion });
+  } else if (ch.consentVersion && user.consentVersion !== ch.consentVersion) {
+    user = await db.user.update({ where: { id: user.id }, data: { consentVersion: ch.consentVersion, consentedAt: new Date() } });
+    await audit(user.id, "account.consent", `user:${user.id}`, { version: ch.consentVersion });
   }
   const token = await createSession(user.id);
-  return { token, isNew, userId: user.id };
+  // Officials, MPs and anyone who turned two-factor on still have a second step before they are signed in.
+  const state = await sessionState(token);
+  return { token, isNew, userId: user.id, next: state?.needs ?? null };
 }
 
-export async function createSession(userId: string): Promise<string> {
+/** `mfaMethod` marks the session as past the two-factor step from the start (demo-mode accounts only). */
+export async function createSession(userId: string, opts: { mfaMethod?: "demo" } = {}): Promise<string> {
   const token = randomToken();
-  await db.session.create({ data: { id: sha256(token), userId, expiresAt: new Date(Date.now() + SESSION_TTL_MS) } });
+  const mfa = opts.mfaMethod ? { mfaAt: new Date(), mfaMethod: opts.mfaMethod } : {};
+  await db.session.create({ data: { id: sha256(token), userId, expiresAt: new Date(Date.now() + SESSION_TTL_MS), ...mfa } });
   return token;
 }
 
-export async function userForToken(token: string | undefined) {
+/**
+ * What a session cookie stands for. `needs` is the two-factor step still missing: "verify" (enter a
+ * code), "setup" (the account must use two-factor and has not set it up yet), or null (signed in).
+ * A session waiting at that step longer than MFA_PENDING_TTL_MS counts as expired.
+ */
+export async function sessionState(token: string | undefined, now = new Date()) {
   if (!token) return null;
-  const s = await db.session.findUnique({ where: { id: sha256(token) }, include: { user: true } });
-  if (!s || s.expiresAt < new Date()) return null;
-  return s.user;
+  const s = await db.session.findUnique({
+    where: { id: sha256(token) },
+    include: { user: { include: { affiliations: { where: { kind: { in: ["mp", "office"] }, verifiedAt: { not: null }, revokedAt: null }, select: { id: true }, take: 1 } } } },
+  });
+  if (!s || s.expiresAt < now || s.user.deletedAt) return null;
+  // The encrypted authenticator key never travels with the signed-in user object.
+  const { affiliations, ...rest } = s.user;
+  const user = { ...rest, totpSecret: null };
+  const required = twoFactorRequired(user, affiliations.length > 0);
+  const needs: "verify" | "setup" | null = s.mfaAt ? null : user.totpEnabledAt ? "verify" : required ? "setup" : null;
+  if (needs && s.createdAt.getTime() < now.getTime() - MFA_PENDING_TTL_MS) return null;
+  return { sessionId: s.id, user, needs, required, mfaMethod: s.mfaMethod, mfaAt: s.mfaAt };
+}
+
+/** The signed-in user, or null (also null while the two-factor step is still missing). */
+export async function userForToken(token: string | undefined) {
+  const st = await sessionState(token);
+  return st && !st.needs ? st.user : null;
 }
 
 export async function endSession(token: string | undefined) {

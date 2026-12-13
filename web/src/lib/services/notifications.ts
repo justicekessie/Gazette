@@ -2,14 +2,20 @@ import type { User } from "@prisma/client";
 import { db, type Tx } from "../db";
 import { DomainError } from "../errors";
 import { audit } from "./audit";
+import { enqueueSms, siteLink } from "./phone";
+import { queueNoticeEmails } from "./email";
 
 export interface NoticeInput { type: string; title: string; body: string; link: string }
 
-/** Create one in-app notification per distinct user. */
+/**
+ * Create one in-app notification per distinct user, and queue an email for those who asked for this
+ * kind of notification by email at once (see ./email; digests are built later from these rows).
+ */
 export async function notify(tx: Tx, userIds: Iterable<string>, n: NoticeInput) {
   const ids = [...new Set(userIds)].filter(Boolean);
   if (!ids.length) return 0;
   await tx.notification.createMany({ data: ids.map((userId) => ({ userId, ...n })) });
+  await queueNoticeEmails(tx, ids, n);
   return ids.length;
 }
 
@@ -88,6 +94,16 @@ export async function sendClosingReminders(now = new Date(), days = 3) {
       title: `Public input closes in ${left} day${left === 1 ? "" : "s"}`,
       body: `${b.title}: add or support proposals before the window closes.`,
     });
+    // SMS subscribers, once per bill each (closingReminderAt marks who has had it).
+    const subs = await db.smsSubscription.findMany({ where: { billId: b.id, closingReminderAt: null }, include: { contact: true } });
+    for (const s of subs) {
+      await db.$transaction(async (tx) => {
+        const claimed = await tx.smsSubscription.updateMany({ where: { contactId: s.contactId, billId: b.id, closingReminderAt: null }, data: { closingReminderAt: now } });
+        if (claimed.count !== 1) return;
+        await enqueueSms(tx, { hash: s.contact.phoneHash, enc: s.contact.phoneEnc },
+          `Gazette: votes on ${b.title.length > 60 ? `${b.title.slice(0, 57)}...` : b.title} close in ${left} day${left === 1 ? "" : "s"}. Dial ${process.env.USSD_CODE?.trim() || "our USSD code"} or see ${siteLink(link)}. Reply STOP to end alerts.`, "alert");
+      });
+    }
   }
   return sent;
 }

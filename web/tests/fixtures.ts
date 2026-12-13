@@ -4,12 +4,13 @@ import { recordVersion } from "@/lib/services/versions";
 
 let n = 0;
 export async function reset() {
-  await db.auditEvent.deleteMany(); await db.notification.deleteMany(); await db.follow.deleteMany(); await db.appeal.deleteMany(); await db.report.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
+  // The audit log refuses DELETE (append-only); wiping a whole database uses TRUNCATE instead.
+  await db.$executeRawUnsafe(`TRUNCATE "AuditEvent"`); await db.emailOutbox.deleteMany(); await db.emailSettings.deleteMany(); await db.smsOutbox.deleteMany(); await db.ussdSession.deleteMany(); await db.phoneContact.deleteMany(); await db.notification.deleteMany(); await db.follow.deleteMany(); await db.appeal.deleteMany(); await db.report.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
   await db.changeRequest.deleteMany(); await db.aICheckRun.deleteMany(); await db.support.deleteMany(); await db.proposal.deleteMany();
-  await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.clause.deleteMany();
-  await db.billIdea.deleteMany(); await db.gazettementRequest.deleteMany(); await db.gazetteNotice.deleteMany(); await db.stageEvent.deleteMany();
-  await db.billMember.deleteMany(); await db.sponsorship.deleteMany(); await db.affiliation.deleteMany();
-  await db.bill.deleteMany(); await db.session.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
+  await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.plainSummary.deleteMany(); await db.clause.deleteMany();
+  await db.minorityStatement.deleteMany(); await db.billIdea.deleteMany(); await db.gazettementRequest.deleteMany(); await db.gazetteNotice.deleteMany(); await db.stageEvent.deleteMany();
+  await db.draftComment.deleteMany(); await db.draftSuggestion.deleteMany(); await db.billMember.deleteMany(); await db.sponsorship.deleteMany(); await db.affiliation.deleteMany();
+  await db.bill.deleteMany(); await db.session.deleteMany(); await db.recoveryCode.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
   await db.referenceDoc.deleteMany();
 }
 
@@ -38,4 +39,18 @@ export async function bill(opts: { open?: boolean } = {}) {
   await db.$executeRaw`UPDATE "Clause" SET "gazettedText" = "text" WHERE "billId" = ${b.id}`;
   await recordVersion(db, b, "1.0", "gazette");
   return b;
+}
+
+/** A verified MP (Track A drafts need one). */
+export async function mpUser(name = "Hon. Test Member", caucus = "majority", extra: Record<string, string> = {}) {
+  const u = await user("citizen", { fullName: name, displayMode: "full", ...extra });
+  await db.affiliation.create({ data: { userId: u.id, kind: "mp", detail: `${name} Central`, extra: caucus, verifiedAt: new Date() } });
+  return u;
+}
+
+/** A verified CSO or expert. */
+export async function affiliated(kind: "cso" | "expert", name: string) {
+  const u = await user("citizen", { fullName: name, displayMode: "full" });
+  await db.affiliation.create({ data: { userId: u.id, kind, detail: kind === "cso" ? `${name} Network` : "Public finance", verifiedAt: new Date() } });
+  return u;
 }

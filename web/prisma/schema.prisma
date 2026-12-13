@@ -20,7 +20,15 @@ model User {
   id            String   @id @default(cuid())
   ghanaCardHash String   @unique
   phoneHash     String
+  /// Region the person takes part from. Starts as the region on the identity record; the person can
+  /// change it (at most once every 90 days, see REGION_CHANGE_DAYS) to where they live now. Used only
+  /// for aggregate regional breakdowns, never shown next to a vote.
   region        String
+  regionUpdatedAt DateTime?
+  /// Hourly limit on clause vote changes: when the current one-hour window started and how many
+  /// changes were made in it (see countVoteChange in src/lib/services/clause-votes.ts).
+  voteWindowAt    DateTime?
+  voteWindowCount Int       @default(0)
   /// Real name is optional and never shown unless the user chooses "full" display.
   fullName      String?
   /// "region" (Verified citizen · Region), "initials" or "full"
@@ -34,8 +42,26 @@ model User {
   organisation  String?
   verifiedAt    DateTime @default(now())
   createdAt     DateTime @default(now())
+  /// Version of the privacy notice the person agreed to (see src/lib/privacy.ts) and when.
+  consentVersion String?
+  consentedAt    DateTime?
+  /// Whether /people/[id] (the public contribution activity page) is shown. The person can turn it off.
+  profilePublic  Boolean   @default(true)
+  /// Set when the person deleted their account. The row stays, stripped of personal data, so public
+  /// contributions and official records keep a stable author ("Former participant").
+  deletedAt      DateTime?
+  /// Two-factor sign-in with an authenticator app (TOTP, RFC 6238). Required for officials, verified
+  /// MPs and office holders (see src/lib/two-factor.ts), optional for everyone else. The shared secret
+  /// is encrypted with crypto.seal. It is set while setup is in progress and only counts once
+  /// totpEnabledAt is set. totpLastStep is the last 30-second step accepted, so a code works once.
+  totpSecret     String?
+  totpEnabledAt  DateTime?
+  totpLastStep   Int?
+  /// A new phone's key while moving to it (the old key keeps working until the new one is confirmed).
+  totpPendingSecret String?
 
   sessions             Session[]
+  recoveryCodes        RecoveryCode[]
   proposals            Proposal[]
   supports             Support[]
   changeRequests       ChangeRequest[]      @relation("CRAuthor")
@@ -62,7 +88,16 @@ model User {
   gazettementRequests  GazettementRequest[] @relation("Requester")
   gazettementDecisions GazettementRequest[] @relation("RequestDecider")
   billIdeas            BillIdea[]           @relation("IdeaAuthor")
+  summariesEdited      PlainSummary[]       @relation("SummaryEditor")
+  summariesApproved    PlainSummary[]       @relation("SummaryApprover")
+  themesEdited         Theme[]              @relation("ThemeEditor")
+  themesReviewed       Theme[]              @relation("ThemeReviewer")
   billIdeasAdopted     BillIdea[]           @relation("IdeaAdopter")
+  draftSuggestions     DraftSuggestion[]    @relation("SuggestionAuthor")
+  draftComments        DraftComment[]       @relation("DraftCommentAuthor")
+  clauseVotes          ClauseVote[]
+  emailSettings        EmailSettings?
+  emailOutbox          EmailOutbox[]
 }
 
 /// A verified capacity a person holds: an MP (constituency, caucus), a CSO, an expert, or an
@@ -94,6 +129,25 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
+  /// When this session passed the second step (authenticator code, recovery code, or "demo" for
+  /// demo-mode accounts). A session that needs two-factor and has none is not signed in.
+  mfaAt       DateTime?
+  /// totp | recovery | setup | demo
+  mfaMethod   String?
+  /// Wrong two-factor codes tried in this session. After 5 the session is ended.
+  mfaAttempts Int       @default(0)
+
+  @@index([userId])
+}
+
+/// One-time recovery codes for two-factor sign-in, kept only as keyed hashes.
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([userId])
 }
@@ -105,6 +159,8 @@ model VerificationChallenge {
   phoneHash     String
   region        String
   fullName      String?
+  /// Privacy notice version agreed to on the sign-in form (required for new accounts).
+  consentVersion String?
   codeHash      String
   attempts      Int       @default(0)
   expiresAt     DateTime
@@ -138,9 +194,19 @@ model Bill {
   inputOpensAt   DateTime?
   inputClosesAt  DateTime?
   currentVersion String    @default("1.0")
+  /// Track A pack. Explanatory memorandum as JSON {policy, defects, remedy, need} (Article 106(2)(a)).
+  memorandum         String  @default("{}")
+  fiscalImpact       String  @default("")
+  /// The Draftsperson's legal opinion (Standing Order 182), pasted or linked.
+  legalOpinion       String  @default("")
+  legalOpinionUrl    String?
+  /// "What we heard, what we changed": the sponsors' account of the consultation.
+  consultationReport String  @default("")
   createdAt      DateTime  @default(now())
 
   clauses             Clause[]
+  draftSuggestions    DraftSuggestion[]
+  draftComments       DraftComment[]
   versions            BillVersion[]
   proposals           Proposal[]
   changeRequests      ChangeRequest[]
@@ -155,6 +221,10 @@ model Bill {
   gazetteNotice       GazetteNotice?
   gazettementRequests GazettementRequest[]
   fromIdea            BillIdea?
+  minorityStatements  MinorityStatement[]
+  plainSummaries      PlainSummary[]
+  votes               ClauseVote[]
+  smsSubscriptions    SmsSubscription[]
 }
 
 /// An MP sponsoring a bill. The lead sponsor starts a draft; co-sponsors join only once they accept.
@@ -174,6 +244,9 @@ model Sponsorship {
   acceptedAt  DateTime?
   declinedAt  DateTime?
   withdrawnAt DateTime?
+  /// The draft version this sponsor signed off as final, for a Gazettement Request.
+  signedOffVersion String?
+  signedOffAt      DateTime?
   createdAt   DateTime  @default(now())
 
   @@unique([billId, userId])
@@ -199,6 +272,47 @@ model BillMember {
 
   @@unique([billId, userId])
   @@index([userId])
+}
+
+/// A suggested change to a draft's text by a contributor or sponsor. Sponsors accept or reject it.
+model DraftSuggestion {
+  id          String    @id @default(cuid())
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  /// Clause to amend or delete; for an insert, the clause the new one goes after (null = at the start).
+  clauseKey   String?
+  /// amend | insert | delete
+  kind        String
+  part        String?
+  heading     String?
+  text        String    @default("")
+  note        String
+  authorId    String
+  author      User      @relation("SuggestionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  /// open | accepted | rejected | withdrawn
+  status      String    @default("open")
+  reason      String?
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([billId, status])
+}
+
+/// A threaded comment in a draft's workspace, on a clause, a suggestion or the bill as a whole.
+model DraftComment {
+  id           String    @id @default(cuid())
+  billId       String
+  bill         Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseKey    String?
+  suggestionId String?
+  authorId     String
+  author       User      @relation("DraftCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  body         String
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([billId, createdAt])
 }
 
 /// One recorded step in a bill's life, e.g. first reading, with its Votes and Proceedings reference.
@@ -245,8 +359,15 @@ model GazettementRequest {
   /// submitted | returned | approved | declined | withdrawn | published
   status          String    @default("submitted")
   clerkCheckedAt  DateTime?
+  clerkCheckedById String?
+  /// The Clerk's note on the pack, e.g. what is missing when it is returned as incomplete.
+  clerkNote       String?
   /// Advice of the Committee on Private Members' Bills, as recorded by the Clerk.
   committeeAdvice String?
+  /// JSON array of clauses the automatic Article 108 screen flagged when the request was filed.
+  article108Flags String    @default("[]")
+  /// The Speaker's determination: true = no tax or charge on public funds; false = offends Article 108.
+  article108Clear Boolean?
   /// The Speaker's Article 108 determination and reason.
   article108View  String?
   decisionReason  String?
@@ -268,6 +389,8 @@ model BillIdea {
   proposal      String
   /// open | adopted | closed
   status        String   @default("open")
+  /// Topic tags, comma separated, to help MPs find ideas.
+  tags          String   @default("")
   adoptedBillId String?  @unique
   adoptedBill   Bill?    @relation(fields: [adoptedBillId], references: [id], onDelete: SetNull)
   adoptedById   String?
@@ -290,16 +413,48 @@ model Clause {
   text    String
   /// Text as gazetted (version 1.0). Never changes after gazettement. Null on drafts.
   gazettedText String?
-  /// Plain-language summary (AI-drafted, human-checked).
-  plain   String?
   order   Int
+  /// Set by a moderator when voting on this clause looks coordinated. Results stay visible with a notice.
+  votesFlaggedAt   DateTime?
+  votesFlagNote    String?
+  votesFlaggedById String?
 
   proposals      Proposal[]
   changeRequests ChangeRequest[]
   decisions      Decision[]
+  plainSummary   PlainSummary?
+  votes          ClauseVote[]
+  themes         Theme[]
 
   @@unique([billId, key])
   @@index([billId, order])
+}
+
+/// Unofficial plain-language summary of a whole bill (clauseId null) or of one clause. An AI or a person
+/// drafts it; a sponsor or the Clerk's Office approves it before the public sees it. sourceHash is the
+/// SHA-256 of the text it summarises, so a summary written for older wording shows as out of date.
+model PlainSummary {
+  id           String    @id @default(cuid())
+  billId       String
+  bill         Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseId     String?   @unique
+  clause       Clause?   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  text         String
+  /// draft | approved
+  status       String    @default("draft")
+  /// openai | human (written or last edited by a person)
+  engine       String
+  model        String?
+  sourceHash   String
+  editedById   String?
+  editedBy     User?     @relation("SummaryEditor", fields: [editedById], references: [id])
+  approvedById String?
+  approvedBy   User?     @relation("SummaryApprover", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([billId, status])
 }
 
 /// Immutable snapshot of a bill after publication or a merge. Hash-chained for tamper evidence.
@@ -325,13 +480,18 @@ model BillVersion {
 
 model Proposal {
   id                 String    @id @default(cuid())
+  /// Set on replies: the proposal or reply this answers. Replies have type "reply" and form threads
+  /// under a proposal; they share proposals' moderation, reports, appeals and upvotes (Support).
+  parentId           String?
+  parent             Proposal? @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies            Proposal[] @relation("Replies")
   billId             String
   bill               Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
   clauseId           String
   clause             Clause    @relation(fields: [clauseId], references: [id], onDelete: Cascade)
   authorId           String
   author             User      @relation(fields: [authorId], references: [id])
-  /// keep | amend | delete | insert
+  /// keep | amend | delete | insert, or reply (a comment in a thread, with parentId set)
   type               String
   text               String    @default("")
   reason             String
@@ -369,6 +529,33 @@ model Proposal {
 
   @@index([billId, clauseId])
   @@index([moderation])
+  @@index([parentId])
+}
+
+/// A verified person's view on one clause: support, oppose or unsure. One per person per clause;
+/// voting again replaces it. Results are published only as totals, with small groups hidden
+/// (src/lib/services/clause-votes.ts). They are the opinion of people who took part, not a poll.
+model ClauseVote {
+  id        String   @id @default(cuid())
+  billId    String
+  bill      Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseId  String
+  clause    Clause   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// support | oppose | unsure
+  stance    String
+  /// Optional short reason, shared with the bill's drafters and the Clerk, never shown publicly.
+  reason    String?
+  /// How the vote was cast: web | ussd | sms
+  channel   String   @default("web")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([clauseId, userId])
+  @@index([billId, clauseId])
+  @@index([clauseId, createdAt])
+  @@index([userId])
 }
 
 model Support {
@@ -466,19 +653,80 @@ model Decision {
   reason      String
   decidedById String
   decidedBy   User     @relation(fields: [decidedById], references: [id])
+  /// For change requests: "chair" (the committee chair decided) or "clerk" (recorded on the committee's decision).
+  decidedAs   String?
+  /// The committee sitting at which the amendment was decided.
+  sittingDate DateTime?
   version     String
   createdAt   DateTime @default(now())
 
   @@index([billId])
 }
 
+/// A minority view on a committee's report, filed by MPs who dissent. Public and part of the record.
+model MinorityStatement {
+  id          String    @id @default(cuid())
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id])
+  body        String
+  /// Names of other MPs who join the statement, as written by the author.
+  joinedBy    String    @default("")
+  createdAt   DateTime  @default(now())
+  withdrawnAt DateTime?
+
+  @@index([billId])
+}
+
 /// Themes grouped from public input, shown to leadership.
 model Theme {
-  id     String @id @default(cuid())
-  billId String
-  bill   Bill   @relation(fields: [billId], references: [id], onDelete: Cascade)
-  label  String
-  count  Int
+  id           String    @id @default(cuid())
+  billId       String
+  bill         Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  /// The clause the input is on. Null only for bill-wide sample themes from the seed.
+  clauseId     String?
+  clause       Clause?   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  label        String
+  /// One or two neutral sentences on what people in this group say.
+  summary      String    @default("")
+  /// Distinct people whose input is in this theme (never shown publicly below MIN_GROUP).
+  count        Int
+  /// Pieces of input (proposals, replies, vote reasons) in this theme.
+  items        Int       @default(0)
+  /// draft (not public) | published | hidden (kept for the record, not shown)
+  status       String    @default("published")
+  /// openai | keywords | seed. Stays as grouped even after a person renames the theme.
+  engine       String    @default("seed")
+  model        String?
+  /// Set when a person rewrote the label or summary.
+  editedById   String?
+  editedBy     User?     @relation("ThemeEditor", fields: [editedById], references: [id])
+  reviewedById String?
+  reviewedBy   User?     @relation("ThemeReviewer", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?
+  order        Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  members ThemeItem[]
+
+  @@index([billId, clauseId])
+}
+
+/// One piece of input in a theme. refId points at a Proposal (kind "proposal", replies included) or a
+/// ClauseVote (kind "vote", its reason). Quotes are read live, so removed or deleted input drops out.
+model ThemeItem {
+  themeId String
+  theme   Theme   @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  /// proposal | vote
+  kind    String
+  refId   String
+  /// Picked as a representative quote. Vote reasons are never quoted publicly.
+  quote   Boolean @default(false)
+
+  @@id([themeId, kind, refId])
+  @@index([kind, refId])
 }
 
 model Notification {
@@ -550,15 +798,149 @@ model ReferenceDoc {
   isSample Boolean @default(false)
 }
 
-/// Append-only log of privileged and state-changing actions.
+/// Append-only, hash-chained log of privileged and state-changing actions (src/lib/services/audit.ts).
+/// The database refuses UPDATE and DELETE on this table; each row's hash covers the previous row's
+/// hash, so any edit, removal or reordering breaks the chain from that point on.
 model AuditEvent {
   id        String   @id @default(cuid())
+  /// Position in the chain, from 1, with no gaps.
+  seq       Int      @unique
   actorId   String?
   actor     User?    @relation(fields: [actorId], references: [id])
   action    String
   target    String
   data      String   @default("{}")
+  /// Bill this action concerns, when there is one (for the public record of official bill actions).
+  billId    String?
+  hash      String
+  prevHash  String?
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+  @@index([billId, seq])
+  @@index([actorId])
+}
+
+/// A phone number that asked for SMS alerts (by USSD or SMS). Unlike sign-in, sending a text needs the
+/// number itself, so it is kept encrypted (AES-256-GCM, key derived from APP_SECRET), and only while the
+/// person wants alerts. phoneHash (the same keyed hash as User.phoneHash) is used for every lookup.
+/// Deleted when the person texts STOP, deletes their phone data, or deletes an account on that number.
+model PhoneContact {
+  id             String   @id @default(cuid())
+  phoneHash      String   @unique
+  phoneEnc       String
+  /// Privacy notice version agreed to on the phone (see src/lib/privacy.ts).
+  consentVersion String
+  consentedAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  subscriptions SmsSubscription[]
+}
+
+/// A bill a phone gets SMS alerts for (stage changes, input closing soon).
+model SmsSubscription {
+  contactId String
+  contact   PhoneContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  billId    String
+  bill      Bill         @relation(fields: [billId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+  /// Set once the "votes close soon" text has been queued, so it goes out once per bill.
+  closingReminderAt DateTime?
+
+  @@id([contactId, billId])
+  @@index([billId])
+}
+
+/// Outgoing texts, written inside the transaction that caused them and sent afterwards, so an alert is
+/// never lost or sent for a change that rolled back. Rows are removed a week after they are settled.
+model SmsOutbox {
+  id         String    @id @default(cuid())
+  phoneHash  String
+  /// Encrypted number, as in PhoneContact.
+  phoneEnc   String
+  body       String
+  /// alert | reply | requested
+  kind       String
+  /// queued | sending | sent | failed
+  status     String    @default("queued")
+  attempts   Int       @default(0)
+  providerId String?
+  error      String?
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  @@index([status, createdAt])
+  @@index([phoneHash])
+}
+
+/// State of one USSD session (menus are a few screens deep and each screen is a separate request).
+/// Kept for the session only; stale rows are purged daily.
+model UssdSession {
+  /// The provider's session id.
+  id        String   @id
+  provider  String
+  phoneHash String
+  /// "<length>:<keyed hash>" of the cumulative input the provider sent last, to work out what was typed
+  /// this time and to spot retries. Never the input itself, which can hold a Ghana Card number.
+  lastDigest String  @default("")
+  /// JSON: { stack: Screen[], userId?: string }
+  state     String
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@index([phoneHash])
+  @@index([updatedAt])
+}
+
+/// An email address a person added to get notifications by email (optional; see src/lib/services/email.ts).
+/// Kept encrypted (crypto.seal) because sending needs the address; emailHash (keyed hash of the lower-cased
+/// address) is used for lookups. Deleted when the person removes it, unsubscribes or deletes their account.
+model EmailSettings {
+  userId          String    @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailEnc        String
+  emailHash       String
+  /// Set once the person opened the confirmation link. Nothing but that link is sent before then.
+  verifiedAt      DateTime?
+  /// sha256 of the confirmation token, cleared once used.
+  verifyTokenHash String?
+  verifySentAt    DateTime?
+  /// instant (one email per notification) | daily | weekly (a digest)
+  frequency       String    @default("instant")
+  /// Comma-separated categories that are on: bills, replies, decisions, closing, work (see EMAIL_CATEGORIES).
+  categories      String    @default("bills,replies,decisions,closing,work")
+  /// Notifications up to this time are already in a digest (or were sent instantly).
+  digestCursor    DateTime  @default(now())
+  /// Privacy notice version agreed to when the address was added.
+  consentVersion  String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([emailHash])
+  @@index([verifiedAt, frequency])
+}
+
+/// Outgoing email, written inside the transaction that caused it and sent afterwards (like SmsOutbox), so an
+/// email is never lost or sent for a change that rolled back. Settled rows are removed after a week.
+model EmailOutbox {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Encrypted address, as in EmailSettings.
+  toEnc      String
+  subject    String
+  text       String
+  html       String
+  /// notice | digest | verify
+  kind       String
+  /// queued | sending | sent | failed
+  status     String    @default("queued")
+  attempts   Int       @default(0)
+  providerId String?
+  error      String?
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId])
 }

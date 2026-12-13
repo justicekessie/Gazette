@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { currentUser, demoMode } from "@/lib/auth";
+import { currentSession, demoMode } from "@/lib/auth";
 import { SignInFlow } from "./SignInFlow";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const [{ next }, user] = await Promise.all([searchParams, currentUser()]);
+  const [{ next }, session] = await Promise.all([searchParams, currentSession()]);
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
   // No redirect for signed-in users: completing a sign-in re-renders this page with the new session,
   // and the flow must stay mounted to finish its last step.
-  return <SignInFlow next={safeNext} demo={demoMode()} signedIn={!!user} />;
+  // A session waiting at the two-factor step (e.g. an official sent here by a protected page) resumes there.
+  return <SignInFlow next={safeNext} demo={demoMode()} signedIn={!!session && !session.needs} pendingStep={session?.needs ?? null} />;
 }

@@ -1,0 +1,69 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
+
+export const metadata: Metadata = { title: "Privacy notice" };
+
+/**
+ * Privacy notice under the Data Protection Act, 2012 (Act 843). The operator's details come from the
+ * environment so a deployment can fill them in without a code change. Have it reviewed by counsel and
+ * registered with the Data Protection Commission before a public launch.
+ */
+export default function Privacy() {
+  const controller = process.env.PRIVACY_CONTROLLER_NAME || "the operator of this Gazette service";
+  const contact = process.env.PRIVACY_CONTACT_EMAIL;
+  const dpc = process.env.DPC_REGISTRATION_NUMBER;
+  return (
+    <div className="page prose" style={{ maxWidth: 760 }}>
+      <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>PRIVACY NOTICE · VERSION {PRIVACY_NOTICE_VERSION}</div>
+      <h1 style={{ margin: "4px 0 8px" }}>How Gazette handles your personal data</h1>
+      <p className="muted">Gazette lets verified people in Ghana read bills and take part in making them. This notice explains what we collect, why, and the rights you have under the Data Protection Act, 2012 (Act 843). We ask you to agree to it when you create an account, and again if it changes.</p>
+
+      <h2>Who is responsible</h2>
+      <p>The data controller is {controller}.{dpc ? ` Registered with the Data Protection Commission, number ${dpc}.` : " Registration with the Data Protection Commission will be shown here."}
+        {contact ? <> Contact us about your data at <a href={`mailto:${contact}`}>{contact}</a>.</> : " A contact address for data protection questions will be shown here."}
+        {" "}You can also complain to the Data Protection Commission of Ghana.</p>
+
+      <h2>What we collect</h2>
+      <ul>
+        <li><b>Identity check.</b> Your Ghana Card number and mobile number are checked with the National Identification Authority and used to send a one-time code. We keep only coded fingerprints (keyed hashes) of the two numbers, never the numbers themselves and never a card image. They let us make sure each person has one account.</li>
+        <li><b>Name and region</b> returned by the identity check. Your name is shown only if you choose to show it; by default you appear as “Verified citizen · your region”. You can change the region you take part from in your account, at most once every 90 days.</li>
+        <li><b>What you contribute:</b> proposals, replies, endorsements and upvotes, bill ideas, change requests, reports, appeals and the bills you follow.</li>
+        <li><b>Clause votes:</b> whether you support, oppose or are unsure about a clause, any short reason you add, and whether you voted on the web, by USSD or by SMS.</li>
+        <li><b>Official capacities</b> you hold, such as being an MP or representing an organisation, once verified.</li>
+        <li><b>Records of actions</b> in our audit log, such as when you verified your account or changed your privacy settings.</li>
+        <li><b>If you use Gazette by USSD or SMS:</b> the mobile network tells us your number. We look you up by its coded fingerprint only. If you ask for SMS alerts on a bill, we keep your number <b>encrypted</b>, only to send those alerts, until you text STOP or delete your data. A text you ask for (a clause, a summary, this notice) keeps your number encrypted until it is sent and for a week afterwards, then it is deleted. Menu progress in a USSD session is deleted after 30 minutes.</li>
+        <li><b>Clause votes</b> and any reason you give with them, whether on the website or by USSD.</li>
+        <li><b>Two-factor sign-in,</b> if you turn it on (it is required for officials, MPs and office holders): the key your authenticator app shares with us, kept <b>encrypted</b>, and your recovery codes, kept only as coded fingerprints. Both are deleted if you turn it off or delete your account.</li>
+        <li><b>If you turn on email notifications:</b> your email address, kept <b>encrypted</b>, and which notifications you want and how often. We use it only to send those notifications (and the link to confirm the address), never for marketing. It is deleted when you unsubscribe from any email, remove it in your account, or delete your account; an address that is never confirmed is deleted after 7 days. Each email we send is kept for a week, then deleted.</li>
+        <li>A <b>sign-in cookie</b> that keeps you signed in. We use no advertising or tracking cookies.</li>
+      </ul>
+
+      <h2>Why we use it</h2>
+      <p>To verify that each participant is a unique, real person; to show and route your contributions to Parliament’s committees and the Office of the Clerk; to tell you about bills you follow; to keep the platform free of abuse; and to keep an accurate, tamper-evident record of official actions on bills. We process your data on the basis of your consent and to carry out this public participation service. We do not sell your data or use it for marketing.</p>
+
+      <h2>What is public</h2>
+      <p><b>Clause votes are never shown next to your name.</b> We publish only totals: support, oppose and unsure for each clause, overall and by region. A clause’s split is shown only once at least 10 people have voted on it, and a region’s only when at least 10 people there voted; smaller regions are combined, so no one’s vote can be picked out. Reasons you give with a vote are not published or quoted; the people drafting the bill, the Clerk’s office, House leadership and Members of Parliament can read them, without your name or region. They are also counted, without your name, in the themes that summarise what people said about a clause. Results are the opinion of people who chose to take part, not a poll. Individual votes are not written to the permanent audit log, so deleting your account removes them completely.</p>
+      <p>Published proposals and replies appear on the bill with the public name you chose. Your contribution activity page shows how many contributions you made each day, under that name; you can hide it at any time. Official actions taken by the Clerk, the Speaker and other office holders are public on the <Link href="/record">official record</Link>.</p>
+
+      <h2>Who else processes it</h2>
+      <p>Our hosting and database providers store the data for us, and may store it outside Ghana under their data processing terms. The National Identification Authority checks your card, and an SMS and USSD provider (such as Africa’s Talking) runs the USSD menus and delivers sign-in codes and the texts you ask for, and so sees your number and what you type in the menus. If you turn on email notifications, an email delivery service (such as Resend or Brevo) sends them, and so sees your address and the emails’ contents. When you run an automatic check on proposed clause text, that text (not your identity) is sent to an AI service. To group public input on a clause into main themes, the text of published proposals and replies and of reasons given with votes (never your name, region or account) is sent to an AI service; published themes show counts of 10 or more people and quote only published proposals and replies, without names. We share data with public authorities only where the law requires it.</p>
+
+      <h2>How long we keep it</h2>
+      <p>Sign-in attempts are deleted after a day and expired sessions are removed daily. Your account data is kept until you delete your account. When you do, we remove your personal data, including your clause votes; proposals and replies already published on a bill stay on the legislative record but are shown as by “Former participant” and can no longer be linked to you. Proposals that were never published are deleted. The audit log keeps a record that an account was deleted, without your personal details.</p>
+
+      <h2>Your rights</h2>
+      <ul>
+        <li><b>Access:</b> download everything we hold about you from <Link href="/account">your account</Link>.</li>
+        <li><b>Correction:</b> change how you appear in your account, or ask us to correct anything else.</li>
+        <li><b>Objection:</b> hide your public activity page at any time, and unsubscribe from emails with one click from any email.</li>
+        <li><b>Deletion:</b> delete your account yourself from <Link href="/account">your account</Link>. Accounts that hold a public office are closed by an administrator so that official acts stay attributable.</li>
+        <li><b>By phone:</b> text STOP to end alerts and delete your number, DATA to see what we hold, PRIVACY for this notice. The USSD menu’s “My data & privacy” also lets you delete your account.</li>
+        <li><b>Withdrawing consent:</b> you can stop at any time by deleting your account. This does not affect what was lawfully done before.</li>
+      </ul>
+
+      <h2>Security</h2>
+      <p>Data is encrypted in transit. Identifiers are stored as keyed hashes. Official actions are written to an append-only audit log in which each entry is chained to the one before it, so any later change can be detected.</p>
+    </div>
+  );
+}

@@ -13,6 +13,6 @@ export default async function Drafting({ params, searchParams }: { params: Promi
   const view = await draftingView(slug, user);
   if (!view) notFound();
   const bills = await draftingBills(user);
-  const roleLabel = user.role === "clerk" ? "Merge Panel (Clerk)" : user.title ?? user.organisation ?? "Appointed drafter";
+  const roleLabel = user.role === "clerk" ? "Office of the Clerk" : user.title ?? user.organisation ?? "Appointed drafter";
   return <DraftingRoom key={`${slug}:${clause ?? ""}`} view={view} bills={bills} roleLabel={roleLabel} initialClause={clause} />;
 }

@@ -6,13 +6,18 @@ import type { ClerkOffice } from "@/lib/queries";
 import { BILL_TYPE_LABEL, GAZETTE_NOTICE_DAYS, HOUSE_STAGES, stageLabel } from "@/lib/domain";
 import { parseBillText } from "@/lib/billtext";
 import { fmtDate } from "@/lib/text";
-import { intakeBillAction, recordStageAction, revokeAffiliationAction, searchPeopleAction, setInputWindowAction, verifyAffiliationAction } from "@/app/actions";
+import { intakeBillAction, recordStageAction, revokeAffiliationAction, resetTwoFactorAction, searchPeopleAction, setInputWindowAction, verifyAffiliationAction } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
+import { ClauseEditor, type EditableClause } from "@/components/ClauseEditor";
+import { FileImport, IMPORT_STASH, ImportNotes } from "@/components/FileImport";
+import type { ParsedImport } from "@/lib/import/types";
 import { useToast } from "@/components/Toaster";
+import type { GazettementQueue } from "@/lib/services/gazettement";
+import { GazettementDesk } from "./GazettementDesk";
 
 type Bill = ClerkOffice["bills"][number];
-type Tab = "bills" | "intake" | "accounts";
+type Tab = "bills" | "intake" | "accounts" | "gazettement";
 const today = () => new Date().toISOString().slice(0, 10);
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 const OFFICE_LABEL: Record<string, string> = { speaker: "Speaker", majority_leader: "Majority Leader", minority_leader: "Minority Leader", committee_chair: "Committee chair", clerk: "Clerk" };
@@ -97,6 +102,7 @@ function BillsTab({ bills, onDone }: { bills: Bill[]; onDone: (m: string) => voi
             <td><span className="pill blue">{stageLabel(b.stage)}</span></td>
             <td>{b.lastStep ? <>{stageLabel(b.lastStep.stage)} · {fmtDate(b.lastStep.occurredAt)}{b.lastStep.reference && <div className="faint" style={{ fontSize: 12 }}>{b.lastStep.reference}</div>}</> : "—"}</td>
             <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+              <Link className="btn sm" href={`/import?bill=${b.slug}`}>New version</Link>{" "}
               <button className="btn sm" onClick={() => setWin(b)}>Input window</button>{" "}
               <button className="btn sm primary" disabled={b.stage === "assent"} onClick={() => setStep(b)}>Record step</button>
             </td>
@@ -109,30 +115,54 @@ function BillsTab({ bills, onDone }: { bills: Bill[]; onDone: (m: string) => voi
   );
 }
 
-interface Draft { part: string; heading: string; text: string }
-
-function IntakeTab({ onSaved }: { onSaved: (slug: string) => void }) {
+function IntakeTab({ onSaved, aiReady }: { onSaved: (slug: string) => void; aiReady: boolean }) {
+  const router = useRouter();
   const [f, setF] = useState({ title: "", summary: "", billType: "government", sponsor: "", committee: "", tags: "", noticeNumber: "", publishedAt: today(), documentUrl: "", inputOpensAt: "", inputClosesAt: "" });
   const [raw, setRaw] = useState("");
-  const [clauses, setClauses] = useState<Draft[]>([]);
+  const [clauses, setClauses] = useState<EditableClause[]>([]);
+  const [parsed, setParsed] = useState<ParsedImport | null>(null);
+  const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const split = () => {
     const parsed = parseBillText(raw).map((c) => ({ part: c.part, heading: c.heading, text: c.text }));
     setClauses(parsed);
+    setParsed(null);
+    setChecked(false);
     setError(parsed.length ? "" : "No numbered clauses found. Check the text, or add clauses by hand.");
   };
-  const edit = (i: number, k: keyof Draft, v: string) => setClauses(clauses.map((c, j) => (j === i ? { ...c, [k]: v } : c)));
+  const loaded = (p: ParsedImport) => {
+    setParsed(p);
+    setF({ ...f, title: p.title || f.title, summary: p.summary || f.summary, sponsor: p.sponsor || f.sponsor, noticeNumber: p.noticeNumber || f.noticeNumber, publishedAt: p.documentDate || f.publishedAt });
+    setClauses(p.clauses);
+    setChecked(false);
+    setError("");
+  };
+  const asVersion = (slug: string) => {
+    if (!parsed) return;
+    sessionStorage.setItem(IMPORT_STASH, JSON.stringify({ ...parsed, clauses }));
+    router.push(`/import?bill=${encodeURIComponent(slug)}`);
+  };
   const save = () => start(async () => {
     setError("");
-    const r = await intakeBillAction({ ...f, clauses });
+    const r = await intakeBillAction({ ...f, clauses: clauses.map(({ part, heading, text }) => ({ part, heading, text })) });
     if (!r.ok) return setError(r.error);
     onSaved(r.data.slug);
   });
   return (
     <div className="card" style={{ padding: "6px 18px 18px" }}>
       <div className="field">
+        <label>Upload the bill (fills in the form below)</label>
+        <FileImport aiReady={aiReady} onParsed={loaded} />
+        {parsed && <ImportNotes parsed={parsed} />}
+        {parsed?.matches.map((m) => (
+          <div key={m.slug} className="card import-match">
+            <Icon name="info" size={15} />
+            <div style={{ flex: 1, minWidth: 200 }}>This looks like <b>{m.title}</b> (v{m.currentVersion}), already on the platform: {m.changes.changed} clauses differ, {m.changes.added} new, {m.changes.removed} missing.</div>
+            <button className="btn sm" type="button" onClick={() => asVersion(m.slug)}>Record as a new version of it</button>
+          </div>
+        ))}
         <label htmlFor="in-title">Title</label><input id="in-title" type="text" placeholder="e.g. Public Data Access Bill, 2026" value={f.title} onChange={set("title")} />
         <label htmlFor="in-summary">Summary for citizens</label><textarea id="in-summary" value={f.summary} onChange={set("summary")} placeholder="One or two plain sentences on what the bill does." />
         <div className="intake-grid">
@@ -146,29 +176,26 @@ function IntakeTab({ onSaved }: { onSaved: (slug: string) => void }) {
           <div><label htmlFor="in-close">Public input closes (optional)</label><input id="in-close" type="text" placeholder="YYYY-MM-DD" value={f.inputClosesAt} onChange={set("inputClosesAt")} /></div>
         </div>
         <label htmlFor="in-url">Link to the Gazette PDF (optional)</label><input id="in-url" type="text" placeholder="https://" value={f.documentUrl} onChange={set("documentUrl")} />
-        <label htmlFor="in-raw">Bill text</label>
+        <label htmlFor="in-raw">Or paste the bill text</label>
         <textarea id="in-raw" style={{ minHeight: 160, fontFamily: "var(--serif)" }} value={raw} onChange={(e) => setRaw(e.target.value)} placeholder={"Paste the text of the bill from the Gazette PDF or Word file, from PART I onwards.\n\nPART I — Licensing\nElectronic licensing\n1. (1) An application for a licence shall be made electronically..."} />
         <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={split} disabled={!raw.trim()}><Icon name="scale" size={14} /> Split into clauses</button><span className="faint" style={{ fontSize: 12.5 }}>Check every clause below before saving. The saved text becomes version 1.0, as gazetted, and cannot be changed.</span></div>
       </div>
       {clauses.length > 0 && (
         <div style={{ marginTop: 16 }}>
           <h3 style={{ margin: "0 0 8px" }}>{clauses.length} clause{clauses.length > 1 ? "s" : ""} to check</h3>
-          {clauses.map((c, i) => (
-            <div key={i} className="card intake-clause">
-              <div className="row"><b>{i + 1}.</b><input aria-label={`Clause ${i + 1} part`} value={c.part} onChange={(e) => edit(i, "part", e.target.value)} style={{ width: 200 }} /><input aria-label={`Clause ${i + 1} heading`} value={c.heading} placeholder="Heading" onChange={(e) => edit(i, "heading", e.target.value)} style={{ flex: 1 }} /><button className="btn sm" aria-label={`Remove clause ${i + 1}`} onClick={() => setClauses(clauses.filter((_, j) => j !== i))}><Icon name="x" size={13} /></button></div>
-              <textarea aria-label={`Clause ${i + 1} text`} value={c.text} onChange={(e) => edit(i, "text", e.target.value)} />
-            </div>
-          ))}
-          <button className="btn sm" onClick={() => setClauses([...clauses, { part: clauses.at(-1)?.part ?? "Part I", heading: "", text: "" }])}><Icon name="plus" size={13} /> Add a clause</button>
+          <ClauseEditor clauses={clauses} onChange={setClauses} />
         </div>
       )}
       {error && <div className="err" role="alert" style={{ marginTop: 10 }}>{error}</div>}
-      <div className="row" style={{ marginTop: 16 }}><span className="spacer" /><button className="btn primary" disabled={pending || !clauses.length} onClick={save}>Save gazetted bill</button></div>
+      <div className="row" style={{ marginTop: 16, flexWrap: "wrap" }}>
+        {clauses.length > 0 && <label className="row" style={{ fontSize: 13, gap: 6 }}><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} /> I have checked every clause against the Gazette. It cannot be changed after saving.</label>}
+        <span className="spacer" /><button className="btn primary" disabled={pending || !clauses.length || !checked} onClick={save}>Save gazetted bill</button>
+      </div>
     </div>
   );
 }
 
-type Person = { id: string; name: string; region: string; role: string; title: string | null; holds: string[] };
+type Person = { id: string; name: string; region: string; role: string; title: string | null; holds: string[]; twoFactor: boolean };
 
 function VerifyForm({ p, onDone }: { p: Person; onDone: (m: string) => void }) {
   const [kind, setKind] = useState<"mp" | "office">("mp");
@@ -194,6 +221,30 @@ function VerifyForm({ p, onDone }: { p: Person; onDone: (m: string) => void }) {
           {office === "committee_chair" && <input aria-label="Committee" placeholder="Committee" value={detail} onChange={(e) => setDetail(e.target.value)} />}</>
       )}
       <button className="btn sm primary" disabled={pending} onClick={save}>Verify</button>
+      {error && <div className="err" role="alert" style={{ flexBasis: "100%" }}>{error}</div>}
+    </div>
+  );
+}
+
+/** For someone who lost their phone and their recovery codes. Check who they are first. */
+function ResetTwoFactor({ p, onDone }: { p: Person; onDone: (m: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  if (!p.twoFactor) return null;
+  const reset = () => start(async () => {
+    setError("");
+    const r = await resetTwoFactorAction(p.id, reason);
+    if (!r.ok) return setError(r.error);
+    onDone(`Two-factor sign-in reset for ${p.name}. They set it up again at their next sign-in.`);
+  });
+  if (!open) return <button className="btn sm" onClick={() => setOpen(true)}>Reset two-factor</button>;
+  return (
+    <div className="verify-form">
+      <input aria-label="Reason" placeholder="How you confirmed who they are, for the record" value={reason} onChange={(e) => setReason(e.target.value)} style={{ flex: 1 }} />
+      <button className="btn sm danger" disabled={pending || reason.trim().length < 5} onClick={reset}>Reset</button>
+      <button className="btn sm" onClick={() => setOpen(false)}>Cancel</button>
       {error && <div className="err" role="alert" style={{ flexBasis: "100%" }}>{error}</div>}
     </div>
   );
@@ -232,6 +283,7 @@ function AccountsTab({ affiliations, onDone }: { affiliations: ClerkOffice["affi
           <div key={p.id} className="person-row">
             <div><b>{p.name}</b> <span className="faint" style={{ fontSize: 12 }}>{p.region}{p.title ? ` · ${p.title}` : ""}{p.holds.length ? ` · holds ${p.holds.join(", ")}` : ""}</span></div>
             <VerifyForm p={p} onDone={(m) => { setPeople(null); setQ(""); onDone(m); }} />
+            <ResetTwoFactor p={p} onDone={(m) => { setPeople(null); setQ(""); onDone(m); }} />
           </div>
         )) : <div className="empty" style={{ marginTop: 10 }}>No accounts with that name.</div>)}
       </div>
@@ -251,12 +303,12 @@ function AccountsTab({ affiliations, onDone }: { affiliations: ClerkOffice["affi
   );
 }
 
-export function ClerkOfficeView({ data, initialTab }: { data: ClerkOffice; initialTab: Tab }) {
+export function ClerkOfficeView({ data, initialTab, aiReady, requests }: { data: ClerkOffice; initialTab: Tab; aiReady: boolean; requests: GazettementQueue }) {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>(initialTab);
   const done = (m: string) => { toast(m, "check"); router.refresh(); };
-  const tabs: [Tab, string][] = [["bills", `Gazetted bills · ${data.bills.length}`], ["intake", "New gazetted bill"], ["accounts", "MPs and offices"]];
+  const tabs: [Tab, string][] = [["bills", `Gazetted bills · ${data.bills.length}`], ["intake", "New gazetted bill"], ["gazettement", `Gazettement desk · ${requests.open.length}`], ["accounts", "MPs and offices"]];
   return (
     <div className="page" style={{ maxWidth: 1080 }}>
       <h1>Clerk&apos;s Office</h1>
@@ -265,7 +317,8 @@ export function ClerkOfficeView({ data, initialTab }: { data: ClerkOffice; initi
         {tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} style={{ flex: 1 }} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === "bills" && <BillsTab bills={data.bills} onDone={done} />}
-      {tab === "intake" && <IntakeTab onSaved={(slug) => { toast("Bill saved as version 1.0, as gazetted.", "check"); router.push(`/bills/${slug}`); }} />}
+      {tab === "intake" && <IntakeTab aiReady={aiReady} onSaved={(slug) => { toast("Bill saved as version 1.0, as gazetted.", "check"); router.push(`/bills/${slug}`); }} />}
+      {tab === "gazettement" && <GazettementDesk q={requests} onDone={done} />}
       {tab === "accounts" && <AccountsTab affiliations={data.affiliations} onDone={done} />}
     </div>
   );

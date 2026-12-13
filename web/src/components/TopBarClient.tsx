@@ -21,9 +21,9 @@ export function NavLinks({ links }: { links: L[] }) {
   );
 }
 
-const ROLE_LABEL: Record<string, string> = { citizen: "Verified citizen", clerk: "Merge Panel (Clerk)", speaker: "Speaker & leadership", leader: "House leadership", moderator: "Moderator", admin: "Administrator" };
+const ROLE_LABEL: Record<string, string> = { citizen: "Verified citizen", clerk: "Office of the Clerk", speaker: "Speaker & leadership", leader: "House leadership", moderator: "Moderator", admin: "Administrator" };
 
-export function UserMenu({ initials, name, label, role }: { initials: string; name: string; label: string; role: string }) {
+export function UserMenu({ initials, name, label, role, profileHref }: { initials: string; name: string; label: string; role: string; profileHref: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -40,7 +40,10 @@ export function UserMenu({ initials, name, label, role }: { initials: string; na
           <div className="muted">{ROLE_LABEL[role] ?? role}</div>
           <div className="faint" style={{ marginTop: 6 }}>Shown publicly as: {label}</div>
           <hr />
+          <Link href={profileHref} style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>My contribution activity</Link>
           <Link href="/notifications" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Notifications</Link>
+          <Link href="/account" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Account and privacy</Link>
+          {["admin", "clerk", "speaker"].includes(role) && <Link href="/audit" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Audit log</Link>}
           <form action={signOut}><button className="signout" type="submit"><Icon name="arrow" size={14} /> Sign out</button></form>
         </div>
       )}
