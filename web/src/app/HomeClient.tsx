@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ConsultationDraft, HomeBill } from "@/lib/queries";
-import { STAGES } from "@/lib/domain";
+import { STAGES, stageIndex } from "@/lib/domain";
 import { fmtNum } from "@/lib/text";
 import { Icon } from "@/components/Icon";
 
@@ -13,6 +13,8 @@ type F = (typeof FILTERS)[number][0];
 function matchesFilter(b: HomeBill, f: F) {
   return f === "all" || (f === "open" && b.stage <= 1) || (f === "committee" && b.stage >= 2 && b.stage <= 4) || (f === "floor" && b.stage >= 5 && b.stage <= 7) || (f === "passed" && b.stage >= 8);
 }
+
+const PASSED = stageIndex("passed");
 
 export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; stats: { users: number; proposals: number; bills: number; answeredPct: number }; drafts?: ConsultationDraft[] }) {
   const [q, setQ] = useState("");
@@ -80,6 +82,7 @@ export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; s
               <span className={`pill ${b.open ? "green" : b.stage >= 8 ? "outline" : "blue"}`}>{b.open ? "● Open for input" : STAGES[b.stage]}</span>
               <span className="spacer" /><span className="tag">{b.tags[0]}</span>
             </div>
+            <div className="house-tag">{b.stage >= PASSED ? "Passed by Parliament" : "Gazetted, before Parliament"}</div>
             <h3>{b.title}</h3>
             <p>{b.summary}</p>
             {b.open && (
@@ -106,6 +109,7 @@ export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; s
             {drafts.map((d) => (
               <Link key={d.slug} href={`/bills/${d.slug}`} className="card bill-card" style={{ color: "inherit" }}>
                 <div className="row"><span className="pill violet">Draft, not yet before Parliament</span></div>
+                <div className="draft-tag">Draft by MPs, not a law or a bill before the House yet</div>
                 <h3>{d.title}</h3>
                 <p>{d.summary}</p>
                 <div className="row" style={{ fontSize: 12 }}><b>{d.daysLeft} days left</b><span className="spacer" /><span className="muted">Sponsored by {d.sponsors}</span></div>
@@ -116,7 +120,7 @@ export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; s
         </>
       )}
       <div className="how-band">
-        {[["Read", "Every gazetted bill, clause by clause, with plain-language summaries."], ["Propose", "Suggest to keep, amend, delete or insert a clause — or support an existing proposal."], ["Draft", "Appointed MPs, CSOs and experts turn proposals into change requests."], ["Decide & publish", "The Merge Panel decides, and every proposal gets a public answer."]]
+        {[["Read", "Every gazetted bill, clause by clause, with plain-language summaries."], ["Propose", "Suggest to keep, amend, delete or insert a clause — or support an existing proposal."], ["Draft", "Appointed MPs, CSOs and experts turn proposals into change requests."], ["Decide & publish", "The committee decides, and every proposal gets a public answer."]]
           .map(([h, p], i) => <div className="card" key={h}><div className="n">{i + 1}</div><h4>{h}</h4><p>{p}</p></div>)}
       </div>
     </div>

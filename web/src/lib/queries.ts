@@ -107,7 +107,7 @@ export async function billView(slug: string, user: User | null) {
     canReadReasons,
     moderation: await moderationStats(bill.id),
     slug: bill.slug, title: bill.title, summary: bill.summary, sponsor: bill.sponsor, committee: bill.committee,
-    track: bill.track as "draft" | "gazetted",
+    id: bill.id, stageKey: bill.stage, track: bill.track as "draft" | "gazetted",
     stages: stagesFor(bill.track).map((x) => x.label) as string[],
     draft: people ? {
       sponsors: people[0].map((x) => ({ name: x.name ?? x.user?.fullName ?? (x.user ? publicName(x.user) : "Sponsor"), role: x.role, constituency: x.user?.affiliations[0]?.detail ?? null, caucus: x.user?.affiliations[0]?.extra ?? null })),
@@ -137,7 +137,7 @@ export async function billView(slug: string, user: User | null) {
       supportCount: 0, supported: false, author: "", authorId: "", authorProfile: false, mine: false,
       createdAt: a.createdAt.toISOString(), reported: false, moderation: "hidden", moderationReason: null, appealStatus: null,
     }))),
-    decisions: bill.decisions.map((d) => ({ id: d.id, clauseNum: d.clause.num, clauseHeading: d.clause.heading, targetType: d.targetType, targetRef: d.targetRef, outcome: d.outcome, reason: d.reason, version: d.version, createdAt: d.createdAt.toISOString() })),
+    decisions: bill.decisions.map((d) => ({ id: d.id, clauseNum: d.clause.num, clauseHeading: d.clause.heading, targetType: d.targetType, targetRef: d.targetRef, outcome: d.outcome, reason: d.reason, version: d.version, createdAt: d.createdAt.toISOString(), by: decidedByLabel(d, bill.committee) })),
     versions: bill.versions.map((v) => ({ number: v.number, source: v.source, clauseKey: v.clauseKey, oldText: v.oldText, newText: v.newText, hash: v.hash, createdAt: v.createdAt.toISOString() })),
   };
 }
@@ -168,8 +168,18 @@ export async function draftingView(slug: string, user: User) {
 }
 export type DraftingView = NonNullable<Awaited<ReturnType<typeof draftingView>>>;
 
-export async function mergeQueue() {
+/** Who a decision is attributed to on the public record. */
+function decidedByLabel(d: { targetType: string; decidedAs: string | null; sittingDate: Date | null }, committee: string) {
+  if (d.targetType !== "change_request") return "Committee";
+  const c = committee || "the committee";
+  const who = d.decidedAs === "chair" ? `Chair, ${c}` : d.decidedAs === "clerk" ? `Recorded by the Clerk for ${c}` : c;
+  return d.sittingDate ? `${who}, sitting of ${d.sittingDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` : who;
+}
+
+/** Change requests for the Committee Amendments Desk: every bill for the Clerk, or only the bills before the chair's committees. */
+export async function mergeQueue(committees: "all" | string[] = "all") {
   const crs = await db.changeRequest.findMany({
+    where: committees === "all" ? undefined : { bill: { committee: { in: committees } } },
     orderBy: { createdAt: "desc" },
     include: { bill: true, clause: true, author: true, checkRun: true, links: { include: { proposal: { include: { author: true } } } } },
   });
@@ -187,7 +197,7 @@ export async function mergeQueue() {
       checkEngine: r.checkRun?.engine ?? null, checkModel: r.checkRun?.model ?? null,
       linked: r.links.map((l) => ({ id: l.proposal.id, type: l.proposal.type, reason: l.proposal.reason, status: l.proposal.status, supportCount: l.proposal.supportCount, author: publicName(l.proposal.author) })),
       others: others.map((p) => ({ id: p.id, reason: p.reason, supportCount: p.supportCount })),
-      decision: d ? { outcome: d.outcome, reason: d.reason, by: d.decidedBy.fullName ?? "Merge Panel", at: d.createdAt.toISOString() } : null,
+      decision: d ? { outcome: d.outcome, reason: d.reason, by: `${d.decidedBy.fullName ?? "Committee"} · ${decidedByLabel(d, r.bill.committee)}`, at: d.createdAt.toISOString() } : null,
     };
   }));
 }

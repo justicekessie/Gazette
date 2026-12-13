@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { User } from "@prisma/client";
-import { canDecideGazettement, canMerge, canModerate, canRecordHouseSteps, canViewDashboard } from "@/lib/permissions";
+import { amendmentsScope, canDecideGazettement, canModerate, canPlanBusiness, canRecordHouseSteps, canViewDashboard } from "@/lib/permissions";
 import { publicName } from "@/lib/domain";
 import { db } from "@/lib/db";
 import { draftableBillIds, isMP } from "@/lib/permissions";
@@ -11,7 +11,9 @@ import { NotificationBell } from "./NotificationBell";
 
 export async function TopBar({ user, demo }: { user: User | null; demo: boolean }) {
   const drafting = await draftableBillIds(user);
-  const openCRs = canMerge(user) ? await db.changeRequest.count({ where: { status: "open" } }) : 0;
+  const scope = await amendmentsScope(user);
+  const amendDesk = scope === "all" || scope.length > 0;
+  const openCRs = amendDesk ? await db.changeRequest.count({ where: { status: "open", ...(scope === "all" ? {} : { bill: { committee: { in: scope } } }) } }) : 0;
   const modQueue = canModerate(user)
     ? (await db.proposal.count({ where: { OR: [{ moderation: "held" }, { moderation: "visible", reports: { some: { resolvedAt: null } } }] } })) + (await db.appeal.count({ where: { status: "open" } }))
     : 0;
@@ -24,13 +26,15 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
   const unread = user ? await db.notification.count({ where: { userId: user.id, readAt: null } }) : 0;
   const links = [
     { href: "/", label: "Bills", icon: "book" as const, match: ["/", "/bills"] },
+    { href: "/ideas", label: "Bill ideas", icon: "bulb" as const, match: ["/ideas"] },
     ...(drafting === "all" || drafting.length ? [{ href: "/drafting", label: "Drafting Room", icon: "branch" as const, match: ["/drafting"] }] : []),
     ...(canRecordHouseSteps(user) ? [{ href: "/clerk", label: "Clerk's Office", icon: "doc" as const, match: ["/clerk"] }] : []),
     ...(!canRecordHouseSteps(user) && (await hasDraftDesk(user)) ? [{ href: "/drafts", label: "Drafts", icon: "doc" as const, match: ["/drafts", "/import"], count: draftInvites }] : []),
-    ...(canMerge(user) ? [{ href: "/merge", label: "Merge Panel", icon: "merge" as const, match: ["/merge"], count: openCRs }] : []),
+    ...(amendDesk ? [{ href: "/merge", label: "Amendments Desk", icon: "merge" as const, match: ["/merge"], count: openCRs }] : []),
     ...(canModerate(user) ? [{ href: "/moderation", label: "Moderation", icon: "shield" as const, match: ["/moderation"], count: modQueue }] : []),
     ...(canDecideGazettement(user) ? [{ href: "/speaker", label: "Speaker's Desk", icon: "scale" as const, match: ["/speaker"], count: speakerQueue }] : []),
     ...(canViewDashboard(user) ? [{ href: "/dashboard", label: "Leadership", icon: "chart" as const, match: ["/dashboard"] }] : []),
+    ...((await canPlanBusiness(user)) ? [{ href: "/business", label: "House business", icon: "calendar" as const, match: ["/business"] }] : []),
     { href: "/how", label: "How it works", icon: "info" as const, match: ["/how"] },
   ];
   const initials = (user?.fullName ?? "Verified Citizen").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").slice(0, 2) || "VC";

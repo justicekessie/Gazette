@@ -21,7 +21,7 @@ export function inputOpen(bill: Window, now = new Date()) {
   return stageOpen && !!bill.inputOpensAt && !!bill.inputClosesAt && now >= bill.inputOpensAt && now < bill.inputClosesAt;
 }
 
-/** Merge Panel and leadership stay neutral: they cannot submit proposals in an official capacity. */
+/** The Clerk, the Speaker and moderators stay neutral: they cannot submit proposals in an official capacity. */
 export function canPropose(u: U, bill: Window) {
   return !!u && !isOfficial(u) && inputOpen(bill);
 }
@@ -89,6 +89,43 @@ export async function canSeeBill(u: Affiliated, bill: Pick<Bill, "id" | "track" 
   if (bill.visibility === "invited")
     return !!(await db.billMember.findFirst({ where: { billId: bill.id, userId: u.id, acceptedAt: { not: null }, revokedAt: null } }));
   return false;
+}
+
+/** Committees whose chair this person is (verified office "committee_chair", committee in extra). */
+export async function committeesChaired(u: Affiliated) {
+  return (await affiliations(u, "office")).filter((a) => a.detail === "committee_chair" && a.extra).map((a) => a.extra!);
+}
+
+/**
+ * Committee Amendments Desk. The committee chair decides amendments to bills before their committee;
+ * the Clerk records a decision on the committee's behalf, with the sitting at which it was taken.
+ */
+export async function amendmentsScope(u: (Affiliated & { role: string }) | null | undefined): Promise<"all" | string[]> {
+  if (!u) return [];
+  if (u.role === "clerk" || u.role === "admin") return "all";
+  return committeesChaired(u);
+}
+export async function canUseAmendmentsDesk(u: (Affiliated & { role: string }) | null | undefined) {
+  const s = await amendmentsScope(u);
+  return s === "all" || s.length > 0;
+}
+export async function canDecideAmendment(u: (Affiliated & { role: string }) | null | undefined, bill: Pick<Bill, "committee">) {
+  const s = await amendmentsScope(u);
+  return s === "all" || (!!bill.committee && s.includes(bill.committee));
+}
+
+/** The caucus a House leader leads: from their office, else from their own MP seat. */
+export async function leaderCaucus(u: Affiliated): Promise<string | null> {
+  const offices = await affiliations(u, "office");
+  if (offices.some((a) => a.detail === "majority_leader")) return "majority";
+  if (offices.some((a) => a.detail === "minority_leader")) return "minority";
+  return null;
+}
+/** House business: leaders plan the Order Paper; the Speaker and Clerk see it too. */
+export async function canPlanBusiness(u: (Affiliated & { role: string }) | null | undefined) {
+  if (!u) return false;
+  if (["leader", "speaker", "clerk", "admin"].includes(u.role)) return true;
+  return !!(await leaderCaucus(u));
 }
 
 /** The Speaker approves gazettement and refers bills; the Clerk records notices and stage steps. */

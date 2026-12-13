@@ -84,6 +84,7 @@ model User {
   draftSuggestions     DraftSuggestion[]    @relation("SuggestionAuthor")
   draftComments        DraftComment[]       @relation("DraftCommentAuthor")
   clauseVotes          ClauseVote[]
+  minorityStatements   MinorityStatement[]
 }
 
 /// A verified capacity a person holds: an MP (constituency, caucus), a CSO, an expert, or an
@@ -188,6 +189,7 @@ model Bill {
   gazetteNotice       GazetteNotice?
   gazettementRequests GazettementRequest[]
   fromIdea            BillIdea?
+  minorityStatements  MinorityStatement[]
   plainSummaries      PlainSummary[]
   votes               ClauseVote[]
   smsSubscriptions    SmsSubscription[]
@@ -355,6 +357,8 @@ model BillIdea {
   proposal      String
   /// open | adopted | closed
   status        String   @default("open")
+  /// Topic tags, comma separated, to help MPs find ideas.
+  tags          String   @default("")
   adoptedBillId String?  @unique
   adoptedBill   Bill?    @relation(fields: [adoptedBillId], references: [id], onDelete: SetNull)
   adoptedById   String?
@@ -616,8 +620,28 @@ model Decision {
   reason      String
   decidedById String
   decidedBy   User     @relation(fields: [decidedById], references: [id])
+  /// For change requests: "chair" (the committee chair decided) or "clerk" (recorded on the committee's decision).
+  decidedAs   String?
+  /// The committee sitting at which the amendment was decided.
+  sittingDate DateTime?
   version     String
   createdAt   DateTime @default(now())
+
+  @@index([billId])
+}
+
+/// A minority view on a committee's report, filed by MPs who dissent. Public and part of the record.
+model MinorityStatement {
+  id          String    @id @default(cuid())
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id])
+  body        String
+  /// Names of other MPs who join the statement, as written by the author.
+  joinedBy    String    @default("")
+  createdAt   DateTime  @default(now())
+  withdrawnAt DateTime?
 
   @@index([billId])
 }

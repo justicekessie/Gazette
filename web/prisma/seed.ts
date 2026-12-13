@@ -164,7 +164,7 @@ async function main() {
     });
     accounts.set(a.card, u);
   }
-  const [citizen, mp, cso, expert, clerk, , speaker] = DEMO_ACCOUNTS.map((a) => accounts.get(a.card)!);
+  const [citizen, mp, cso, expert, clerk, , speaker, majorityLeader, chair] = DEMO_ACCOUNTS.map((a) => accounts.get(a.card)!);
   // A second moderator, so seeded removals can be appealed to the demo moderator.
   const mod2 = await db.user.create({ data: { ghanaCardHash: hmac("seed-moderator-2"), phoneHash: hmac("seed-moderator-2"), region: "Greater Accra", role: "moderator", fullName: "Esi Mensah", title: "Moderation team (sample)", displayMode: "full" } });
 
@@ -205,7 +205,6 @@ async function main() {
 
   // Verified capacities: MPs, a CSO, an expert, the Speaker's office, and both House leaders.
   const verified = { verifiedById: clerk.id, verifiedAt: days(-200) };
-  const majorityLeader = await db.user.create({ data: { ghanaCardHash: hmac("seed-majority-leader"), phoneHash: hmac("seed-majority-leader"), region: "Ashanti", role: "leader", fullName: "Hon. Kwame Mensah", title: "Majority Leader (sample)", displayMode: "full" } });
   const minorityLeader = await db.user.create({ data: { ghanaCardHash: hmac("seed-minority-leader"), phoneHash: hmac("seed-minority-leader"), region: "Northern", role: "leader", fullName: "Hon. Fatima Iddrisu", title: "Minority Leader (sample)", displayMode: "full" } });
   await db.affiliation.createMany({ data: [
     { userId: mp.id, kind: "mp", detail: "Sample North (sample constituency)", extra: "majority", ...verified },
@@ -214,6 +213,8 @@ async function main() {
     { userId: minorityLeader.id, kind: "mp", detail: "Sample South (sample constituency)", extra: "minority", ...verified },
     { userId: minorityLeader.id, kind: "office", detail: "minority_leader", ...verified },
     { userId: speaker.id, kind: "office", detail: "speaker", ...verified },
+    { userId: chair.id, kind: "mp", detail: "Sample East (sample constituency)", extra: "minority", ...verified },
+    { userId: chair.id, kind: "office", detail: "committee_chair", extra: "Committee on Communications", ...verified },
     { userId: cso.id, kind: "cso", detail: "Open Data Coalition (sample)", ...verified },
     { userId: expert.id, kind: "expert", detail: "Legislative drafting", ...verified },
   ] });
@@ -426,6 +427,28 @@ async function main() {
   const lib1 = await createProposal(synth[50], { billSlug: "community-libraries", clauseKey: "s2", type: "amend", text: "A public library established under section 1 shall open for not less than forty hours each week, including at least four hours on Saturday and two evenings until 8 p.m.", reason: "Working people and students cannot visit during office hours." }, noAI);
   for (const u of synth.slice(51, 63)) await toggleSupport(u, lib1.id);
   await createProposal(synth[64], { billSlug: "community-libraries", clauseKey: "s1", type: "keep", reason: "Our district has no library at all. Keep this duty exactly as it is." }, noAI);
+  // Bill ideas from the public; one adopted as the Community Libraries draft, with its author credited.
+  const libDraft = await db.bill.findUniqueOrThrow({ where: { slug: "community-libraries" } });
+  await db.billIdea.createMany({ data: [
+    { authorId: citizen.id, title: "Free sanitary pads in public basic schools", tags: "Education,Health", createdAt: days(-12),
+      problem: "Many girls miss several school days every month because their families cannot afford sanitary pads, and they fall behind in class.",
+      proposal: "Require the Ghana Education Service to supply free sanitary pads in every public basic and junior high school, funded through the school capitation grant." },
+    { authorId: cso.id, title: "Publish every public contract above GH₵1 million", tags: "Transparency,Procurement", createdAt: days(-6),
+      problem: "Large public contracts are hard to find, so citizens and journalists cannot check what was bought, from whom, or at what price.",
+      proposal: "Require every public body to publish contracts above GH₵1 million, with the price and the supplier, on one open website within 30 days of signing." },
+    { authorId: synth[3].id, title: "Speed humps near every school on a highway", tags: "Transport,Safety", createdAt: days(-3),
+      problem: "Children crossing highways to reach school are often hit by speeding vehicles, especially in towns the highway passes through.",
+      proposal: "Make the Ghana Highway Authority put speed humps, signs and a marked crossing within 200 metres of every school gate on a highway." },
+  ] });
+  await db.billIdea.create({ data: { authorId: synth[7].id, title: "A library in every district", tags: "Education,Local government", createdAt: days(-50), status: "adopted", adoptedBillId: libDraft.id, adoptedById: mp.id,
+    problem: "Most districts have no public library, so children and adults outside the big cities have nowhere to borrow books or study.",
+    proposal: "Make each District Assembly run at least one free public library, with support from the Ghana Library Authority." } });
+
+  // A minority view on the Road Traffic (Amendment) Bill's committee report.
+  const road = bills.get("road-traffic-amendment")!;
+  await db.minorityStatement.create({ data: { billId: road.id, authorId: minorityLeader.id, joinedBy: "Hon. Abla Dzifa (sample)", createdAt: days(-20),
+    body: "We support safer roads, but we cannot support the report's recommendation to double spot fines for commercial drivers without a review of how fines are collected. The committee heard evidence that roadside collection invites abuse. We ask the House to require electronic payment of all fines before any increase takes effect." } });
+
   console.log(`Seeded ${BILLS.length} bills, ${await db.proposal.count()} proposals and replies, ${voteCount + 46} clause votes, ${await db.user.count()} users, ${crs.length} change requests, ${await db.notification.count()} notifications.`);
 }
 
