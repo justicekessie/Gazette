@@ -91,6 +91,7 @@ export const PUBLIC_ACTIONS = [
   "bill.intake", "bill.stage", "bill.input_window", "bill.import_version", "bill.import_draft",
   "change_request.decide", "proposal.respond", "summary.approve", "summary.unpublish",
   "gazette.notice", "gazettement.request", "gazettement.decide", "gazettement.return", "gazettement.withdraw",
+  "gazettement.check", "gazettement.advice", "bill.urgency", "bill.referral",
   "votes.review", "votes.review_cleared",
 ] as const;
 
@@ -116,6 +117,13 @@ export const ACTION_LABEL: Record<string, string> = {
   "gazette.notice": "Gazette notice recorded",
   "gazettement.request": "Gazettement requested",
   "gazettement.decide": "Speaker's decision on gazettement",
+  "gazettement.check": "Clerk checked the gazettement pack",
+  "gazettement.advice": "Committee on Private Members' Bills advice recorded",
+  "gazettement.return": "Gazettement Request returned",
+  "gazettement.withdraw": "Gazettement Request withdrawn",
+  "bill.urgency": "Urgency certified or withdrawn",
+  "bill.referral": "Referred to committee",
+  "draft.sign_off": "Sponsor signed off the final text",
   "affiliation.verify": "Affiliation verified",
   "affiliation.revoke": "Affiliation revoked",
   "appointment.create": "Drafting rights granted",

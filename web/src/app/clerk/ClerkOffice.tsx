@@ -13,9 +13,11 @@ import { ClauseEditor, type EditableClause } from "@/components/ClauseEditor";
 import { FileImport, IMPORT_STASH, ImportNotes } from "@/components/FileImport";
 import type { ParsedImport } from "@/lib/import/types";
 import { useToast } from "@/components/Toaster";
+import type { GazettementQueue } from "@/lib/services/gazettement";
+import { GazettementDesk } from "./GazettementDesk";
 
 type Bill = ClerkOffice["bills"][number];
-type Tab = "bills" | "intake" | "accounts";
+type Tab = "bills" | "intake" | "accounts" | "gazettement";
 const today = () => new Date().toISOString().slice(0, 10);
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 const OFFICE_LABEL: Record<string, string> = { speaker: "Speaker", majority_leader: "Majority Leader", minority_leader: "Minority Leader", committee_chair: "Committee chair", clerk: "Clerk" };
@@ -276,12 +278,12 @@ function AccountsTab({ affiliations, onDone }: { affiliations: ClerkOffice["affi
   );
 }
 
-export function ClerkOfficeView({ data, initialTab, aiReady }: { data: ClerkOffice; initialTab: Tab; aiReady: boolean }) {
+export function ClerkOfficeView({ data, initialTab, aiReady, requests }: { data: ClerkOffice; initialTab: Tab; aiReady: boolean; requests: GazettementQueue }) {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>(initialTab);
   const done = (m: string) => { toast(m, "check"); router.refresh(); };
-  const tabs: [Tab, string][] = [["bills", `Gazetted bills · ${data.bills.length}`], ["intake", "New gazetted bill"], ["accounts", "MPs and offices"]];
+  const tabs: [Tab, string][] = [["bills", `Gazetted bills · ${data.bills.length}`], ["intake", "New gazetted bill"], ["gazettement", `Gazettement desk · ${requests.open.length}`], ["accounts", "MPs and offices"]];
   return (
     <div className="page" style={{ maxWidth: 1080 }}>
       <h1>Clerk&apos;s Office</h1>
@@ -291,6 +293,7 @@ export function ClerkOfficeView({ data, initialTab, aiReady }: { data: ClerkOffi
       </div>
       {tab === "bills" && <BillsTab bills={data.bills} onDone={done} />}
       {tab === "intake" && <IntakeTab aiReady={aiReady} onSaved={(slug) => { toast("Bill saved as version 1.0, as gazetted.", "check"); router.push(`/bills/${slug}`); }} />}
+      {tab === "gazettement" && <GazettementDesk q={requests} onDone={done} />}
       {tab === "accounts" && <AccountsTab affiliations={data.affiliations} onDone={done} />}
     </div>
   );

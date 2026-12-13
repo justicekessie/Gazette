@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { User } from "@prisma/client";
-import { canMerge, canModerate, canRecordHouseSteps, canViewDashboard } from "@/lib/permissions";
+import { canDecideGazettement, canMerge, canModerate, canRecordHouseSteps, canViewDashboard } from "@/lib/permissions";
 import { publicName } from "@/lib/domain";
 import { db } from "@/lib/db";
 import { draftableBillIds, isMP } from "@/lib/permissions";
@@ -20,6 +20,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
   const draftInvites = user
     ? (await db.sponsorship.count({ where: { userId: user.id, acceptedAt: null, declinedAt: null, withdrawnAt: null, bill: { track: "draft" } } })) + (await db.billMember.count({ where: { userId: user.id, acceptedAt: null, revokedAt: null, bill: { track: "draft" } } }))
     : 0;
+  const speakerQueue = canDecideGazettement(user) ? await db.gazettementRequest.count({ where: { status: "submitted", committeeAdvice: { not: null } } }) : 0;
   const unread = user ? await db.notification.count({ where: { userId: user.id, readAt: null } }) : 0;
   const links = [
     { href: "/", label: "Bills", icon: "book" as const, match: ["/", "/bills"] },
@@ -28,6 +29,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
     ...(!canRecordHouseSteps(user) && (await hasDraftDesk(user)) ? [{ href: "/drafts", label: "Drafts", icon: "doc" as const, match: ["/drafts", "/import"], count: draftInvites }] : []),
     ...(canMerge(user) ? [{ href: "/merge", label: "Merge Panel", icon: "merge" as const, match: ["/merge"], count: openCRs }] : []),
     ...(canModerate(user) ? [{ href: "/moderation", label: "Moderation", icon: "shield" as const, match: ["/moderation"], count: modQueue }] : []),
+    ...(canDecideGazettement(user) ? [{ href: "/speaker", label: "Speaker's Desk", icon: "scale" as const, match: ["/speaker"], count: speakerQueue }] : []),
     ...(canViewDashboard(user) ? [{ href: "/dashboard", label: "Leadership", icon: "chart" as const, match: ["/dashboard"] }] : []),
     { href: "/how", label: "How it works", icon: "info" as const, match: ["/how"] },
   ];

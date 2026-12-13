@@ -210,6 +210,9 @@ model Sponsorship {
   acceptedAt  DateTime?
   declinedAt  DateTime?
   withdrawnAt DateTime?
+  /// The draft version this sponsor signed off as final, for a Gazettement Request.
+  signedOffVersion String?
+  signedOffAt      DateTime?
   createdAt   DateTime  @default(now())
 
   @@unique([billId, userId])
@@ -322,8 +325,15 @@ model GazettementRequest {
   /// submitted | returned | approved | declined | withdrawn | published
   status          String    @default("submitted")
   clerkCheckedAt  DateTime?
+  clerkCheckedById String?
+  /// The Clerk's note on the pack, e.g. what is missing when it is returned as incomplete.
+  clerkNote       String?
   /// Advice of the Committee on Private Members' Bills, as recorded by the Clerk.
   committeeAdvice String?
+  /// JSON array of clauses the automatic Article 108 screen flagged when the request was filed.
+  article108Flags String    @default("[]")
+  /// The Speaker's determination: true = no tax or charge on public funds; false = offends Article 108.
+  article108Clear Boolean?
   /// The Speaker's Article 108 determination and reason.
   article108View  String?
   decisionReason  String?

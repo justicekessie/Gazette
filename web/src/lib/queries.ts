@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
 import { db } from "./db";
-import { houseStagesThrough, isStage, publicName, REGIONS, stageIndex, stageLabel, stagesFor, type CheckFlag, type ScreenFlag } from "./domain";
+import { HOUSE_STAGES, houseStagesThrough, isStage, publicName, REGIONS, stageIndex, stageLabel, stagesFor, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
 import { canEditSummariesFor, publishedSummaries } from "./services/summaries";
 import { billVoteResults, canReadVoteReasons, myClauseVotes } from "./services/clause-votes";
@@ -285,7 +285,7 @@ export async function clerkOffice() {
     db.bill.findMany({
       where: { track: "gazetted" },
       orderBy: { gazettedAt: "desc" },
-      include: { gazetteNotice: true, stageEvents: { orderBy: { occurredAt: "desc" }, take: 1 } },
+      include: { gazetteNotice: true, stageEvents: { where: { stage: { in: HOUSE_STAGES.map((s) => s.key as string) } }, orderBy: { occurredAt: "desc" }, take: 1 } },
     }),
     db.affiliation.findMany({ where: { revokedAt: null, verifiedAt: { not: null } }, include: { user: true }, orderBy: [{ kind: "asc" }, { createdAt: "desc" }] }),
   ]);

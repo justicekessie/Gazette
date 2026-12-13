@@ -3,19 +3,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import type { DraftWorkspace } from "@/lib/services/drafts";
+import type { ReadinessView } from "@/lib/services/gazettement";
 import { DRAFT_STAGES, PROPOSAL_STATUS_LABEL, cap, stageLabel } from "@/lib/domain";
 import { fmtDate } from "@/lib/text";
 import {
   closeConsultationAction, commentAction, decideSuggestionAction, editClauseAction, findCollaboratorsAction, inviteCoSponsorAction, inviteMemberAction,
   moveClauseAction, openConsultationAction, removeMemberAction, resolveCommentAction, respondConsultationAction, respondMemberAction, respondSponsorAction,
   saveVersionAction, setDraftStageAction, setVisibilityAction, suggestAction, updatePackAction, withdrawSponsorAction, withdrawSuggestionAction,
+  requestGazettementAction, signOffAction, withdrawGazettementAction,
 } from "../actions";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toaster";
 
 type W = DraftWorkspace;
 type Clause = W["clauses"][number];
-type Tab = "text" | "people" | "pack" | "consultation" | "versions";
+type Tab = "text" | "people" | "pack" | "consultation" | "readiness" | "versions";
 type Result = { ok: true } | { ok: false; error: string };
 
 const MEMO: [keyof W["pack"]["memorandum"], string, string][] = [
@@ -410,6 +412,64 @@ function ConsultationTab({ w }: { w: W }) {
   );
 }
 
+const REQ_STATUS: Record<string, [string, string]> = {
+  submitted: ["With the Clerk and the Speaker", "gold"], approved: ["Approved by the Speaker: awaiting the Gazette", "green"],
+  returned: ["Returned", "red"], declined: ["Declined", "red"], withdrawn: ["Withdrawn", "outline"], published: ["Gazetted", "green"],
+};
+
+function ReadinessTab({ w, r, me }: { w: W; r: ReadinessView; me: string }) {
+  const lead = w.role === "lead";
+  const mine = r.sponsors.find((s) => s.userId === me);
+  const { act, pending, error } = useAct();
+  const open = r.requests.find((q) => q.status === "submitted" || q.status === "approved");
+  const conflicts = r.screen.filter((f) => f.level === "conflict");
+  return (
+    <div className="ws-grid">
+      <div className="card" style={{ padding: 16 }}>
+        <h3 style={{ marginTop: 0 }}>Readiness checklist</h3>
+        <p className="faint" style={{ marginTop: 0 }}>Everything the Speaker needs before approving gazettement. When every item is ticked, the lead sponsor files the request and the text freezes.</p>
+        <ul className="checklist">
+          {r.items.map((i) => (
+            <li key={i.key} className={i.done ? "done" : ""}><span className="tick">{i.done ? "✓" : "○"}</span><div><b>{i.label}</b>{i.detail && <div className="faint" style={{ fontSize: 12 }}>{i.detail}</div>}</div></li>
+          ))}
+        </ul>
+        {mine && mine.role === "co" && (
+          mine.signedOffVersion === r.version
+            ? <div className="flag ok"><Icon name="check" /><div><b>You signed off v{r.version}.</b>If the text changes and a new version is saved, you will be asked again.</div></div>
+            : <button className="btn" disabled={pending} onClick={() => act(() => signOffAction(w.slug), `You signed off v${r.version}.`)}>Sign off v{r.version} as final</button>
+        )}
+        {lead && !open && <button className="btn primary" disabled={pending || !r.ready} onClick={() => act(() => requestGazettementAction(w.slug), "Request filed. The text is frozen.")} style={{ marginTop: 10 }}>Request gazettement</button>}
+        {lead && open?.status === "submitted" && <button className="btn" disabled={pending} onClick={() => act(() => withdrawGazettementAction(w.slug), "Request withdrawn. You can edit the text again.")} style={{ marginTop: 10 }}>Withdraw request</button>}
+        <Err e={error} />
+      </div>
+      <div>
+        <div className="card" style={{ padding: 16, marginBottom: 14 }}>
+          <h3 style={{ marginTop: 0 }}>Article 108 screen</h3>
+          <p className="faint" style={{ marginTop: 0 }}>A private member’s bill cannot impose a tax, charge the Consolidated Fund or other public funds, withdraw public money, or remit a debt owed to the Government. This automatic screen flags wording to check. The Speaker makes the determination.</p>
+          {r.screen.length ? r.screen.map((f, i) => (
+            <div key={i} className={`flag ${f.level}`} style={{ marginTop: 6 }}><Icon name={f.level === "conflict" ? "alert" : "info"} /><div><b>Clause {f.num}, {f.heading}</b>{f.reason} <span className="faint">“{f.match}”</span></div></div>
+          )) : <div className="flag ok"><Icon name="check" /><div><b>Nothing flagged.</b>The screen found no wording that looks like a tax or a charge on public funds.</div></div>}
+          {conflicts.length > 0 && <p className="err">Clauses marked in red are likely to stop the Speaker approving the bill.</p>}
+        </div>
+        <div className="card" style={{ padding: 16 }}>
+          <h3 style={{ marginTop: 0 }}>Requests</h3>
+          {r.requests.length ? r.requests.map((q) => (
+            <div key={q.id} className="ws-suggestion">
+              <div className="row" style={{ gap: 6 }}><span className={`pill ${REQ_STATUS[q.status]?.[1] ?? ""}`}>{REQ_STATUS[q.status]?.[0] ?? q.status}</span><span className="faint" style={{ fontSize: 12 }}>v{q.frozenVersion} · filed {fmtDate(q.createdAt)}</span></div>
+              <ol className="req-steps">
+                <li className={q.clerkCheckedAt ? "done" : ""}>Clerk checks the pack{q.clerkCheckedAt && `: ${fmtDate(q.clerkCheckedAt)}`}{q.clerkNote && <div className="faint">“{q.clerkNote}”</div>}</li>
+                <li className={q.committeeAdvice ? "done" : ""}>Committee on Private Members’ Bills advises{q.committeeAdvice && <div className="faint">“{q.committeeAdvice}”</div>}</li>
+                <li className={q.decidedAt ? "done" : ""}>Speaker decides{q.decidedAt && `: ${fmtDate(q.decidedAt)}`}{q.decisionReason && <div className="faint">“{q.decisionReason}”{q.article108View && <> Article 108: {q.article108View}</>}</div>}</li>
+                <li className={q.status === "published" ? "done" : ""}>Clerk records the Gazette notice</li>
+              </ol>
+            </div>
+          )) : <div className="empty">No request filed yet.</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Invitation({ w }: { w: W }) {
   const [interest, setInterest] = useState("");
   const { act, pending, error } = useAct();
@@ -431,9 +491,9 @@ function Invitation({ w }: { w: W }) {
   );
 }
 
-export function Workspace({ w, initialTab }: { w: W; initialTab: Tab }) {
+export function Workspace({ w, r, me, initialTab }: { w: W; r: ReadinessView; me: string; initialTab: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
-  const tabs: [Tab, string][] = [["text", "Text"], ["people", `People · ${w.sponsors.length + w.members.length}`], ["pack", "Memorandum and pack"], ["consultation", "Consultation"], ["versions", "Versions"]];
+  const tabs: [Tab, string][] = [["text", "Text"], ["people", `People · ${w.sponsors.length + w.members.length}`], ["pack", "Memorandum and pack"], ["consultation", "Consultation"], ["readiness", "Readiness and gazettement"], ["versions", "Versions"]];
   const openSuggestions = w.suggestions.filter((s) => s.status === "open").length;
   return (
     <div className="page" style={{ maxWidth: 1040 }}>
@@ -461,6 +521,7 @@ export function Workspace({ w, initialTab }: { w: W; initialTab: Tab }) {
           {tab === "people" && <PeopleTab w={w} />}
           {tab === "pack" && <PackTab w={w} />}
           {tab === "consultation" && <ConsultationTab w={w} />}
+          {tab === "readiness" && <ReadinessTab w={w} r={r} me={me} />}
           {tab === "versions" && (
             <table className="t"><thead><tr><th>Version</th><th>Label</th><th>Saved</th><th>Fingerprint</th></tr></thead>
               <tbody>{w.versions.map((v) => <tr key={v.number + v.hash}><td><b>v{v.number}</b></td><td>{v.label}</td><td>{fmtDate(v.createdAt)}</td><td className="faint" style={{ fontFamily: "monospace" }}>{v.hash}</td></tr>)}</tbody></table>

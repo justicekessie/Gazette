@@ -10,6 +10,7 @@ import { recordVersion } from "../src/lib/services/versions";
 import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
 import { respondToProposal } from "../src/lib/services/merge";
 import { createProposal, createReply, toggleSupport } from "../src/lib/services/proposals";
+import { article108Screen } from "../src/lib/services/gazettement";
 import { appealRemoval, escalateProposal, moderateProposal, reportProposal } from "../src/lib/services/moderation";
 import { toggleFollow } from "../src/lib/services/notifications";
 import { DEMO_ACCOUNTS } from "../src/lib/demo";
@@ -242,6 +243,39 @@ async function main() {
   }) } });
   await db.draftSuggestion.create({ data: { billId: draft.id, clauseKey: "s3", kind: "amend", text: "The owner of an existing building to which this Act applies shall make the building accessible within three years after the commencement of this Act, and shall publish a plan for doing so within one year.", note: "Five years repeats the delay of Act 715. A published plan lets the public track progress.", authorId: cso.id, createdAt: days(-6) } });
   await db.draftComment.create({ data: { billId: draft.id, clauseKey: "s2", authorId: cso.id, body: "Should the standards cite the Ghana Building Code accessibility chapter rather than leave it all to an LI?", createdAt: days(-5) } });
+
+  // A third draft whose sponsors have asked for gazettement: checked by the Clerk, advised by the committee, waiting for the Speaker.
+  const tenancy = await db.bill.create({
+    data: {
+      slug: "tenancy-deposits", title: "Tenancy Deposits Protection Bill, 2026",
+      summary: "Caps rent advances at six months and requires landlords to return deposits within fourteen days of a tenancy ending.",
+      sponsor: "Hon. Kofi Asante (sample)", committee: "", tags: "Housing", track: "draft", billType: "private_member", visibility: "invited",
+      stage: "gazettement_requested", currentVersion: "0.3", inputOpensAt: days(-60), inputClosesAt: days(-30),
+      memorandum: JSON.stringify({
+        policy: "Tenants should not have to pay years of rent in advance to secure a home, and deposits should come back promptly.",
+        defects: "The Rent Act, 1963 (Act 220) limits advances to six months but has no workable remedy, so two-year advances are common.",
+        remedy: "A clear cap with a civil remedy before the Rent Control Department, and a fourteen-day deadline for returning deposits.",
+        need: "Rents in Accra and Kumasi have risen sharply and young workers are locked out of the market.",
+      }),
+      fiscalImpact: "The Bill places duties on landlords only. Rent Control already hears disputes; no new office, fund or charge on public funds is created.",
+      legalOpinion: "The Bill is within the competence of a private member: it imposes no tax and makes no charge on the Consolidated Fund. Clause 3 should cross-refer to Act 220.",
+      consultationReport: "312 citizens took part. Most supported the six-month cap; landlords asked for a longer deposit deadline, which we did not adopt, and for a defence where the tenant leaves damage, which we added in clause 2(2).",
+      clauses: { create: [
+        { key: "s1", num: 1, part: "Part I", heading: "Limit on rent advance", order: 0, text: "A landlord shall not demand or accept rent in advance for a period of more than six months." },
+        { key: "s2", num: 2, part: "Part I", heading: "Return of deposits", order: 1, text: "(1) A landlord shall return a tenant's deposit within fourteen days after the tenancy ends. (2) A landlord may withhold the cost of repairing damage caused by the tenant, with a written account." },
+        { key: "s3", num: 3, part: "Part I", heading: "Remedy", order: 2, text: "A tenant may apply to the Rent Control Department for an order for the refund of any amount taken in breach of this Act." },
+      ] },
+    },
+  });
+  for (const [n, label] of [["0.1", "First text"], ["0.2", "After consultation"], ["0.3", "Final text"]] as const) await recordVersion(db, tenancy, n, `draft: ${label}`);
+  await db.sponsorship.create({ data: { billId: tenancy.id, userId: mp.id, role: "lead", acceptedAt: days(-90), signedOffVersion: "0.3", signedOffAt: days(-6) } });
+  await db.sponsorship.create({ data: { billId: tenancy.id, userId: minorityLeader.id, role: "co", invitedById: mp.id, acceptedAt: days(-85), signedOffVersion: "0.3", signedOffAt: days(-7) } });
+  for (const [stage, d] of [["drafting", -90], ["consultation", -60], ["readiness", -20], ["gazettement_requested", -6]] as const) await db.stageEvent.create({ data: { billId: tenancy.id, stage, occurredAt: days(d), recordedById: mp.id } });
+  await db.gazettementRequest.create({ data: {
+    billId: tenancy.id, requestedById: mp.id, frozenVersion: "0.3", createdAt: days(-6),
+    article108Flags: JSON.stringify(article108Screen((await db.clause.findMany({ where: { billId: tenancy.id } })).map((c) => ({ key: c.key, num: c.num, heading: c.heading, text: c.text })))),
+    clerkCheckedAt: days(-4), clerkCheckedById: clerk.id, committeeAdvice: "The Committee on Private Members' Bills advises that the Bill may proceed and is not a money bill.",
+  } });
 
   // A second draft, open to citizens for public consultation.
   const consult = await db.bill.create({

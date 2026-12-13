@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { currentUser } from "@/lib/auth";
 import { DomainError, toResult, type ActionResult } from "@/lib/errors";
 import * as drafts from "@/lib/services/drafts";
+import * as gz from "@/lib/services/gazettement";
 
 async function requireUser() {
   const u = await currentUser();
@@ -44,3 +45,6 @@ export async function closeConsultationAction(slug: string) { return run(slug, (
 export async function setDraftStageAction(slug: string, stage: "drafting" | "readiness") { return run(slug, (u) => drafts.setDraftStage(u, slug, stage)); }
 export async function respondConsultationAction(slug: string, proposalId: string, outcome: "adopted" | "partly_adopted" | "not_adopted", reason: string) { return run(slug, (u) => drafts.respondToConsultation(u, proposalId, outcome, reason)); }
 export async function findCollaboratorsAction(slug: string, q: string) { return toResult(async () => drafts.findCollaborators(await requireUser(), slug, q)); }
+export async function signOffAction(slug: string) { return run(slug, (u) => gz.signOff(u, slug)); }
+export async function requestGazettementAction(slug: string) { return run(slug, async (u) => { await gz.requestGazettement(u, slug); }); }
+export async function withdrawGazettementAction(slug: string) { return run(slug, (u) => gz.withdrawGazettement(u, slug)); }
