@@ -133,7 +133,7 @@ Reference law lives in the `ReferenceDoc` table. The seeded entries are **sample
 
 ## Notifications
 
-In-app only for now: a bell with an unread count in the top bar, and a full list at `/notifications`. People are notified when:
+A bell with an unread count in the top bar, a full list at `/notifications`, and optional email (below). People are notified when:
 
 | Event | Who is told |
 |---|---|
@@ -145,10 +145,35 @@ In-app only for now: a bell with an unread count in the top bar, and a full list
 | A proposal is published, removed, or an appeal decided | Its author |
 | An appeal is lodged | Moderators other than the one who removed the proposal |
 | Public input closes within 3 days | Followers of the bill (daily job) |
+| The Clerk records a stage, or the bill gets a new version | Followers of the bill |
+| Someone replies to a proposal or reply | Its author |
 
 Nobody is told twice about the same event: the most specific message wins. For example, a supporter who also follows the bill gets the "proposal you supported" message, not both. Writing a proposal automatically follows the bill, and anyone can follow or unfollow from the bill page.
 
-**SMS:** people who asked for SMS alerts on a bill (through USSD) get a text when the Clerk records a stage, and when votes close within 3 days. See [SMS and USSD](#sms-and-ussd). Email is not built.
+**SMS:** people who asked for SMS alerts on a bill (through USSD) get a text when the Clerk records a stage, and when votes close within 3 days. See [SMS and USSD](#sms-and-ussd).
+
+### Email
+
+Every notification above can also go by email. In `/account` → *Email notifications* a person adds an address (with a consent tick), confirms it from the link we send, and chooses:
+
+- **How often:** as it happens, a daily digest, or a weekly digest (digests go out with the 06:30 GMT cron).
+- **What:** bills I follow (stages, new versions) · replies to me · decisions on my proposals and moderation · input closing soon · account and official work.
+
+Data protection: the address is stored encrypted (AES-256-GCM with the `APP_SECRET`-derived key) and looked up by keyed hash; nothing but the confirmation link is sent until it's confirmed; unconfirmed addresses are deleted after 7 days and sent emails after a week. Every email has a footer unsubscribe link and RFC 8058 `List-Unsubscribe` headers, so Gmail and others show one-click unsubscribe; unsubscribing deletes the address. The address is in the data export and is deleted with the account.
+
+Emails are written to an outbox inside the transaction that caused them (`EmailOutbox`) and sent right after the response, then by the daily cron, which also retries failures. Code: `src/lib/services/email.ts` (rules), `src/lib/email/sender.ts` (providers), `src/lib/email/templates.ts`.
+
+**Turning it on.** Email is off, and the account page hides the setting, until a provider is configured. With [Resend](https://resend.com) (or [Brevo](https://brevo.com)): create an account, verify a sending domain (add the DNS records it gives you), create an API key, and set in Vercel → Project → Settings → Environment Variables:
+
+| Variable | Value |
+|---|---|
+| `EMAIL_PROVIDER` | `resend` (or `brevo`) |
+| `RESEND_API_KEY` | API key (or `BREVO_API_KEY` for Brevo) |
+| `EMAIL_FROM` | e.g. `Gazette <alerts@your-domain>`, on the verified domain |
+| `EMAIL_REPLY_TO` | Optional |
+| `PUBLIC_SITE_URL` | Optional; base URL for links (defaults to the Vercel production domain) |
+
+`EMAIL_PROVIDER=console` logs emails instead of sending them (development and demo only).
 
 ## SMS and USSD
 
@@ -251,11 +276,12 @@ All writes go through `src/lib/services/*`, which enforce permissions and valida
 | Rate limiting | Per-user proposal limit only | Limits at the edge (WAF or API gateway) on sign-in and actions |
 | Demo mode | On by default in `.env.example` | Set `DEMO_MODE` to anything except `true`. The mock provider refuses to run in production otherwise |
 | Reference law library | Sample excerpts | Load verified Acts, Legislative Instruments and the Constitution |
+| Email | Off until configured | A Resend or Brevo account with a verified sending domain (see [Email](#email)) |
 | Data protection | — | Register with the Data Protection Commission (Act 843); complete the DPIA in the PRD |
 
 ## Not built yet (see PRD release plan)
 
-- Email and WhatsApp notifications (in-app and SMS alerts are built)
+- WhatsApp notifications (in-app, email and SMS are built)
 - Organisation memoranda uploads
 - Ghanaian-language translations
 - AI theme clustering (themes are seeded) and the AI leadership brief

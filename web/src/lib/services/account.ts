@@ -5,13 +5,14 @@ import { REGION_CHANGE_DAYS, REGIONS } from "../domain";
 import { audit } from "./audit";
 import { unseal } from "../crypto";
 import { deletePhoneData } from "./phone";
+import { deleteEmailData, emailDataForExport } from "./email";
 
 /**
  * Data subject rights under Ghana's Data Protection Act, 2012 (Act 843): consent, access (export),
  * objection to publication (profile opt-out) and deletion.
  *
  * Deletion approach: the account is anonymised, not erased row by row. Personal data (the hashed
- * Ghana Card and phone, name, region, titles, sessions, notifications, follows, endorsements, clause
+ * Ghana Card and phone, name, region, titles, sessions, notifications, email address, follows, endorsements, clause
  * votes and their reasons, sign-in records) is removed. Proposals already published on a bill and change requests stay on the
  * legislative record, because the Merge Panel's decisions and the bill's versions refer to them, but
  * they are shown as by "Former participant" and can no longer be linked to the person. Proposals that
@@ -82,6 +83,7 @@ export async function exportAccountData(userId: string) {
   const auditEvents = await db.auditEvent.findMany({ where: { actorId: userId }, orderBy: { seq: "asc" }, select: { seq: true, action: true, target: true, data: true, createdAt: true, hash: true } });
   await audit(userId, "account.export", `user:${userId}`);
   const phoneContact = u.phoneHash ? await db.phoneContact.findUnique({ where: { phoneHash: u.phoneHash }, include: { subscriptions: { include: { bill: { select: { slug: true, title: true } } } } } }) : null;
+  const email = await emailDataForExport(userId);
   const { ghanaCardHash: _c, phoneHash: _p, ...profile } = u;
   return {
     exportedAt: new Date().toISOString(),
@@ -121,6 +123,7 @@ export async function exportAccountData(userId: string) {
           bills: phoneContact.subscriptions.map((s) => ({ bill: s.bill.slug, title: s.bill.title, since: s.createdAt })),
         }
       : null,
+    emailNotifications: email,
   };
 }
 
@@ -155,6 +158,7 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
     const unpublished = await tx.proposal.deleteMany({ where: { authorId: u.id, moderation: { in: ["held", "returned"] }, replies: { none: {} } } });
 
     await tx.notification.deleteMany({ where: { userId: u.id } });
+    await deleteEmailData(tx, u.id);
     await tx.follow.deleteMany({ where: { userId: u.id } });
     await tx.session.deleteMany({ where: { userId: u.id } });
     await tx.verificationChallenge.deleteMany({ where: { ghanaCardHash: u.ghanaCardHash } });

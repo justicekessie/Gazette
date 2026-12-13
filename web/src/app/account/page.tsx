@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { publicName, REGION_CHANGE_DAYS } from "@/lib/domain";
 import { OFFICIAL_ROLES, PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import { AccountControls } from "./AccountControls";
+import { EmailSettings } from "./EmailSettings";
+import { EMAIL_CATEGORIES, emailSettingsView } from "@/lib/services/email";
 
 export const metadata: Metadata = { title: "Account and privacy" };
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ export default async function Account() {
     db.affiliation.findFirst({ where: { userId: me.id, kind: { in: ["mp", "office"] }, verifiedAt: { not: null }, revokedAt: null } }),
     me.phoneHash ? db.smsSubscription.count({ where: { contact: { phoneHash: me.phoneHash } } }) : 0,
   ]);
+  const email = await emailSettingsView(me.id);
   const closedByAdmin = OFFICIAL_ROLES.includes(me.role) || !!office;
   const consentCurrent = me.consentVersion === PRIVACY_NOTICE_VERSION;
   const nextRegionChange = me.regionUpdatedAt ? new Date(me.regionUpdatedAt.getTime() + REGION_CHANGE_DAYS * 86_400_000) : null;
@@ -38,11 +41,21 @@ export default async function Account() {
           <li>Shown publicly as <b>{publicName(me)}</b></li>
           <li>Name from your identity check: {me.fullName ?? "none"} · Region: {me.region}</li>
           <li>Ghana Card and phone: kept only as coded fingerprints{smsAlerts ? "" : ", never the numbers"}</li>
+          {email.address && <li>Email notifications{email.verified ? "" : " (not yet confirmed)"}: your address is kept encrypted to send them. Remove it below or unsubscribe from any email.</li>}
           {smsAlerts > 0 && <li>SMS alerts on for {smsAlerts} bill{smsAlerts === 1 ? "" : "s"}: your number is kept encrypted to send them. Text STOP to end them and delete it.</li>}
           <li>{proposals} proposals, {replies} replies, {votes} clause votes, {supports} endorsements, {follows} followed bills, {notifications} notifications</li>
           <li>Verified {me.verifiedAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</li>
         </ul>
       </section>
+
+      <EmailSettings
+        enabled={email.enabled}
+        address={email.address}
+        verified={email.verified}
+        frequency={email.frequency}
+        categories={email.categories}
+        allCategories={EMAIL_CATEGORIES.map((c) => ({ key: c.key, label: c.label }))}
+      />
 
       <AccountControls
         profilePublic={me.profilePublic}
