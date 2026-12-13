@@ -3,15 +3,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import type { BillView } from "@/lib/queries";
-import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, STAGES, cap } from "@/lib/domain";
+import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, STAGES, MIN_GROUP_SIZE, STANCE_LABEL, VOTE_STANCES, cap, type VoteStance } from "@/lib/domain";
 import { fmtDate, fmtNum, similarity, subsections } from "@/lib/text";
-import { appealAction, followBillAction, reportAction, resubmitAction, submitProposal, supportProposal } from "@/app/actions";
+import { appealAction, followBillAction, reportAction, resubmitAction, submitProposal, supportProposal, voteOnClause, withdrawClauseVote } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { Diff } from "@/components/Diff";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toaster";
-import { ViewsTab, VotePanel } from "./ClauseVotes";
+import { ReactionBar, ViewsTab, VotePanel } from "./ClauseVotes";
 import { Discussion, type ThreadActions } from "./Replies";
+import { ClauseMenu, useLongPress, type MenuSection } from "./ClauseMenu";
 
 type Proposal = BillView["proposals"][number];
 const TYPE_PILL: Record<string, string> = { amend: "blue", delete: "red", insert: "green", keep: "outline" };
@@ -100,7 +101,61 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
       else doc.scrollTo({ top: el.offsetTop - 120, behavior: "smooth" });
     }, 50);
     if (opts.openSheet && isMobile()) setSheet("side");
+    setRegionsOpen(false);
   }, []);
+
+  /* ---------- right-click (and long-press) menu on a clause ---------- */
+  const [menu, setMenu] = useState<null | { x: number; y: number; key: string }>(null);
+  const [regionsOpen, setRegionsOpen] = useState(false);
+  const openMenuAt = (x: number, y: number, key: string) => { select(key); setMenu({ x, y, key }); };
+  const longPress = useLongPress(openMenuAt);
+  const onClauseMenu = (e: React.MouseEvent<HTMLElement>, key: string) => {
+    e.preventDefault();
+    let { clientX: x, clientY: y } = e;
+    // Opened from the keyboard (menu key or Shift+F10): place it at the clause's corner.
+    if (!x && !y) { const r = e.currentTarget.getBoundingClientRect(); x = r.left + 24; y = r.top + 28; }
+    openMenuAt(x, y, key);
+  };
+  const closeMenu = useCallback(() => {
+    setMenu((m) => { if (m) document.querySelector<HTMLElement>(`.clause[data-c="${m.key}"]`)?.focus({ preventScroll: true }); return null; });
+  }, []);
+  const copy = (text: string, done: string) => {
+    navigator.clipboard?.writeText(text).then(() => toast(done), () => toast("Could not copy. Select the text and copy it instead.", "info"));
+  };
+  const voteFromMenu = (key: string, s: VoteStance) => {
+    if (!signedIn) return router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${key}`)}`);
+    const again = view.myVotes[key]?.stance === s;
+    start(async () => {
+      const r = again ? await withdrawClauseVote(view.slug, key) : await voteOnClause(view.slug, key, s);
+      if (!r.ok) return toast(r.error, "info");
+      toast(again ? "Your vote is withdrawn" : `Vote recorded: ${STANCE_LABEL[s]}`);
+      router.refresh();
+    });
+  };
+  const menuSections = (key: string): MenuSection[] => {
+    const c = view.clauses.find((x) => x.key === key)!;
+    const res = view.votes.clauses.find((x) => x.clauseKey === key);
+    const mine = view.myVotes[key]?.stance;
+    const canVote = view.open && !isOfficial;
+    const EMO: Record<VoteStance, string> = { support: "👍", oppose: "👎", unsure: "🤔" };
+    return [
+      VOTE_STANCES.map((s) => ({
+        key: s, emoji: EMO[s], label: STANCE_LABEL[s], on: mine === s, disabled: !canVote || pending,
+        hint: mine === s ? "tap to remove" : undefined, run: () => voteFromMenu(key, s),
+      })),
+      [
+        { key: "propose", emoji: "✏️", label: "Propose a change", disabled: !canVote, run: () => { select(key, { openSheet: true }); if (signedIn) setProposing(true); else router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${key}`)}`); } },
+        { key: "discuss", emoji: "💬", label: "Proposals and discussion", hint: `${forClause(key).length}`, run: () => { setTab("text"); select(key, { openSheet: true }); setSheet("side"); } },
+        { key: "regions", emoji: "🗺️", label: "Results by region", disabled: !res || res.suppressed, hint: res?.suppressed ? `from ${MIN_GROUP_SIZE} voters` : undefined, run: () => { select(key, { openSheet: true }); setSheet("side"); setRegionsOpen(true); } },
+        ...(c.plain ? [{ key: "plain", emoji: "✨", label: "Plain-language summary", on: plain, run: () => setPlain(!plain) }] : []),
+        ...(view.canDraft ? [{ key: "draft", emoji: "🛠️", label: "Open in drafting", run: () => router.push(`/drafting/${view.slug}?clause=${key}`) }] : []),
+      ],
+      [
+        { key: "link", emoji: "🔗", label: "Copy link to this clause", run: () => copy(`${window.location.origin}/bills/${view.slug}?clause=${key}`, "Link copied") },
+        { key: "text", emoji: "📋", label: "Copy clause text", run: () => copy(`${c.num}. ${c.heading}\n${asGazetted ? c.gazettedText : c.text}`, "Clause text copied") },
+      ],
+    ];
+  };
 
   const needSignIn = () => router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${clause.key}`)}`);
   const onPropose = () => (signedIn ? setProposing(true) : needSignIn());
@@ -237,6 +292,8 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                       return (
                         <article key={c.key} data-c={c.key} tabIndex={0}
                           className={`clause ${sel === c.key ? "on" : ""} ${!asGazetted && c.text !== c.gazettedText ? "changed" : ""}`}
+                          aria-haspopup="menu" aria-expanded={menu?.key === c.key}
+                          onContextMenu={(e) => onClauseMenu(e, c.key)} {...longPress(c.key)}
                           onClick={() => select(c.key, { openSheet: true })} onKeyDown={(e) => e.key === "Enter" && select(c.key, { openSheet: true })}>
                           <div className="badges">{n > 0 && <span className="pill gold">{n} proposal{n > 1 ? "s" : ""}</span>}</div>
                           <h3 className="c-head"><span className="n">{c.num}.</span>{c.heading}</h3>
@@ -249,6 +306,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                             </span></div>
                           )}
                           {plain && c.plain && asGazetted && c.text !== c.gazettedText && <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>The summary describes the amended working draft, so it is hidden next to the gazetted text.</div>}
+                          <ReactionBar view={view} clauseKey={c.key} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={() => router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${c.key}`)}`)} />
                         </article>
                       );
                     })}
@@ -316,7 +374,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
             {view.open && isOfficial && <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>Officials can’t submit proposals in an official capacity.</div>}
           </div>
           <div className="side-body">
-            <VotePanel key={clause.key} view={view} clauseKey={clause.key} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={needSignIn} />
+            <VotePanel key={`${clause.key}-${regionsOpen}`} initialRegions={regionsOpen} view={view} clauseKey={clause.key} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={needSignIn} />
             <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
               <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
             <div className="row"><b style={{ fontSize: 14 }}>{propCount} proposal{propCount === 1 ? "" : "s"}</b><span className="spacer" />
@@ -361,6 +419,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
         <button className="btn primary" disabled={!view.open || isOfficial} onClick={onPropose}><Icon name="plus" size={16} /> Propose</button>
       </nav>
 
+      {menu && (() => { const c = view.clauses.find((x) => x.key === menu.key)!; return <ClauseMenu x={menu.x} y={menu.y} title={`Clause ${c.num} · ${c.heading}`} sections={menuSections(menu.key)} onClose={closeMenu} />; })()}
       {proposing && (
         <ProposeModal view={view} clauseKey={clause.key} onClose={() => setProposing(false)}
           onDone={(supportedExisting, held) => {
