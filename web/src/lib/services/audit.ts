@@ -89,7 +89,7 @@ export async function verifyAuditChain(tx: Tx = db): Promise<ChainCheck> {
 /** Official actions on a bill's House record, which anyone can see (for bills the public can see). */
 export const PUBLIC_ACTIONS = [
   "bill.intake", "bill.stage", "bill.input_window", "bill.import_version", "bill.import_draft",
-  "change_request.decide", "proposal.respond",
+  "change_request.decide", "proposal.respond", "summary.approve", "summary.unpublish",
   "gazette.notice", "gazettement.request", "gazettement.decide", "gazettement.return", "gazettement.withdraw",
   "votes.review", "votes.review_cleared",
 ] as const;
@@ -134,6 +134,10 @@ export const ACTION_LABEL: Record<string, string> = {
   "account.export": "Personal data exported",
   "account.delete": "Account deleted",
   "bill.follow": "Bill followed",
+  "summary.ai_draft": "Plain-language summaries drafted by AI",
+  "summary.edit": "Plain-language summary edited",
+  "summary.approve": "Plain-language summary approved",
+  "summary.unpublish": "Plain-language summary taken down for review",
 };
 
 /** Actions taken in an official capacity: what the admin log's "Official actions" filter shows. */

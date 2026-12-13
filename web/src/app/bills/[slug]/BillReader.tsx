@@ -160,10 +160,12 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                 <div className="muted" style={{ fontSize: 13 }}>Public input has closed. You can still read the bill and see the decision log.</div>
               </>
             )}
-            <div className="row">
+            <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
               <button className={`btn sm ${following ? "" : "primary"}`} onClick={onFollow} disabled={pending}><Icon name={following ? "check" : "bell"} size={14} /> {following ? "Following" : "Follow"}</button>
               {view.canDraft && <Link className="btn sm" href={`/drafting/${view.slug}?clause=${clause.key}`}><Icon name="branch" size={14} /> Draft</Link>}
+              <a className="btn sm ghost" href={`/bills/${view.slug}/report`} title="Bill report for MPs: status, public input by clause and region, amendments"><Icon name="doc" size={14} /> Report</a>
               <a className="btn sm ghost" id="dlBtn" href={`/bills/${view.slug}/akn`} download><Icon name="download" size={14} /><span className="dl-long"> Akoma Ntoso XML</span></a>
+              {view.canEditSummaries && <Link className="btn sm ghost" href={`/bills/${view.slug}/summaries`}><Icon name="spark" size={14} /> Summaries</Link>}
             </div>
           </div>
         </div>
@@ -211,6 +213,15 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                 <select className="select" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">{LANGS.map((l) => <option key={l}>{l}</option>)}</select>
               </div>
               {lang !== "English" && <div className="lang-note"><Icon name="spark" size={14} /> <b>{lang}</b> translations are being prepared and will be checked by certified translators before they are published. The official text is the English version below.</div>}
+              {plain && (
+                <div className="bill-plain">
+                  {view.plainSummary && <>
+                    <span className="plain-label"><Icon name="spark" size={13} /> Plain-language overview · unofficial, not the law</span>
+                    {view.plainSummary.text}{view.plainSummary.stale && <span className="faint" style={{ display: "block", fontSize: 12, marginTop: 4 }}>The bill has been amended since this overview was checked.</span>}
+                  </>}
+                  <div style={{ fontSize: 11.5, marginTop: view.plainSummary ? 6 : 0, opacity: .85 }}>Summaries are drafted with AI and checked by the bill&apos;s sponsor or the Clerk&apos;s Office before they appear. Only the legal text has force of law.</div>
+                </div>
+              )}
               {amended && <div className="lang-note"><Icon name="info" size={14} /> {asGazetted ? "This is the text as published in the Gazette. It never changes." : "This working draft includes amendments adopted since the bill was gazetted. The House decides them at the Consideration Stage; the gazetted text is unchanged."}</div>}
               <div className="paper">
                 <div style={{ textAlign: "center", marginBottom: 10 }}>
@@ -230,7 +241,12 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                           <div className="badges">{n > 0 && <span className="pill gold">{n} proposal{n > 1 ? "s" : ""}</span>}</div>
                           <h3 className="c-head"><span className="n">{c.num}.</span>{c.heading}</h3>
                           <div className="c-text">{subsections(asGazetted ? c.gazettedText : c.text).map((t, i) => <p key={i}>{t}</p>)}</div>
-                          {plain && c.plain && <div className="plain"><Icon name="spark" size={14} /><span>{c.plain}</span></div>}
+                          {plain && c.plain && (
+                            <div className="plain"><Icon name="spark" size={14} /><span>
+                              <span className="plain-label">Unofficial summary · not the law</span>{c.plain.text}
+                              {c.plain.stale && <span className="plain-stale">Written for an earlier wording of this clause. It is being checked again.</span>}
+                            </span></div>
+                          )}
                         </article>
                       );
                     })}
