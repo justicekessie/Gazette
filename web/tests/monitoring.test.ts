@@ -20,3 +20,18 @@ describe("error monitoring scrubbing", () => {
     expect(event.exception?.values?.[0].value).toBe("card [ghana-card]");
   });
 });
+
+describe("error monitoring data collection", () => {
+  it("turns off every optional data category", async () => {
+    const { dataCollection } = await import("@/lib/monitoring");
+    expect(dataCollection).toMatchObject({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: { request: false, response: false },
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      stackFrameVariables: false,
+    });
+  });
+});

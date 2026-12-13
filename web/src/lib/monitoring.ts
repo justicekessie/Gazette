@@ -1,11 +1,14 @@
-import type { ErrorEvent } from "@sentry/nextjs";
+import type { ErrorEvent, init } from "@sentry/nextjs";
+
+type SentryOptions = NonNullable<Parameters<typeof init>[0]>;
 
 /**
  * Shared Sentry settings. Error monitoring is off unless a DSN is set:
  * NEXT_PUBLIC_SENTRY_DSN (browser and server) or SENTRY_DSN (server only).
  *
- * Privacy: no IP addresses, cookies or request bodies are sent (sendDefaultPii is off), and no
- * session replay is recorded. Ghana Card and phone numbers are never stored in clear, but a
+ * Privacy: dataCollection turns off every optional category (user info, cookies, headers, bodies,
+ * query strings, database query data, local variables in stack frames, AI inputs and outputs), for
+ * errors and traces alike, and no session replay is recorded. Ghana Card and phone numbers are never stored in clear, but a
  * beforeSend filter strips anything that looks like one from messages as a second guard.
  */
 export const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN || undefined;
@@ -33,11 +36,27 @@ export function beforeSend(event: ErrorEvent): ErrorEvent {
   return event;
 }
 
+/** Every key spelled out (Sentry 11 collects all of these by default). */
+export const dataCollection = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { request: false, response: false },
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  frameContextLines: 5,
+} satisfies Required<NonNullable<SentryOptions["dataCollection"]>>;
+
 export const sentryOptions = {
   dsn: sentryDsn,
   enabled: Boolean(sentryDsn),
   environment: sentryEnvironment,
-  sendDefaultPii: false,
+  dataCollection,
   tracesSampleRate: Number(process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE ?? 0),
   beforeSend,
-};
+} satisfies SentryOptions;
