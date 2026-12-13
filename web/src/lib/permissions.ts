@@ -9,12 +9,16 @@ export function isOfficial(u: U) {
   return !!u && (u.role === "clerk" || u.role === "speaker" || u.role === "moderator" || u.role === "admin");
 }
 
-type Window = Pick<Bill, "track" | "stage" | "inputOpensAt" | "inputClosesAt">;
+type Window = Pick<Bill, "track" | "stage" | "inputOpensAt" | "inputClosesAt"> & { visibility?: string };
 
-/** Public input is open while a gazetted bill is at the public-input stage and inside its window. */
+/**
+ * Public input is open inside the window while a gazetted bill is at the public-input stage, or while
+ * a public draft is in consultation (its sponsors opened it to citizens).
+ */
 export function inputOpen(bill: Window, now = new Date()) {
-  return bill.track === "gazetted" && bill.stage === STAGE_PUBLIC_INPUT
-    && !!bill.inputOpensAt && !!bill.inputClosesAt && now >= bill.inputOpensAt && now < bill.inputClosesAt;
+  const stageOpen = (bill.track === "gazetted" && bill.stage === STAGE_PUBLIC_INPUT)
+    || (bill.track === "draft" && bill.stage === "consultation" && bill.visibility === "public");
+  return stageOpen && !!bill.inputOpensAt && !!bill.inputClosesAt && now >= bill.inputOpensAt && now < bill.inputClosesAt;
 }
 
 /** Merge Panel and leadership stay neutral: they cannot submit proposals in an official capacity. */

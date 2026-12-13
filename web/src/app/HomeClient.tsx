@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { HomeBill } from "@/lib/queries";
+import type { ConsultationDraft, HomeBill } from "@/lib/queries";
 import { STAGES } from "@/lib/domain";
 import { fmtNum } from "@/lib/text";
 import { Icon } from "@/components/Icon";
@@ -14,7 +14,7 @@ function matchesFilter(b: HomeBill, f: F) {
   return f === "all" || (f === "open" && b.stage <= 1) || (f === "committee" && b.stage >= 2 && b.stage <= 4) || (f === "floor" && b.stage >= 5 && b.stage <= 7) || (f === "passed" && b.stage >= 8);
 }
 
-export function HomeClient({ bills, stats }: { bills: HomeBill[]; stats: { users: number; proposals: number; bills: number; answeredPct: number } }) {
+export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; stats: { users: number; proposals: number; bills: number; answeredPct: number }; drafts?: ConsultationDraft[] }) {
   const [q, setQ] = useState("");
   const [f, setF] = useState<F>("all");
   const input = useRef<HTMLInputElement>(null);
@@ -98,6 +98,23 @@ export function HomeClient({ bills, stats }: { bills: HomeBill[]; stats: { users
           </Link>
         )) : <div className="empty" style={{ gridColumn: "1/-1" }}>No bills match. Try a different filter or search.</div>}
       </div>
+      {drafts.length > 0 && f === "all" && !query && (
+        <>
+          <div className="grid-head"><h2>Drafts open for consultation</h2></div>
+          <p className="muted" style={{ marginTop: -6 }}>Private members’ bills their sponsors have opened to citizens before asking the Speaker to gazette them. They are not yet before Parliament.</p>
+          <div className="bill-grid">
+            {drafts.map((d) => (
+              <Link key={d.slug} href={`/bills/${d.slug}`} className="card bill-card" style={{ color: "inherit" }}>
+                <div className="row"><span className="pill violet">Draft, not yet before Parliament</span></div>
+                <h3>{d.title}</h3>
+                <p>{d.summary}</p>
+                <div className="row" style={{ fontSize: 12 }}><b>{d.daysLeft} days left</b><span className="spacer" /><span className="muted">Sponsored by {d.sponsors}</span></div>
+                <div className="meta"><span><Icon name="doc" size={13} /> {d.proposals} proposals</span><span>v{d.version}</span><span className="spacer" /><span style={{ color: "var(--brand)", fontWeight: 600 }}>Read <Icon name="arrow" size={13} /></span></div>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
       <div className="how-band">
         {[["Read", "Every gazetted bill, clause by clause, with plain-language summaries."], ["Propose", "Suggest to keep, amend, delete or insert a clause — or support an existing proposal."], ["Draft", "Appointed MPs, CSOs and experts turn proposals into change requests."], ["Decide & publish", "The Merge Panel decides, and every proposal gets a public answer."]]
           .map(([h, p], i) => <div className="card" key={h}><div className="n">{i + 1}</div><h4>{h}</h4><p>{p}</p></div>)}

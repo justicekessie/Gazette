@@ -9,7 +9,7 @@ import { REGIONS, stageIndex, type HouseStage } from "../src/lib/domain";
 import { recordVersion } from "../src/lib/services/versions";
 import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
 import { respondToProposal } from "../src/lib/services/merge";
-import { createProposal, createReply } from "../src/lib/services/proposals";
+import { createProposal, createReply, toggleSupport } from "../src/lib/services/proposals";
 import { appealRemoval, escalateProposal, moderateProposal, reportProposal } from "../src/lib/services/moderation";
 import { toggleFollow } from "../src/lib/services/notifications";
 import { DEMO_ACCOUNTS } from "../src/lib/demo";
@@ -236,6 +236,34 @@ async function main() {
   await db.sponsorship.create({ data: { billId: draft.id, userId: minorityLeader.id, role: "co", invitedById: mp.id } });
   await db.billMember.create({ data: { billId: draft.id, userId: cso.id, role: "contributor", invitedById: mp.id, acceptedAt: days(-15), interest: "Contributes data on building accessibility; no financial interest in construction." } });
   await db.stageEvent.create({ data: { billId: draft.id, stage: "drafting", occurredAt: days(-20), recordedById: mp.id } });
+  await db.bill.update({ where: { id: draft.id }, data: { memorandum: JSON.stringify({
+    policy: "Persons with disability have a right to enter and use public buildings on equal terms (Article 29 of the Constitution; Act 715).",
+    defects: "Act 715 set a ten-year deadline for accessibility that passed in 2016 without standards or enforcement.",
+  }) } });
+  await db.draftSuggestion.create({ data: { billId: draft.id, clauseKey: "s3", kind: "amend", text: "The owner of an existing building to which this Act applies shall make the building accessible within three years after the commencement of this Act, and shall publish a plan for doing so within one year.", note: "Five years repeats the delay of Act 715. A published plan lets the public track progress.", authorId: cso.id, createdAt: days(-6) } });
+  await db.draftComment.create({ data: { billId: draft.id, clauseKey: "s2", authorId: cso.id, body: "Should the standards cite the Ghana Building Code accessibility chapter rather than leave it all to an LI?", createdAt: days(-5) } });
+
+  // A second draft, open to citizens for public consultation.
+  const consult = await db.bill.create({
+    data: {
+      slug: "community-libraries", title: "Community Libraries Bill, 2026",
+      summary: "Requires every district assembly to run at least one free public library and sets minimum opening hours.",
+      sponsor: "Hon. Kofi Asante (sample)", committee: "", tags: "Education,Local government",
+      track: "draft", billType: "private_member", visibility: "public", stage: "consultation", currentVersion: "0.2",
+      inputOpensAt: days(-4), inputClosesAt: days(17),
+      memorandum: JSON.stringify({ policy: "Free access to books and the internet supports learning and the right to information." }),
+      clauses: { create: [
+        { key: "s1", num: 1, part: "Part I", heading: "Duty to provide a library", order: 0, text: "Every District Assembly shall establish and maintain at least one public library open to all residents free of charge." },
+        { key: "s2", num: 2, part: "Part I", heading: "Opening hours", order: 1, text: "A public library established under section 1 shall open for not less than forty hours each week, including at least four hours on Saturday." },
+        { key: "s3", num: 3, part: "Part I", heading: "Short title", order: 2, text: "This Act may be cited as the Community Libraries Act." },
+      ] },
+    },
+  });
+  await recordVersion(db, consult, "0.1", "draft: First text");
+  await recordVersion(db, consult, "0.2", "draft: After the librarians' round");
+  await db.sponsorship.create({ data: { billId: consult.id, userId: mp.id, role: "lead", acceptedAt: days(-30) } });
+  await db.sponsorship.create({ data: { billId: consult.id, userId: majorityLeader.id, role: "co", invitedById: mp.id, acceptedAt: days(-28) } });
+  for (const [stage, d] of [["drafting", -30], ["consultation", -4]] as const) await db.stageEvent.create({ data: { billId: consult.id, stage, occurredAt: days(d), recordedById: mp.id } });
   await db.billIdea.create({ data: { authorId: citizen.id, title: "Protect market traders from sudden evictions", problem: "Assemblies can clear market stalls with a few days' notice, and traders lose stock and income.", proposal: "Require at least 90 days' written notice and a relocation plan before a public market is cleared." } });
 
   // Proposals with support from distinct synthetic citizens.
@@ -360,6 +388,10 @@ async function main() {
     await db.proposal.update({ where: { id: r1.id }, data: { supportCount: await db.support.count({ where: { proposalId: r1.id } }) } });
   }
 
+  // Citizens taking part in the draft's public consultation.
+  const lib1 = await createProposal(synth[50], { billSlug: "community-libraries", clauseKey: "s2", type: "amend", text: "A public library established under section 1 shall open for not less than forty hours each week, including at least four hours on Saturday and two evenings until 8 p.m.", reason: "Working people and students cannot visit during office hours." }, noAI);
+  for (const u of synth.slice(51, 63)) await toggleSupport(u, lib1.id);
+  await createProposal(synth[64], { billSlug: "community-libraries", clauseKey: "s1", type: "keep", reason: "Our district has no library at all. Keep this duty exactly as it is." }, noAI);
   console.log(`Seeded ${BILLS.length} bills, ${await db.proposal.count()} proposals and replies, ${voteCount + 46} clause votes, ${await db.user.count()} users, ${crs.length} change requests, ${await db.notification.count()} notifications.`);
 }
 

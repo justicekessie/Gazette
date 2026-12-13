@@ -74,6 +74,7 @@ export async function respondToProposal(user: User, proposalId: string, outcome:
   return db.$transaction(async (tx) => {
     const p = await tx.proposal.findUnique({ where: { id: proposalId }, include: { bill: true } });
     if (!p) throw new DomainError("Proposal not found.", "not_found");
+    if (p.bill.track === "draft") throw new DomainError("A draft's sponsors answer its consultation, not the Merge Panel.", "forbidden");
     if (p.status !== "under_review") throw new DomainError("This proposal already has a decision.", "conflict");
     await tx.proposal.update({ where: { id: p.id }, data: { status: outcome, reply: r } });
     await tx.decision.create({ data: { billId: p.billId, clauseId: p.clauseId, targetType: "proposal", targetRef: p.id, outcome, reason: r, decidedById: user.id, version: p.bill.currentVersion } });

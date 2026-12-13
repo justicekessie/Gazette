@@ -24,8 +24,6 @@ export function ImportWorkspace({ target, canStartDraft, isClerk, aiReady }: { t
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-  /** Drafts have no public page, so a saved draft is confirmed here. */
-  const [saved, setSaved] = useState<{ title: string; version: string; slug: string } | null>(null);
 
   const load = (p: ParsedImport) => {
     setParsed(p); setClauses(p.clauses); setTitle(p.title); setSummary(p.summary); setLabel(p.versionLabel); setChecked(false); setError("");
@@ -58,14 +56,14 @@ export function ImportWorkspace({ target, canStartDraft, isClerk, aiReady }: { t
     if (!r.ok) return setError(r.error);
     toast(`Recorded as version ${r.data.version}: ${r.data.summary}.`, "check");
     if (target!.track === "gazetted") router.push(`/bills/${r.data.slug}?tab=versions`);
-    else { setSaved({ title: target!.title, version: r.data.version, slug: r.data.slug }); setParsed(null); }
+    else router.push(`/drafts/${r.data.slug}?tab=versions`);
   });
   const saveDraft = () => start(async () => {
     setError("");
     const r = await importDraftAction({ title, summary, clauses: plain(), fileName: parsed?.fileName });
     if (!r.ok) return setError(r.error);
     toast("Draft created. Only you can see it until you invite others.", "check");
-    setSaved({ title, version: "0.1", slug: r.data.slug }); setParsed(null);
+    router.push(`/drafts/${r.data.slug}`);
   });
 
   const gazetted = target?.track === "gazetted";
@@ -74,13 +72,12 @@ export function ImportWorkspace({ target, canStartDraft, isClerk, aiReady }: { t
       <h1>{target ? "Import a new version" : "Import a bill from a file"}</h1>
       <p className="muted" style={{ marginTop: 0 }}>
         {target
-          ? <>Upload the new text of <Link href={`/bills/${target.slug}`}><b>{target.title}</b></Link> (now v{target.currentVersion}). You will see what changed before anything is saved.{gazetted && " The text as gazetted (v1.0) is never changed; this updates the working draft."}</>
+          ? <>Upload the new text of <Link href={gazetted ? `/bills/${target.slug}` : `/drafts/${target.slug}`}><b>{target.title}</b></Link> (now v{target.currentVersion}). You will see what changed before anything is saved.{gazetted && " The text as gazetted (v1.0) is never changed; this updates the working draft."}</>
           : canStartDraft
             ? "Upload a bill you have drafted to start a private draft, or a new version of one of your drafts. You check every clause before it is saved."
             : "Upload a bill to record a new version of a gazetted bill. To bring in a newly gazetted bill, use the Clerk’s Office."}
       </p>
 
-      {saved && <div className="flag ok" style={{ marginBottom: 12 }}><Icon name="check" size={14} /><div><b>{saved.title} saved as version {saved.version}</b>The draft is private to you and its sponsors. To record a later version, upload it here again: it will be matched to this draft.</div></div>}
       <div className="card" style={{ padding: "6px 18px 18px" }}>
         <div className="field">
           <label>File</label>

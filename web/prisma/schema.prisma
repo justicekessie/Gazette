@@ -81,6 +81,8 @@ model User {
   summariesEdited      PlainSummary[]       @relation("SummaryEditor")
   summariesApproved    PlainSummary[]       @relation("SummaryApprover")
   billIdeasAdopted     BillIdea[]           @relation("IdeaAdopter")
+  draftSuggestions     DraftSuggestion[]    @relation("SuggestionAuthor")
+  draftComments        DraftComment[]       @relation("DraftCommentAuthor")
   clauseVotes          ClauseVote[]
 }
 
@@ -159,9 +161,19 @@ model Bill {
   inputOpensAt   DateTime?
   inputClosesAt  DateTime?
   currentVersion String    @default("1.0")
+  /// Track A pack. Explanatory memorandum as JSON {policy, defects, remedy, need} (Article 106(2)(a)).
+  memorandum         String  @default("{}")
+  fiscalImpact       String  @default("")
+  /// The Draftsperson's legal opinion (Standing Order 182), pasted or linked.
+  legalOpinion       String  @default("")
+  legalOpinionUrl    String?
+  /// "What we heard, what we changed": the sponsors' account of the consultation.
+  consultationReport String  @default("")
   createdAt      DateTime  @default(now())
 
   clauses             Clause[]
+  draftSuggestions    DraftSuggestion[]
+  draftComments       DraftComment[]
   versions            BillVersion[]
   proposals           Proposal[]
   changeRequests      ChangeRequest[]
@@ -223,6 +235,47 @@ model BillMember {
 
   @@unique([billId, userId])
   @@index([userId])
+}
+
+/// A suggested change to a draft's text by a contributor or sponsor. Sponsors accept or reject it.
+model DraftSuggestion {
+  id          String    @id @default(cuid())
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  /// Clause to amend or delete; for an insert, the clause the new one goes after (null = at the start).
+  clauseKey   String?
+  /// amend | insert | delete
+  kind        String
+  part        String?
+  heading     String?
+  text        String    @default("")
+  note        String
+  authorId    String
+  author      User      @relation("SuggestionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  /// open | accepted | rejected | withdrawn
+  status      String    @default("open")
+  reason      String?
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([billId, status])
+}
+
+/// A threaded comment in a draft's workspace, on a clause, a suggestion or the bill as a whole.
+model DraftComment {
+  id           String    @id @default(cuid())
+  billId       String
+  bill         Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseKey    String?
+  suggestionId String?
+  authorId     String
+  author       User      @relation("DraftCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  body         String
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([billId, createdAt])
 }
 
 /// One recorded step in a bill's life, e.g. first reading, with its Votes and Proceedings reference.
