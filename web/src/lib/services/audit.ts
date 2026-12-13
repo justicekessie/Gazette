@@ -93,11 +93,11 @@ export const PUBLIC_ACTIONS = [
   "gazette.notice", "gazettement.request", "gazettement.decide", "gazettement.return", "gazettement.withdraw",
   "gazettement.check", "gazettement.advice", "bill.urgency", "bill.referral",
   "minority_statement.file", "minority_statement.withdraw", "idea.adopt",
-  "votes.review", "votes.review_cleared",
+  "votes.review", "votes.review_cleared", "theme.publish", "theme.unpublish",
 ] as const;
 
 /** Data fields safe to show on the public record. Anything else (user ids, file names) stays internal. */
-const PUBLIC_FIELDS = ["as", "sitting", "from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status", "clause"];
+const PUBLIC_FIELDS = ["as", "sitting", "from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status", "clause", "count"];
 
 export const ACTION_LABEL: Record<string, string> = {
   "minority_statement.file": "Minority statement filed",
