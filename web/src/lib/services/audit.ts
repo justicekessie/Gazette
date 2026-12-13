@@ -133,6 +133,11 @@ export const ACTION_LABEL: Record<string, string> = {
   "account.profile_visibility": "Profile visibility changed",
   "account.export": "Personal data exported",
   "account.delete": "Account deleted",
+  "account.2fa.enabled": "Two-factor sign-in turned on",
+  "account.2fa.disabled": "Two-factor sign-in turned off",
+  "account.2fa.recovery_regenerated": "New two-factor recovery codes made",
+  "account.2fa.recovery_used": "Signed in with a two-factor recovery code",
+  "account.2fa.reset": "Two-factor sign-in reset by an official",
   "bill.follow": "Bill followed",
   "summary.ai_draft": "Plain-language summaries drafted by AI",
   "summary.edit": "Plain-language summary edited",
@@ -141,7 +146,7 @@ export const ACTION_LABEL: Record<string, string> = {
 };
 
 /** Actions taken in an official capacity: what the admin log's "Official actions" filter shows. */
-export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_", "votes.review", "summary."];
+export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_", "votes.review", "summary.", "account.2fa.reset"];
 export const isOfficialAction = (a: string) => a !== "bill.follow" && OFFICIAL_PREFIXES.some((p) => a.startsWith(p));
 
 export function publicData(raw: string): Record<string, unknown> {

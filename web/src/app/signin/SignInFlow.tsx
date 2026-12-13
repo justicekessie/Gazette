@@ -2,17 +2,23 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { chooseDisplay, completeSignIn, setProfilePublic, startSignIn } from "@/app/actions";
+import { chooseDisplay, completeSignIn, setProfilePublic, signOut, startSignIn, submitSecondFactor } from "@/app/actions";
 import { Icon } from "@/components/Icon";
+import { TwoFactorSetup } from "@/components/TwoFactorSetup";
 
 function formatCard(v: string) {
   const d = v.replace(/\D/g, "").slice(0, 10);
   return d.length ? `GHA-${d.slice(0, 9)}${d.length > 9 ? "-" + d.slice(9) : ""}` : "";
 }
 
-export function SignInFlow({ next, demo, signedIn }: { next: string; demo: boolean; signedIn: boolean }) {
+type Step = 1 | 2 | 3 | "verify" | "setup";
+
+export function SignInFlow({ next, demo, signedIn, pendingStep = null }: { next: string; demo: boolean; signedIn: boolean; pendingStep?: "verify" | "setup" | null }) {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<Step>(pendingStep ?? 1);
+  const [mfaCode, setMfaCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [codesLeft, setCodesLeft] = useState<number | null>(null);
   const [card, setCard] = useState("");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -33,8 +39,21 @@ export function SignInFlow({ next, demo, signedIn }: { next: string; demo: boole
     setError("");
     const r = await completeSignIn(challenge!.challengeId, code);
     if (!r.ok) return setError(r.error);
-    if (r.data.isNew) setStep(3); else { router.push(next); router.refresh(); }
+    if (r.data.next) setStep(r.data.next);
+    else if (r.data.isNew) setStep(3); else { router.push(next); router.refresh(); }
   });
+  const restart = () => { setStep(1); setCode(""); setMfaCode(""); setChallenge(null); };
+  const verifySecond = () => start(async () => {
+    setError("");
+    const r = await submitSecondFactor(mfaCode);
+    if (!r.ok) {
+      if (/Sign in again|expired/.test(r.error)) restart();
+      return setError(r.error);
+    }
+    if (r.data.recoveryCodesLeft !== null) return setCodesLeft(r.data.recoveryCodesLeft);
+    router.push(next); router.refresh();
+  });
+  const done = () => { router.push(next); router.refresh(); };
   const finish = () => start(async () => {
     const r = await chooseDisplay(display);
     if (!r.ok) return setError(r.error);
@@ -57,7 +76,38 @@ export function SignInFlow({ next, demo, signedIn }: { next: string; demo: boole
 
   return (
     <div className="card auth-card">
-      <div className="steps-mini">{[1, 2, 3].map((i) => <i key={i} className={i <= step ? "on" : ""} />)}</div>
+      <div className="steps-mini">{[1, 2, 3].map((i) => <i key={i} className={typeof step === "string" || i <= step ? "on" : ""} />)}</div>
+      {step === "verify" && (codesLeft !== null ? (
+        <div>
+          <h1>Signed in with a recovery code</h1>
+          <p className="muted" style={{ margin: "4px 0 12px" }}>That code is now used up. You have <b>{codesLeft}</b> recovery code{codesLeft === 1 ? "" : "s"} left.{codesLeft <= 3 ? " Make a new set in your account soon." : ""} If you lost your phone, set up your authenticator app again from your account page.</p>
+          <div className="row" style={{ gap: 8 }}>
+            <Link className="btn primary" href="/account">Go to my account</Link>
+            <button type="button" className="btn" onClick={done}>Continue</button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={(e) => { e.preventDefault(); verifySecond(); }}>
+          <h1>Two-factor sign-in</h1>
+          <p className="muted" style={{ margin: "4px 0 12px" }}>{useRecovery ? "Enter one of the recovery codes you saved when you set up two-factor sign-in. Each code works once." : "Open your authenticator app and enter the 6-digit code for Gazette."}</p>
+          <div className="field"><label htmlFor="mfa">{useRecovery ? "Recovery code" : "Authenticator code"}</label>
+            {useRecovery
+              ? <input id="mfa" autoComplete="off" autoCapitalize="none" spellCheck={false} value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} placeholder="abcd-efgh-jk" style={{ fontFamily: "ui-monospace,Menlo,monospace" }} autoFocus />
+              : <input id="mfa" className="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))} autoFocus />}
+          </div>
+          {error && <div className="err" role="alert">{error}</div>}
+          <button className="btn primary" style={{ width: "100%", marginTop: 16, height: 42 }} disabled={pending || (useRecovery ? mfaCode.replace(/[^a-z0-9]/gi, "").length !== 10 : mfaCode.length !== 6)}>{pending && <span className="spinner" />} Verify</button>
+          <button type="button" className="btn ghost" style={{ width: "100%", marginTop: 6 }} onClick={() => { setUseRecovery(!useRecovery); setMfaCode(""); setError(""); }}>{useRecovery ? "Use my authenticator app" : "Lost your phone? Use a recovery code"}</button>
+          {useRecovery && <p className="faint" style={{ fontSize: 12, marginTop: 8 }}>No recovery codes either? Contact the Clerk’s office. After checking who you are, they can reset two-factor sign-in on your account.</p>}
+        </form>
+      ))}
+      {step === "setup" && (
+        <div>
+          <h1>Protect your official account</h1>
+          <TwoFactorSetup onDone={done} intro={<p style={{ margin: "4px 0 8px" }}>Your account holds an office or a seat in Parliament, so it needs a second step at sign-in. Set it up once now; afterwards you will enter a code from your phone each time you sign in.</p>}
+            footer={<button type="button" className="btn ghost" style={{ width: "100%", marginTop: 6 }} onClick={() => start(() => signOut())}>Not now (sign out)</button>} />
+        </div>
+      )}
       {step === 1 && (
         <form onSubmit={(e) => { e.preventDefault(); send(); }}>
           <h1>Verify with your Ghana Card</h1>

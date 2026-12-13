@@ -50,8 +50,16 @@ model User {
   /// Set when the person deleted their account. The row stays, stripped of personal data, so public
   /// contributions and official records keep a stable author ("Former participant").
   deletedAt      DateTime?
+  /// Two-factor sign-in with an authenticator app (TOTP, RFC 6238). Required for officials, verified
+  /// MPs and office holders (see src/lib/two-factor.ts), optional for everyone else. The shared secret
+  /// is encrypted with crypto.seal. It is set while setup is in progress and only counts once
+  /// totpEnabledAt is set. totpLastStep is the last 30-second step accepted, so a code works once.
+  totpSecret     String?
+  totpEnabledAt  DateTime?
+  totpLastStep   Int?
 
   sessions             Session[]
+  recoveryCodes        RecoveryCode[]
   proposals            Proposal[]
   supports             Support[]
   changeRequests       ChangeRequest[]      @relation("CRAuthor")
@@ -113,6 +121,25 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
+  /// When this session passed the second step (authenticator code, recovery code, or "demo" for
+  /// demo-mode accounts). A session that needs two-factor and has none is not signed in.
+  mfaAt       DateTime?
+  /// totp | recovery | setup | demo
+  mfaMethod   String?
+  /// Wrong two-factor codes tried in this session. After 5 the session is ended.
+  mfaAttempts Int       @default(0)
+
+  @@index([userId])
+}
+
+/// One-time recovery codes for two-factor sign-in, kept only as keyed hashes.
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([userId])
 }
