@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 function secret(): string {
   const s = process.env.APP_SECRET;
@@ -36,4 +36,26 @@ export function canonicalJson(value: unknown): string {
       ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
       : v,
   );
+}
+
+/** 256-bit key for encrypting the few values we must be able to read back (phone numbers for SMS alerts). */
+function sealKey(): Buffer {
+  return createHmac("sha256", secret()).update("gazette:seal:v1").digest();
+}
+
+/** Encrypt with AES-256-GCM. Output: "v1.<iv>.<tag>.<ciphertext>", base64url parts. */
+export function seal(plain: string): string {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", sealKey(), iv);
+  const body = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return ["v1", iv.toString("base64url"), c.getAuthTag().toString("base64url"), body.toString("base64url")].join(".");
+}
+
+/** Decrypt a value from seal(). Throws if it was altered or sealed under another APP_SECRET. */
+export function unseal(sealed: string): string {
+  const [v, iv, tag, body] = sealed.split(".");
+  if (v !== "v1" || !iv || !tag || body === undefined) throw new Error("Unknown sealed value format");
+  const d = createDecipheriv("aes-256-gcm", sealKey(), Buffer.from(iv, "base64url"));
+  d.setAuthTag(Buffer.from(tag, "base64url"));
+  return Buffer.concat([d.update(Buffer.from(body, "base64url")), d.final()]).toString("utf8");
 }

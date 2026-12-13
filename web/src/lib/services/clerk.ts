@@ -7,6 +7,7 @@ import { normaliseSpace } from "../text";
 import { audit } from "./audit";
 import { followersOf, notify } from "./notifications";
 import { recordVersion } from "./versions";
+import { queueBillAlert, stageAlertText } from "./phone";
 
 const DAY = 86_400_000;
 
@@ -158,6 +159,7 @@ export async function recordStage(clerk: User, input: StageInput) {
     await tx.stageEvent.create({ data: { billId: bill.id, stage, occurredAt, reference, note, recordedById: clerk.id } });
     const followers = await followersOf(tx, bill.id);
     await notify(tx, followers, { type: "bill_updated", link: `/bills/${bill.slug}`, title: `${bill.title}: ${stageLabel(stage)}`, body: `The Clerk recorded ${stageLabel(stage).toLowerCase()} on ${occurredAt.toISOString().slice(0, 10)}.${reference ? ` ${reference}.` : ""}` });
+    await queueBillAlert(tx, bill.id, stageAlertText(bill, stage, occurredAt));
     await audit(clerk.id, "bill.stage", `bill:${bill.id}`, { from: bill.stage, to: stage, occurredAt: occurredAt.toISOString(), reference }, tx);
     return { stage };
   });

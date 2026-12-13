@@ -1,6 +1,7 @@
 import { safeEqual } from "@/lib/crypto";
 import { sendClosingReminders } from "@/lib/services/notifications";
 import { purgeStaleIdentityData } from "@/lib/services/account";
+import { dispatchSms, purgeChannelData } from "@/lib/services/phone";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +17,8 @@ export async function GET(req: Request) {
   const sent = await sendClosingReminders();
   // Daily data minimisation (Act 843): drop old sign-in challenges and expired sessions.
   const purged = await purgeStaleIdentityData();
-  return Response.json({ sent, purged });
+  // SMS: send the closing reminders just queued, retry earlier failures, drop old USSD sessions and texts.
+  const sms = await dispatchSms();
+  const channels = await purgeChannelData();
+  return Response.json({ sent, purged, sms, channels });
 }

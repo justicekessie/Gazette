@@ -93,6 +93,8 @@ The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Verc
    | `ANTHROPIC_API_KEY` | Optional; enables Claude checks and screening |
    | `OPENAI_API_KEY` | Optional; lets OpenAI read uploaded bill files into parts and clauses (see below) |
    | `OPENAI_MODEL` | Optional; model for reading uploads, `gpt-5.4-mini` by default |
+   | `SMS_PROVIDER`, `AT_USERNAME`, `AT_API_KEY`, `CHANNEL_WEBHOOK_SECRET` | Optional; turn on USSD and SMS (see [SMS and USSD](#sms-and-ussd)) |
+   | `AT_SENDER_ID`, `USSD_CODE`, `SMS_SHORTCODE`, `PUBLIC_SITE_URL` | Optional extras for SMS and USSD |
 
 4. **Deploy.** The first build creates the tables.
 5. **Load the sample data once.** The simplest way: add `SEED_DEMO_DATA` = `true` in Vercel's environment variables and redeploy. The build then seeds the database if (and only if) it has no bills yet, using the server's own `APP_SECRET`. You can remove the variable afterwards; it never touches a database that already has data.
@@ -146,7 +148,46 @@ In-app only for now: a bell with an unread count in the top bar, and a full list
 
 Nobody is told twice about the same event: the most specific message wins. For example, a supporter who also follows the bill gets the "proposal you supported" message, not both. Writing a proposal automatically follows the bill, and anyone can follow or unfollow from the bill page.
 
-**SMS and email are not built.** SMS needs the person's phone number, but the app deliberately stores phone numbers only as one-way hashes. Sending SMS would need phone numbers stored encrypted, with consent. That is a privacy decision for the project to make first (see the PRD's open questions).
+**SMS:** people who asked for SMS alerts on a bill (through USSD) get a text when the Clerk records a stage, and when votes close within 3 days. See [SMS and USSD](#sms-and-ussd). Email is not built.
+
+## SMS and USSD
+
+For people without a smartphone or data. Off unless a provider is configured; the webhooks answer 404 and nothing is queued for sending until then.
+
+**What people can do by dialling the USSD code** (menus fit 182 characters, digits only, `0` back, `00` home):
+
+- Browse bills before Parliament (those open for votes first) and read the bill's summary.
+- Go through clauses one by one, reading the plain-language summary (or the text, when there is none yet), and ask for the full clause by SMS.
+- Vote **support / oppose / unsure** on a clause with an optional short reason. This calls the same `castClauseVote` as the website, so the same rules apply: one vote per verified person per clause, only while public input is open, officials can't vote.
+- Verify with a Ghana Card the first time they vote: a short consent screen (with "SMS me the full notice"), then the card's 10 digits. The mobile network vouches for the phone number, which is the USSD equivalent of the web's one-time code. Several people can share one phone, each with their own card ("Use another Ghana Card"). A card already verified with a different phone is refused.
+- Change the region their votes count under in regional totals.
+- Turn SMS alerts on or off per bill, after agreeing to keep their number for that purpose.
+- Data rights: privacy notice by SMS, "SMS me what you hold", stop alerts and delete the number, delete the account (same rules as the web: office holders and MPs can't self-delete).
+
+**Texts people can send** to the shortcode: `STOP` (ends all alerts and deletes the number), `DATA`, `PRIVACY`, `HELP`.
+
+**Personal data.** Lookups use only the keyed hash of the number, as on the web. Sending a text needs the number itself, so it is stored **encrypted** (AES-256-GCM, key derived from `APP_SECRET`) only while the person wants alerts (`PhoneContact`), or until a text they asked for is sent (`SmsOutbox`, deleted a week after). `STOP`, deleting phone data or deleting the account removes it (unless another live account shares that phone). The account export includes the number and alert subscriptions. USSD sessions are deleted after 30 minutes. The audit log records consent, subscriptions and stops against a contact id, never the number.
+
+**How it works.** `src/lib/channels/gateway.ts` defines a provider-neutral `PhoneGateway`; `africastalking.ts` is the first adapter and `console.ts` logs texts for development. Texts are written to `SmsOutbox` inside the transaction that caused them and sent right after the response (and retried by the daily cron), so an alert is never sent for a change that rolled back. The menu is in `src/lib/channels/ussd.ts`; its screen stack is saved per session so a vote is cast exactly once.
+
+**Setting it up with Africa's Talking** (USSD and SMS on MTN, Telecel and AirtelTigo in Ghana):
+
+1. Create an Africa's Talking account and an app; note the **username** and generate an **API key**.
+2. Ask Africa's Talking for a **USSD code** for Ghana (a shared code such as `*920*NN#` is quickest; a dedicated code takes longer and costs more), and an **SMS sender ID** or two-way **shortcode** for incoming keywords.
+3. In Vercel, set `SMS_PROVIDER=africastalking`, `AT_USERNAME`, `AT_API_KEY`, `CHANNEL_WEBHOOK_SECRET` (`openssl rand -hex 32`), and optionally `AT_SENDER_ID`, `USSD_CODE` (shown in texts) and `SMS_SHORTCODE`. Redeploy.
+4. In the Africa's Talking dashboard, set the callback URLs, each ending in `?key=<CHANNEL_WEBHOOK_SECRET>`:
+   - USSD: `https://<your domain>/api/channels/africastalking/ussd?key=…`
+   - Incoming messages: `https://<your domain>/api/channels/africastalking/sms?key=…`
+   - Delivery reports: `https://<your domain>/api/channels/africastalking/delivery?key=…`
+
+Use the username `sandbox` with a sandbox API key to try it in Africa's Talking's simulator first. Locally, `SMS_PROVIDER=console` logs texts instead of sending them, and you can post to the USSD webhook with curl:
+
+```bash
+curl -d "sessionId=s1&phoneNumber=%2B233244000000&text=" localhost:3000/api/channels/console/ussd
+curl -d "sessionId=s1&phoneNumber=%2B233244000000&text=1" localhost:3000/api/channels/console/ussd
+```
+
+Adding another provider (Hubtel, Arkesel, mNotify) means one more class implementing `PhoneGateway` and a line in `phoneGateway()`.
 
 ## Moderation
 
@@ -204,7 +245,8 @@ All writes go through `src/lib/services/*`, which enforce permissions and valida
 | Area | Status | What's needed |
 |---|---|---|
 | NIA verification | Mock provider | A contract with NIA or an approved verification service; implement `IdentityProvider` with card lookup and liveness |
-| SMS one-time codes | Logged to console | An SMS gateway in `sendOtp` |
+| SMS one-time codes | Logged to console | An SMS gateway in `sendOtp` (the `PhoneGateway` used for alerts can send them) |
+| USSD identity | Ghana Card checked with the mock provider; phone vouched for by the network | The real provider should also check with the operator that the SIM is registered to that Ghana Card |
 | Database | PostgreSQL, with migrations | Backups and point-in-time recovery on the hosted database; restrict network access |
 | Rate limiting | Per-user proposal limit only | Limits at the edge (WAF or API gateway) on sign-in and actions |
 | Demo mode | On by default in `.env.example` | Set `DEMO_MODE` to anything except `true`. The mock provider refuses to run in production otherwise |
@@ -213,11 +255,11 @@ All writes go through `src/lib/services/*`, which enforce permissions and valida
 
 ## Not built yet (see PRD release plan)
 
-- SMS, email and WhatsApp notifications (in-app notifications are built)
+- Email and WhatsApp notifications (in-app and SMS alerts are built)
 - Organisation memoranda uploads
 - Ghanaian-language translations
 - AI theme clustering (themes are seeded) and the AI leadership brief
-- USSD and voice-note proposals
+- Voice-note proposals, and full proposals over USSD (clause votes with a reason are built)
 - Multi-clause change requests and real-time co-editing
 - Two-person approval for high-impact clauses
 - The open data API
