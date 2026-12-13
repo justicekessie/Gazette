@@ -70,6 +70,21 @@ export async function billView(slug: string, user: User | null) {
     ? new Set((await db.report.findMany({ where: { reporterId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((r) => r.proposalId))
     : new Set<string>();
   const following = user ? !!(await db.follow.findUnique({ where: { userId_billId: { userId: user.id, billId: bill.id } } })) : false;
+  // Replies whose parent (or a higher ancestor) is hidden from this viewer by moderation would be cut
+  // off from their thread. Send a content-free placeholder for each such ancestor instead.
+  const shown = new Set(bill.proposals.map((p) => p.id));
+  const placeholders: { id: string; parentId: string | null; clauseId: string; createdAt: Date }[] = [];
+  if (bill.proposals.some((p) => p.parentId && !shown.has(p.parentId))) {
+    const all = new Map((await db.proposal.findMany({ where: { billId: bill.id }, select: { id: true, parentId: true, clauseId: true, createdAt: true } })).map((p) => [p.id, p]));
+    for (const p of bill.proposals) {
+      for (let id = p.parentId; id && !shown.has(id); id = all.get(id)?.parentId ?? null) {
+        const a = all.get(id);
+        if (!a) break;
+        shown.add(id);
+        placeholders.push(a);
+      }
+    }
+  }
   const [votes, myVotes, canReadReasons] = await Promise.all([
     billVoteResults(bill.slug),
     user ? myClauseVotes(user.id, bill.id) : Promise.resolve({}),
@@ -97,7 +112,11 @@ export async function billView(slug: string, user: User | null) {
       // Moderation details are only sent to the author.
       moderationReason: p.authorId === user?.id ? p.moderationReason : null,
       appealStatus: p.authorId === user?.id ? p.appeal?.status ?? null : null,
-    })),
+    })).concat(placeholders.map((a) => ({
+      id: a.id, parentId: a.parentId, clauseKey: clauseKey.get(a.clauseId)!, type: "hidden", text: "", reason: "", status: "", reply: null,
+      supportCount: 0, supported: false, author: "", authorId: "", authorProfile: false, mine: false,
+      createdAt: a.createdAt.toISOString(), reported: false, moderation: "hidden", moderationReason: null, appealStatus: null,
+    }))),
     decisions: bill.decisions.map((d) => ({ id: d.id, clauseNum: d.clause.num, clauseHeading: d.clause.heading, targetType: d.targetType, targetRef: d.targetRef, outcome: d.outcome, reason: d.reason, version: d.version, createdAt: d.createdAt.toISOString() })),
     versions: bill.versions.map((v) => ({ number: v.number, source: v.source, clauseKey: v.clauseKey, oldText: v.oldText, newText: v.newText, hash: v.hash, createdAt: v.createdAt.toISOString() })),
   };

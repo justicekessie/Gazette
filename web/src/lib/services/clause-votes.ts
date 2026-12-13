@@ -36,6 +36,22 @@ async function loadClause(billSlug: string, clauseKey: string) {
   return { bill, clause };
 }
 
+/**
+ * Count one vote change (cast, change or withdrawal) against the person's hourly limit, in a fixed
+ * one-hour window kept on the account. Each step is a single conditional update, so concurrent
+ * requests cannot slip past the limit.
+ */
+async function countVoteChange(userId: string, now = new Date()) {
+  const windowStart = new Date(now.getTime() - 3600_000);
+  const fresh = await db.user.updateMany({
+    where: { id: userId, OR: [{ voteWindowAt: null }, { voteWindowAt: { lte: windowStart } }] },
+    data: { voteWindowAt: now, voteWindowCount: 1 },
+  });
+  if (fresh.count) return;
+  const bumped = await db.user.updateMany({ where: { id: userId, voteWindowCount: { lt: LIMITS.votesPerHour } }, data: { voteWindowCount: { increment: 1 } } });
+  if (!bumped.count) throw new DomainError("You have changed your votes a lot in the last hour. Please take a break and come back later.", "rate_limited");
+}
+
 /** Cast or change a vote. Returns the stance now recorded and whether anything changed. */
 export async function castClauseVote(user: User, input: CastVoteInput) {
   if (user.deletedAt) throw new DomainError("Account not found.", "not_found");
@@ -52,9 +68,7 @@ export async function castClauseVote(user: User, input: CastVoteInput) {
   const existing = await db.clauseVote.findUnique({ where: { clauseId_userId: { clauseId: clause.id, userId: user.id } } });
   if (existing && existing.stance === stance && existing.reason === reason) return { stance, changed: false };
 
-  const recent = await db.clauseVote.count({ where: { userId: user.id, updatedAt: { gt: new Date(Date.now() - 3600_000) } } });
-  if (recent >= LIMITS.votesPerHour) throw new DomainError("You have voted a lot in the last hour. Please take a break and come back later.", "rate_limited");
-
+  await countVoteChange(user.id);
   await db.clauseVote.upsert({
     where: { clauseId_userId: { clauseId: clause.id, userId: user.id } },
     create: { billId: bill.id, clauseId: clause.id, userId: user.id, stance, reason, channel },
@@ -67,6 +81,9 @@ export async function castClauseVote(user: User, input: CastVoteInput) {
 export async function clearClauseVote(user: User, input: { billSlug: string; clauseKey: string }) {
   const { bill, clause } = await loadClause(input.billSlug, input.clauseKey);
   ensure(inputOpen(bill), "Voting is closed for this bill.");
+  const existing = await db.clauseVote.findUnique({ where: { clauseId_userId: { clauseId: clause.id, userId: user.id } }, select: { id: true } });
+  if (!existing) return { removed: false };
+  await countVoteChange(user.id);
   const r = await db.clauseVote.deleteMany({ where: { clauseId: clause.id, userId: user.id } });
   return { removed: r.count > 0 };
 }
@@ -123,10 +140,10 @@ export interface ClauseResult {
   other: Tally | null;
   hiddenRegions: number;
   /** Set when a moderator is reviewing unusual voting on the clause. */
-  flagged: { at: string; note: string | null } | null;
+  flagged: { at: string } | null;
 }
 
-function clauseResult(c: { key: string; num: number; heading: string; votesFlaggedAt: Date | null; votesFlagNote: string | null }, byRegion: Map<string, Tally>, k: number): ClauseResult {
+function clauseResult(c: { key: string; num: number; heading: string; votesFlaggedAt: Date | null }, byRegion: Map<string, Tally>, k: number): ClauseResult {
   const all = empty();
   const rows: RegionRow[] = [];
   for (const [region, t] of byRegion) {
@@ -139,7 +156,8 @@ function clauseResult(c: { key: string; num: number; heading: string; votesFlagg
     clauseKey: c.key, num: c.num, heading: c.heading, total: all.total, suppressed,
     support: suppressed ? null : all.support, oppose: suppressed ? null : all.oppose, unsure: suppressed ? null : all.unsure,
     ...r,
-    flagged: c.votesFlaggedAt ? { at: c.votesFlaggedAt.toISOString(), note: c.votesFlagNote } : null,
+    // The moderator's note is internal: only the moderation console (voteActivityAlerts) sees it.
+    flagged: c.votesFlaggedAt ? { at: c.votesFlaggedAt.toISOString() } : null,
   };
 }
 
@@ -152,7 +170,7 @@ const regionOf = (r: string) => ((REGIONS as readonly string[]).includes(r) ? r 
 export async function billVoteResults(billSlug: string, k = MIN_GROUP_SIZE) {
   const bill = await db.bill.findUnique({
     where: { slug: billSlug },
-    include: { clauses: { orderBy: { order: "asc" }, select: { id: true, key: true, num: true, heading: true, votesFlaggedAt: true, votesFlagNote: true } } },
+    include: { clauses: { orderBy: { order: "asc" }, select: { id: true, key: true, num: true, heading: true, votesFlaggedAt: true } } },
   });
   if (!bill || bill.track !== "gazetted") return null;
   const rows = await db.$queryRaw<{ clauseId: string; region: string; stance: string; n: bigint }[]>`

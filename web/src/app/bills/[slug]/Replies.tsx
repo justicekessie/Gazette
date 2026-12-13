@@ -53,6 +53,12 @@ function ReplyBox({ parent, a, onDone }: { parent: Proposal; a: ThreadActions; o
 function ReplyItem({ p, depth, tree, a }: { p: Proposal; depth: number; tree: Map<string, Proposal[]>; a: ThreadActions }) {
   const [replying, setReplying] = useState(false);
   const kids = tree.get(p.id) ?? [];
+  if (p.moderation === "hidden") return (
+    <div className="rp is-hidden">
+      <div className="faint" style={{ fontSize: 12 }}>This reply is no longer shown.</div>
+      {kids.length > 0 && <div className="thread">{kids.map((k) => <ReplyItem key={k.id} p={k} depth={depth + 1} tree={tree} a={a} />)}</div>}
+    </div>
+  );
   return (
     <div className={`rp ${p.moderation !== "visible" ? `is-${p.moderation}` : ""}`}>
       {p.moderation === "held" && <div className="mod-banner held"><b>Waiting for a moderator.</b> Only you can see this reply until it has been reviewed.</div>}

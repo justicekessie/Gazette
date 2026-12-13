@@ -25,6 +25,10 @@ model User {
   /// for aggregate regional breakdowns, never shown next to a vote.
   region        String
   regionUpdatedAt DateTime?
+  /// Hourly limit on clause vote changes: when the current one-hour window started and how many
+  /// changes were made in it (see countVoteChange in src/lib/services/clause-votes.ts).
+  voteWindowAt    DateTime?
+  voteWindowCount Int       @default(0)
   /// Real name is optional and never shown unless the user chooses "full" display.
   fullName      String?
   /// "region" (Verified citizen · Region), "initials" or "full"

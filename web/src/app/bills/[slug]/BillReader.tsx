@@ -53,7 +53,9 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
 
   const clause = view.clauses.find((c) => c.key === sel) ?? view.clauses[0];
   const parts = [...new Set(view.clauses.map((c) => c.part))];
-  const forClause = (k: string) => view.proposals.filter((p) => p.clauseKey === k && !p.parentId);
+  // Top-level items on a clause, including placeholders for hidden ones that still have replies.
+  const topLevel = (k: string) => view.proposals.filter((p) => p.clauseKey === k && !p.parentId);
+  const forClause = (k: string) => topLevel(k).filter((p) => p.moderation !== "hidden");
   // Replies by the item they answer, most upvoted first.
   const tree = useMemo(() => {
     const m = new Map<string, Proposal[]>();
@@ -62,7 +64,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
     return m;
   }, [view.proposals]);
   const props = useMemo(() => {
-    const ps = forClause(clause.key);
+    const ps = topLevel(clause.key);
     return sort === "support" ? [...ps].sort((a, b) => b.supportCount - a.supportCount) : ps;
   }, [view.proposals, clause.key, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -126,6 +128,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
     onReport: setReporting, onFix: setFixing, onAppeal: setAppealing,
   };
   const publicProps = props.filter((p) => p.moderation === "visible");
+  const propCount = props.filter((p) => p.moderation !== "hidden").length;
   const total = publicProps.reduce((s, p) => s + p.supportCount, 0);
   const lead = Object.entries(publicProps.reduce<Record<string, number>>((m, p) => ((m[p.type] = (m[p.type] ?? 0) + p.supportCount), m), {})).sort((a, b) => b[1] - a[1])[0];
   const top = [...publicProps].sort((a, b) => b.supportCount - a.supportCount)[0];
@@ -298,9 +301,14 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
             <VotePanel key={clause.key} view={view} clauseKey={clause.key} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={needSignIn} />
             <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
               <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
-            <div className="row"><b style={{ fontSize: 14 }}>{props.length} proposal{props.length === 1 ? "" : "s"}</b><span className="spacer" />
+            <div className="row"><b style={{ fontSize: 14 }}>{propCount} proposal{propCount === 1 ? "" : "s"}</b><span className="spacer" />
               <div className="sort"><button className={sort === "support" ? "on" : ""} onClick={() => setSort("support")}>Most supported</button><button className={sort === "new" ? "on" : ""} onClick={() => setSort("new")}>Newest</button></div></div>
-            {props.length ? props.map((p) => (
+            {props.length ? props.map((p) => p.moderation === "hidden" ? (
+              <div className="prop is-hidden" key={p.id}>
+                <div className="faint" style={{ fontSize: 12.5 }}>This proposal is no longer shown.</div>
+                <Discussion root={p} tree={tree} a={threadActions} />
+              </div>
+            ) : (
               <div className={`prop ${p.moderation !== "visible" ? `is-${p.moderation}` : ""}`} key={p.id}>
                 {p.moderation === "held" && <div className="mod-banner held"><b>Waiting for a moderator.</b> Only you can see this proposal until it has been reviewed, usually within a day.</div>}
                 {p.moderation === "returned" && (
@@ -331,7 +339,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
       <div className="sheet-backdrop" onClick={() => setSheet(null)} />
       <nav className="mbar" aria-label="Bill actions">
         <button className="btn mb-toc" onClick={() => setSheet("toc")} aria-label="Clause list"><Icon name="dense" size={20} /></button>
-        <button className="mb-clause" onClick={() => setSheet("side")}><small>Clause {clause.num} · {props.length} proposal{props.length === 1 ? "" : "s"}</small><span>{clause.heading}</span></button>
+        <button className="mb-clause" onClick={() => setSheet("side")}><small>Clause {clause.num} · {propCount} proposal{propCount === 1 ? "" : "s"}</small><span>{clause.heading}</span></button>
         <button className="btn primary" disabled={!view.open || isOfficial} onClick={onPropose}><Icon name="plus" size={16} /> Propose</button>
       </nav>
 

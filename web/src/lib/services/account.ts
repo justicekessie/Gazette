@@ -134,7 +134,9 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
     // Clause votes and their reasons are opinions too: removed, so they leave every result.
     const votes = await tx.clauseVote.deleteMany({ where: { userId: u.id } });
     // Proposals and replies that never reached the public record are deleted outright.
-    const unpublished = await tx.proposal.deleteMany({ where: { authorId: u.id, moderation: { in: ["held", "returned"] } } });
+    // One that others have already replied to (it was public before a moderator returned it) stays,
+    // hidden and anonymised, so deleting it does not take other people's replies with it.
+    const unpublished = await tx.proposal.deleteMany({ where: { authorId: u.id, moderation: { in: ["held", "returned"] }, replies: { none: {} } } });
 
     await tx.notification.deleteMany({ where: { userId: u.id } });
     await tx.follow.deleteMany({ where: { userId: u.id } });
@@ -153,6 +155,8 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
         fullName: null,
         region: "",
         regionUpdatedAt: null,
+        voteWindowAt: null,
+        voteWindowCount: 0,
         title: null,
         organisation: null,
         displayMode: "region",
