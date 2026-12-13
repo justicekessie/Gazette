@@ -1,0 +1,84 @@
+name: CI
+
+# Runs on every pull request and on every push to main (which Vercel deploys to production).
+# Make "CI / checks" a required status check on main so a broken branch can't be merged.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gazette
+          POSTGRES_PASSWORD: gazette
+          POSTGRES_DB: gazette
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gazette"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://gazette:gazette@localhost:5432/gazette
+      DIRECT_URL: postgresql://gazette:gazette@localhost:5432/gazette
+      TEST_DATABASE_URL: postgresql://gazette:gazette@localhost:5432/gazette
+      SHADOW_DATABASE_URL: postgresql://gazette:gazette@localhost:5432/gazette_shadow
+      APP_SECRET: ci-only-secret-not-used-anywhere-else-0000
+      IDENTITY_PROVIDER: mock
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # Catches broken relations (e.g. a merge that drops one side of a relation) and syntax errors.
+      - name: Prisma schema is valid
+        run: npx prisma validate
+
+      # Catches schema changes that have no migration, which would leave production out of step.
+      - name: Migrations match the schema
+        run: |
+          PGPASSWORD=gazette psql -h localhost -U gazette -d gazette -c "CREATE DATABASE gazette_shadow"
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --exit-code
+
+      - name: Type check
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Migrations apply to an empty database
+        run: npx prisma migrate deploy
+
+      - name: Production build
+        run: npm run build

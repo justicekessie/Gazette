@@ -324,7 +324,7 @@ export async function searchPeople(q: string) {
     take: 10, orderBy: { fullName: "asc" },
     include: { affiliations: { where: { revokedAt: null, verifiedAt: { not: null } } } },
   });
-  return users.map((u) => ({ id: u.id, name: u.fullName!, region: u.region, role: u.role, title: u.title ?? u.organisation ?? null, holds: u.affiliations.map((a) => `${a.kind}:${a.detail}`) }));
+  return users.map((u) => ({ id: u.id, name: u.fullName!, region: u.region, role: u.role, title: u.title ?? u.organisation ?? null, holds: u.affiliations.map((a) => `${a.kind}:${a.detail}`), twoFactor: !!u.totpEnabledAt }));
 }
 
 /** Public drafts whose consultation is open now, for the home page. */
