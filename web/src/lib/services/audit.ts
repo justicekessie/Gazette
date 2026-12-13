@@ -1,5 +1,184 @@
+import { createHash } from "node:crypto";
+import type { AuditEvent } from "@prisma/client";
 import { db, type Tx } from "../db";
 
+/**
+ * Tamper-evident audit log.
+ *
+ * Every event gets the next sequence number and a SHA-256 hash over its own fields plus the previous
+ * event's hash. The database refuses UPDATE and DELETE on the table (see the migration
+ * 20261213030000_data_protection_audit_chain), and anyone can recompute the chain with
+ * verifyAuditChain(), so a change made around the app (directly in the database) shows up as a break.
+ * The current head hash is shown publicly on /record so outsiders can keep their own copy of it.
+ *
+ * Writers take a transaction-scoped advisory lock, so events are chained one at a time, in commit order.
+ */
+const AUDIT_LOCK = 7_011_771_105; // arbitrary constant: "audit" chain lock
+
+/** Must match the SQL in the migration that chained the events written before this log was hashed. */
+export function auditPayload(e: { seq: number; prevHash: string | null; actorId: string | null; action: string; target: string; data: string; billId: string | null; createdAt: Date }): string {
+  const fields = [String(e.seq), e.prevHash, e.actorId, e.action, e.target, e.data, e.billId, e.createdAt.toISOString()];
+  return fields.map((f) => (f === null ? "-;" : `${Buffer.byteLength(f, "utf8")}:${f};`)).join("");
+}
+
+export function auditHash(e: Parameters<typeof auditPayload>[0]): string {
+  return createHash("sha256").update(auditPayload(e), "utf8").digest("hex");
+}
+
+/** Work out which bill an event concerns, from its target or data, so the public record can list it. */
+async function billFor(tx: Tx, target: string, data: Record<string, unknown>): Promise<string | null> {
+  if (typeof data.billId === "string") return data.billId;
+  const [kind, ref] = [target.slice(0, target.indexOf(":")), target.slice(target.indexOf(":") + 1)];
+  if (kind === "bill") {
+    const b = await tx.bill.findFirst({ where: { OR: [{ id: ref }, { slug: ref }] }, select: { id: true } });
+    if (b) return b.id;
+  }
+  if (kind === "cr") return (await tx.changeRequest.findUnique({ where: { code: ref }, select: { billId: true } }))?.billId ?? null;
+  if (kind === "proposal") return (await tx.proposal.findUnique({ where: { id: ref }, select: { billId: true } }))?.billId ?? null;
+  if (typeof data.bill === "string") return (await tx.bill.findUnique({ where: { slug: data.bill }, select: { id: true } }))?.id ?? null;
+  return null;
+}
+
+async function append(tx: Tx, actorId: string | null, action: string, target: string, data: Record<string, unknown>) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${AUDIT_LOCK}::bigint)`;
+  const last = await tx.auditEvent.findFirst({ orderBy: { seq: "desc" }, select: { seq: true, hash: true } });
+  const row = {
+    seq: (last?.seq ?? 0) + 1,
+    prevHash: last?.hash ?? null,
+    actorId,
+    action,
+    target,
+    data: JSON.stringify(data),
+    billId: await billFor(tx, target, data),
+    createdAt: new Date(),
+  };
+  return tx.auditEvent.create({ data: { ...row, hash: auditHash(row) } });
+}
+
+/**
+ * Record an action. Pass the surrounding transaction when there is one, so the event commits (or rolls
+ * back) with the change it describes.
+ */
 export async function audit(actorId: string | null, action: string, target: string, data: Record<string, unknown> = {}, tx: Tx = db) {
-  await tx.auditEvent.create({ data: { actorId, action, target, data: JSON.stringify(data) } });
+  if (tx === db) return db.$transaction((t) => append(t, actorId, action, target, data));
+  return append(tx, actorId, action, target, data);
+}
+
+export type ChainCheck = { valid: boolean; count: number; head: string | null; brokenAt?: number; reason?: string };
+
+/** Recompute the whole chain. Reads in pages, so it works on long logs. */
+export async function verifyAuditChain(tx: Tx = db): Promise<ChainCheck> {
+  let prev: string | null = null;
+  let expected = 1;
+  for (;;) {
+    const rows: AuditEvent[] = await tx.auditEvent.findMany({ where: { seq: { gte: expected } }, orderBy: { seq: "asc" }, take: 1000 });
+    if (!rows.length) break;
+    for (const r of rows) {
+      if (r.seq !== expected) return { valid: false, count: expected - 1, head: prev, brokenAt: expected, reason: `Event ${expected} is missing.` };
+      if (r.prevHash !== prev) return { valid: false, count: expected - 1, head: prev, brokenAt: r.seq, reason: `Event ${r.seq} does not point at the event before it.` };
+      if (auditHash(r) !== r.hash) return { valid: false, count: expected - 1, head: prev, brokenAt: r.seq, reason: `Event ${r.seq} was changed after it was recorded.` };
+      prev = r.hash;
+      expected++;
+    }
+  }
+  return { valid: true, count: expected - 1, head: prev };
+}
+
+/* ---------- reading the log ---------- */
+
+/** Official actions on a bill's House record, which anyone can see (for bills the public can see). */
+export const PUBLIC_ACTIONS = [
+  "bill.intake", "bill.stage", "bill.input_window", "bill.import_version", "bill.import_draft",
+  "change_request.decide", "proposal.respond",
+  "gazette.notice", "gazettement.request", "gazettement.decide", "gazettement.return", "gazettement.withdraw",
+] as const;
+
+/** Data fields safe to show on the public record. Anything else (user ids, file names) stays internal. */
+const PUBLIC_FIELDS = ["from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status"];
+
+export const ACTION_LABEL: Record<string, string> = {
+  "bill.intake": "Gazetted bill entered",
+  "bill.stage": "Stage recorded",
+  "bill.input_window": "Public input window set",
+  "bill.import_version": "New version saved",
+  "bill.import_draft": "Draft started",
+  "change_request.decide": "Change request decided",
+  "change_request.open": "Change request opened",
+  "proposal.respond": "Response to a public proposal",
+  "proposal.create": "Proposal submitted",
+  "proposal.report": "Proposal reported",
+  "proposal.resubmit": "Proposal resubmitted",
+  "gazette.notice": "Gazette notice recorded",
+  "gazettement.request": "Gazettement requested",
+  "gazettement.decide": "Speaker's decision on gazettement",
+  "affiliation.verify": "Affiliation verified",
+  "affiliation.revoke": "Affiliation revoked",
+  "appointment.create": "Drafting rights granted",
+  "appointment.revoke": "Drafting rights revoked",
+  "moderation.publish": "Moderator published a proposal",
+  "moderation.return": "Moderator returned a proposal",
+  "moderation.remove": "Moderator removed a proposal",
+  "moderation.bulk": "Bulk moderation",
+  "moderation.escalate": "Escalated to an admin",
+  "moderation.appeal": "Removal appealed",
+  "moderation.appeal_upheld": "Appeal decided: removal upheld",
+  "moderation.appeal_overturned": "Appeal decided: proposal restored",
+  "user.verified": "Account verified",
+  "account.consent": "Privacy notice accepted",
+  "account.profile_visibility": "Profile visibility changed",
+  "account.export": "Personal data exported",
+  "account.delete": "Account deleted",
+  "bill.follow": "Bill followed",
+};
+
+/** Actions taken in an official capacity: what the admin log's "Official actions" filter shows. */
+export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_"];
+export const isOfficialAction = (a: string) => a !== "bill.follow" && OFFICIAL_PREFIXES.some((p) => a.startsWith(p));
+
+export function publicData(raw: string): Record<string, unknown> {
+  try {
+    const d = JSON.parse(raw) as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(d).filter(([k]) => PUBLIC_FIELDS.includes(k)));
+  } catch {
+    return {};
+  }
+}
+
+const actorSelect = { select: { id: true, displayMode: true, fullName: true, region: true, title: true, organisation: true, role: true, deletedAt: true } } as const;
+
+/** The public record: official actions on bills the public can see, newest first. */
+export async function publicRecord(opts: { billSlug?: string; before?: number; take?: number } = {}) {
+  const take = Math.min(opts.take ?? 50, 200);
+  const rows = await db.auditEvent.findMany({
+    where: {
+      action: { in: [...PUBLIC_ACTIONS] },
+      billId: { not: null },
+      ...(opts.before ? { seq: { lt: opts.before } } : {}),
+    },
+    orderBy: { seq: "desc" },
+    take: take * 3,
+    include: { actor: actorSelect },
+  });
+  const billIds = [...new Set(rows.map((r) => r.billId!))];
+  const bills = await db.bill.findMany({ where: { id: { in: billIds } }, select: { id: true, slug: true, title: true, track: true, visibility: true } });
+  const byId = new Map(bills.map((b) => [b.id, b]));
+  return rows
+    .map((r) => ({ ...r, billRow: byId.get(r.billId!) }))
+    .filter((r) => r.billRow && (r.billRow.track === "gazetted" || r.billRow.visibility === "public") && (!opts.billSlug || r.billRow.slug === opts.billSlug))
+    .slice(0, take);
+}
+
+/** The full log, for admins and the Clerk and Speaker. */
+export async function adminLog(opts: { official?: boolean; action?: string; before?: number; take?: number } = {}) {
+  const take = Math.min(opts.take ?? 100, 500);
+  const where = {
+    ...(opts.action ? { action: opts.action } : {}),
+    ...(opts.before ? { seq: { lt: opts.before } } : {}),
+  };
+  const rows = await db.auditEvent.findMany({ where, orderBy: { seq: "desc" }, take: opts.official ? take * 4 : take, include: { actor: actorSelect } });
+  return (opts.official ? rows.filter((r) => isOfficialAction(r.action)) : rows).slice(0, take);
+}
+
+export async function chainHead() {
+  return db.auditEvent.findFirst({ orderBy: { seq: "desc" }, select: { seq: true, hash: true, createdAt: true } });
 }

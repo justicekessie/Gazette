@@ -4,7 +4,8 @@ import { recordVersion } from "@/lib/services/versions";
 
 let n = 0;
 export async function reset() {
-  await db.auditEvent.deleteMany(); await db.notification.deleteMany(); await db.follow.deleteMany(); await db.appeal.deleteMany(); await db.report.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
+  // The audit log refuses DELETE (append-only); wiping a whole database uses TRUNCATE instead.
+  await db.$executeRawUnsafe(`TRUNCATE "AuditEvent"`); await db.notification.deleteMany(); await db.follow.deleteMany(); await db.appeal.deleteMany(); await db.report.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
   await db.changeRequest.deleteMany(); await db.aICheckRun.deleteMany(); await db.support.deleteMany(); await db.proposal.deleteMany();
   await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.clause.deleteMany();
   await db.billIdea.deleteMany(); await db.gazettementRequest.deleteMany(); await db.gazetteNotice.deleteMany(); await db.stageEvent.deleteMany();

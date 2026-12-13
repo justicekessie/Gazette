@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { chooseDisplay, completeSignIn, startSignIn } from "@/app/actions";
+import { chooseDisplay, completeSignIn, setProfilePublic, startSignIn } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 
 function formatCard(v: string) {
@@ -18,12 +18,14 @@ export function SignInFlow({ next, demo, signedIn }: { next: string; demo: boole
   const [code, setCode] = useState("");
   const [challenge, setChallenge] = useState<{ challengeId: string; devCode?: string } | null>(null);
   const [display, setDisplay] = useState("region");
+  const [consent, setConsent] = useState(false);
+  const [showProfile, setShowProfile] = useState(true);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
   const send = () => start(async () => {
     setError("");
-    const r = await startSignIn(card, phone);
+    const r = await startSignIn(card, phone, consent);
     if (!r.ok) return setError(r.error);
     setChallenge(r.data); setStep(2);
   });
@@ -36,6 +38,10 @@ export function SignInFlow({ next, demo, signedIn }: { next: string; demo: boole
   const finish = () => start(async () => {
     const r = await chooseDisplay(display);
     if (!r.ok) return setError(r.error);
+    if (!showProfile) {
+      const v = await setProfilePublic(false);
+      if (!v.ok) return setError(v.error);
+    }
     router.push(next); router.refresh();
   });
 
@@ -61,6 +67,10 @@ export function SignInFlow({ next, demo, signedIn }: { next: string; demo: boole
             <input id="card" type="text" inputMode="numeric" autoComplete="off" value={card} onChange={(e) => setCard(formatCard(e.target.value))} placeholder="GHA-123456789-0" style={{ fontFamily: "ui-monospace,Menlo,monospace", letterSpacing: ".04em" }} /></div>
           <div className="field"><label htmlFor="phone">Mobile number (for the one-time code)</label>
             <input id="phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="024 000 0000" /></div>
+          <label className="consent" style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13, marginTop: 12 }}>
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>I have read the <Link href="/privacy" target="_blank">privacy notice</Link> and agree that Gazette processes my data as it describes, under the Data Protection Act, 2012 (Act 843). I can download or delete my data at any time.</span>
+          </label>
           {error && <div className="err" role="alert">{error}</div>}
           <button className="btn primary" style={{ width: "100%", marginTop: 16, height: 42 }} disabled={pending}>{pending && <span className="spinner" />} Continue</button>
           {demo && <p className="faint" style={{ fontSize: 12, marginTop: 12 }}><Icon name="info" size={12} /> Demo mode: any well-formed number works (except GHA-999999999-9). Or <Link href={`/demo?next=${encodeURIComponent(next)}`}>use a demo account</Link>.</p>}
@@ -89,6 +99,10 @@ export function SignInFlow({ next, demo, signedIn }: { next: string; demo: boole
             <option value="full">Full name · region</option>
           </select></div>
           <p className="faint" style={{ fontSize: 12 }}>Parliament still knows each voice belongs to a unique, real citizen. You can change this later.</p>
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13, marginTop: 8 }}>
+            <input type="checkbox" checked={showProfile} onChange={(e) => setShowProfile(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>Show a public page of my contribution activity (how many contributions I make each day, under the name above). You can turn it off any time in your account.</span>
+          </label>
           {error && <div className="err" role="alert">{error}</div>}
           <button className="btn primary" style={{ width: "100%", marginTop: 12, height: 42 }} disabled={pending} onClick={finish}>Start contributing</button>
         </div>

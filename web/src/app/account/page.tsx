@@ -1,0 +1,50 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { currentUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { publicName } from "@/lib/domain";
+import { OFFICIAL_ROLES, PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
+import { AccountControls } from "./AccountControls";
+
+export const metadata: Metadata = { title: "Account and privacy" };
+export const dynamic = "force-dynamic";
+
+export default async function Account() {
+  const me = await currentUser();
+  if (!me) redirect("/signin?next=/account");
+  const [proposals, supports, follows, notifications, office] = await Promise.all([
+    db.proposal.count({ where: { authorId: me.id } }),
+    db.support.count({ where: { userId: me.id } }),
+    db.follow.count({ where: { userId: me.id } }),
+    db.notification.count({ where: { userId: me.id } }),
+    db.affiliation.findFirst({ where: { userId: me.id, kind: { in: ["mp", "office"] }, verifiedAt: { not: null }, revokedAt: null } }),
+  ]);
+  const closedByAdmin = OFFICIAL_ROLES.includes(me.role) || !!office;
+  const consentCurrent = me.consentVersion === PRIVACY_NOTICE_VERSION;
+  return (
+    <div className="page" style={{ maxWidth: 760 }}>
+      <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>ACCOUNT AND PRIVACY</div>
+      <h1 style={{ margin: "4px 0 8px" }}>Your data</h1>
+      <p className="muted">Your rights under the Data Protection Act, 2012 (Act 843), in one place. Read the <Link href="/privacy">privacy notice</Link> for the details.</p>
+
+      <section className="card" style={{ padding: 16, marginTop: 16 }}>
+        <h2 style={{ marginTop: 0 }}>What we hold</h2>
+        <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+          <li>Shown publicly as <b>{publicName(me)}</b></li>
+          <li>Name from your identity check: {me.fullName ?? "none"} · Region: {me.region}</li>
+          <li>Ghana Card and phone: kept only as coded fingerprints, never the numbers</li>
+          <li>{proposals} proposals, {supports} endorsements, {follows} followed bills, {notifications} notifications</li>
+          <li>Verified {me.verifiedAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</li>
+        </ul>
+      </section>
+
+      <AccountControls
+        profilePublic={me.profilePublic}
+        profileHref={`/people/${me.id}`}
+        consent={{ current: consentCurrent, version: me.consentVersion, at: me.consentedAt?.toISOString() ?? null, latest: PRIVACY_NOTICE_VERSION }}
+        closedByAdmin={closedByAdmin}
+      />
+    </div>
+  );
+}

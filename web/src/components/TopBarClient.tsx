@@ -42,6 +42,8 @@ export function UserMenu({ initials, name, label, role, profileHref }: { initial
           <hr />
           <Link href={profileHref} style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>My contribution activity</Link>
           <Link href="/notifications" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Notifications</Link>
+          <Link href="/account" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Account and privacy</Link>
+          {["admin", "clerk", "speaker"].includes(role) && <Link href="/audit" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Audit log</Link>}
           <form action={signOut}><button className="signout" type="submit"><Icon name="arrow" size={14} /> Sign out</button></form>
         </div>
       )}
