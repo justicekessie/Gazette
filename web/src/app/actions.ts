@@ -22,7 +22,7 @@ import { importBillVersion, importDraftBill, type DraftImportInput, type Version
 import { searchPeople } from "@/lib/queries";
 import { deleteAccount, recordConsent, setProfileVisibility, setRegion } from "@/lib/services/account";
 import { canVerifyAffiliations } from "@/lib/permissions";
-import { dispatchSms } from "@/lib/services/phone";
+import { approveSummary, draftSummariesWithAI, saveSummary, unpublishSummary, type DraftScope, type SummaryTarget } from "@/lib/services/summaries";
 
 async function requireUser() {
   const u = await currentUser();
@@ -307,5 +307,35 @@ export async function importDraftAction(input: DraftImportInput): Promise<Action
 export async function importVersionAction(input: VersionImportInput): Promise<ActionResult<{ slug: string; version: string; summary: string }>> {
   const r = await toResult(async () => importBillVersion(await requireUser(), input));
   if (r.ok) { revalidatePath(`/bills/${input.billSlug}`); revalidatePath("/clerk"); revalidatePath("/"); }
+  return r;
+}
+
+/* ---------- plain-language summaries ---------- */
+function revalidateSummaries(billSlug: string) {
+  revalidatePath(`/bills/${billSlug}`);
+  revalidatePath(`/bills/${billSlug}/summaries`);
+}
+
+export async function draftSummariesAction(billSlug: string, scope: DraftScope): Promise<ActionResult<{ clauses: number; bill: boolean }>> {
+  const r = await toResult(async () => draftSummariesWithAI(await requireUser(), billSlug, scope));
+  if (r.ok) revalidateSummaries(billSlug);
+  return r;
+}
+
+export async function saveSummaryAction(billSlug: string, target: SummaryTarget, text: string, approve: boolean): Promise<ActionResult> {
+  const r = await toResult(async () => { await saveSummary(await requireUser(), billSlug, target, String(text), approve === true); return undefined; });
+  if (r.ok) revalidateSummaries(billSlug);
+  return r;
+}
+
+export async function approveSummaryAction(billSlug: string, target: SummaryTarget): Promise<ActionResult> {
+  const r = await toResult(async () => { await approveSummary(await requireUser(), billSlug, target); return undefined; });
+  if (r.ok) revalidateSummaries(billSlug);
+  return r;
+}
+
+export async function unpublishSummaryAction(billSlug: string, target: SummaryTarget): Promise<ActionResult> {
+  const r = await toResult(async () => { await unpublishSummary(await requireUser(), billSlug, target); return undefined; });
+  if (r.ok) revalidateSummaries(billSlug);
   return r;
 }

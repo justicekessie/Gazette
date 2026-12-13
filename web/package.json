@@ -21,6 +21,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",
     "@prisma/client": "6.19.3",
+    "@react-pdf/renderer": "4.9.2",
     "mammoth": "1.13.1",
     "next": "15.5.29",
     "openai": "7.74.0",

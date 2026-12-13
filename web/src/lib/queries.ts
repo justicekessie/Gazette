@@ -49,7 +49,8 @@ export async function billView(slug: string, user: User | null) {
   const bill = await db.bill.findUnique({
     where: { slug },
     include: {
-      clauses: { orderBy: { order: "asc" } },
+      clauses: { orderBy: { order: "asc" }, include: { plainSummary: true } },
+      plainSummaries: { where: { clauseId: null } },
       proposals: {
         where: user ? { OR: [{ moderation: "visible" }, { authorId: user.id }] } : { moderation: "visible" },
         include: { author: true, appeal: true }, orderBy: { createdAt: "desc" },
@@ -101,7 +102,9 @@ export async function billView(slug: string, user: User | null) {
     ...windowInfo(bill),
     canPropose: canPropose(user, bill),
     canDraft: await canDraft(user, bill.id),
-    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: c.plain })),
+    canEditSummaries: await canEditSummariesFor(user, bill.slug),
+    plainSummary: summaries.bill,
+    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: summaries.clauses.get(c.key) ?? null })),
     notice: bill.gazetteNotice ? { number: bill.gazetteNotice.number, documentUrl: bill.gazetteNotice.documentUrl } : null,
     steps: bill.stageEvents.map((e) => ({ stage: stageLabel(e.stage), occurredAt: e.occurredAt.toISOString(), reference: e.reference })),
     changedKeys: [...new Set(bill.versions.filter((v) => v.clauseKey).map((v) => v.clauseKey!))],
