@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/text";
 import { MarkAllRead } from "./MarkAllRead";
+import { emailEnabled } from "@/lib/email/sender";
 
 export const metadata: Metadata = { title: "Notifications" };
 export const dynamic = "force-dynamic";
@@ -35,7 +36,9 @@ export default async function Notifications() {
           ))}
         </div>
       ) : <div className="empty">No notifications yet. Follow a bill or make a proposal and updates will appear here.</div>}
-      <p className="faint" style={{ fontSize: 12, marginTop: 14 }}>SMS and email notifications are not available yet; updates appear here and on the bell.</p>
+      <p className="faint" style={{ fontSize: 12, marginTop: 14 }}>
+        {emailEnabled() ? <>Want these by email, as they happen or as a daily or weekly digest? Turn it on in <Link href="/account#email">your account</Link>.</> : "Email notifications are not switched on yet; updates appear here and on the bell."}
+      </p>
     </div>
   );
 }
