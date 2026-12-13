@@ -9,7 +9,8 @@ import { REGIONS, stageIndex, type HouseStage } from "../src/lib/domain";
 import { recordVersion } from "../src/lib/services/versions";
 import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
 import { respondToProposal } from "../src/lib/services/merge";
-import { createProposal, createReply } from "../src/lib/services/proposals";
+import { createProposal, createReply, toggleSupport } from "../src/lib/services/proposals";
+import { article108Screen } from "../src/lib/services/gazettement";
 import { appealRemoval, escalateProposal, moderateProposal, reportProposal } from "../src/lib/services/moderation";
 import { toggleFollow } from "../src/lib/services/notifications";
 import { DEMO_ACCOUNTS } from "../src/lib/demo";
@@ -163,7 +164,7 @@ async function main() {
     });
     accounts.set(a.card, u);
   }
-  const [citizen, mp, cso, expert, clerk, , speaker] = DEMO_ACCOUNTS.map((a) => accounts.get(a.card)!);
+  const [citizen, mp, cso, expert, clerk, , speaker, majorityLeader, chair] = DEMO_ACCOUNTS.map((a) => accounts.get(a.card)!);
   // A second moderator, so seeded removals can be appealed to the demo moderator.
   const mod2 = await db.user.create({ data: { ghanaCardHash: hmac("seed-moderator-2"), phoneHash: hmac("seed-moderator-2"), region: "Greater Accra", role: "moderator", fullName: "Esi Mensah", title: "Moderation team (sample)", displayMode: "full" } });
 
@@ -204,7 +205,6 @@ async function main() {
 
   // Verified capacities: MPs, a CSO, an expert, the Speaker's office, and both House leaders.
   const verified = { verifiedById: clerk.id, verifiedAt: days(-200) };
-  const majorityLeader = await db.user.create({ data: { ghanaCardHash: hmac("seed-majority-leader"), phoneHash: hmac("seed-majority-leader"), region: "Ashanti", role: "leader", fullName: "Hon. Kwame Mensah", title: "Majority Leader (sample)", displayMode: "full" } });
   const minorityLeader = await db.user.create({ data: { ghanaCardHash: hmac("seed-minority-leader"), phoneHash: hmac("seed-minority-leader"), region: "Northern", role: "leader", fullName: "Hon. Fatima Iddrisu", title: "Minority Leader (sample)", displayMode: "full" } });
   await db.affiliation.createMany({ data: [
     { userId: mp.id, kind: "mp", detail: "Sample North (sample constituency)", extra: "majority", ...verified },
@@ -213,6 +213,8 @@ async function main() {
     { userId: minorityLeader.id, kind: "mp", detail: "Sample South (sample constituency)", extra: "minority", ...verified },
     { userId: minorityLeader.id, kind: "office", detail: "minority_leader", ...verified },
     { userId: speaker.id, kind: "office", detail: "speaker", ...verified },
+    { userId: chair.id, kind: "mp", detail: "Sample East (sample constituency)", extra: "minority", ...verified },
+    { userId: chair.id, kind: "office", detail: "committee_chair", extra: "Committee on Communications", ...verified },
     { userId: cso.id, kind: "cso", detail: "Open Data Coalition (sample)", ...verified },
     { userId: expert.id, kind: "expert", detail: "Legislative drafting", ...verified },
   ] });
@@ -236,6 +238,67 @@ async function main() {
   await db.sponsorship.create({ data: { billId: draft.id, userId: minorityLeader.id, role: "co", invitedById: mp.id } });
   await db.billMember.create({ data: { billId: draft.id, userId: cso.id, role: "contributor", invitedById: mp.id, acceptedAt: days(-15), interest: "Contributes data on building accessibility; no financial interest in construction." } });
   await db.stageEvent.create({ data: { billId: draft.id, stage: "drafting", occurredAt: days(-20), recordedById: mp.id } });
+  await db.bill.update({ where: { id: draft.id }, data: { memorandum: JSON.stringify({
+    policy: "Persons with disability have a right to enter and use public buildings on equal terms (Article 29 of the Constitution; Act 715).",
+    defects: "Act 715 set a ten-year deadline for accessibility that passed in 2016 without standards or enforcement.",
+  }) } });
+  await db.draftSuggestion.create({ data: { billId: draft.id, clauseKey: "s3", kind: "amend", text: "The owner of an existing building to which this Act applies shall make the building accessible within three years after the commencement of this Act, and shall publish a plan for doing so within one year.", note: "Five years repeats the delay of Act 715. A published plan lets the public track progress.", authorId: cso.id, createdAt: days(-6) } });
+  await db.draftComment.create({ data: { billId: draft.id, clauseKey: "s2", authorId: cso.id, body: "Should the standards cite the Ghana Building Code accessibility chapter rather than leave it all to an LI?", createdAt: days(-5) } });
+
+  // A third draft whose sponsors have asked for gazettement: checked by the Clerk, advised by the committee, waiting for the Speaker.
+  const tenancy = await db.bill.create({
+    data: {
+      slug: "tenancy-deposits", title: "Tenancy Deposits Protection Bill, 2026",
+      summary: "Caps rent advances at six months and requires landlords to return deposits within fourteen days of a tenancy ending.",
+      sponsor: "Hon. Kofi Asante (sample)", committee: "", tags: "Housing", track: "draft", billType: "private_member", visibility: "invited",
+      stage: "gazettement_requested", currentVersion: "0.3", inputOpensAt: days(-60), inputClosesAt: days(-30),
+      memorandum: JSON.stringify({
+        policy: "Tenants should not have to pay years of rent in advance to secure a home, and deposits should come back promptly.",
+        defects: "The Rent Act, 1963 (Act 220) limits advances to six months but has no workable remedy, so two-year advances are common.",
+        remedy: "A clear cap with a civil remedy before the Rent Control Department, and a fourteen-day deadline for returning deposits.",
+        need: "Rents in Accra and Kumasi have risen sharply and young workers are locked out of the market.",
+      }),
+      fiscalImpact: "The Bill places duties on landlords only. Rent Control already hears disputes; no new office, fund or charge on public funds is created.",
+      legalOpinion: "The Bill is within the competence of a private member: it imposes no tax and makes no charge on the Consolidated Fund. Clause 3 should cross-refer to Act 220.",
+      consultationReport: "312 citizens took part. Most supported the six-month cap; landlords asked for a longer deposit deadline, which we did not adopt, and for a defence where the tenant leaves damage, which we added in clause 2(2).",
+      clauses: { create: [
+        { key: "s1", num: 1, part: "Part I", heading: "Limit on rent advance", order: 0, text: "A landlord shall not demand or accept rent in advance for a period of more than six months." },
+        { key: "s2", num: 2, part: "Part I", heading: "Return of deposits", order: 1, text: "(1) A landlord shall return a tenant's deposit within fourteen days after the tenancy ends. (2) A landlord may withhold the cost of repairing damage caused by the tenant, with a written account." },
+        { key: "s3", num: 3, part: "Part I", heading: "Remedy", order: 2, text: "A tenant may apply to the Rent Control Department for an order for the refund of any amount taken in breach of this Act." },
+      ] },
+    },
+  });
+  for (const [n, label] of [["0.1", "First text"], ["0.2", "After consultation"], ["0.3", "Final text"]] as const) await recordVersion(db, tenancy, n, `draft: ${label}`);
+  await db.sponsorship.create({ data: { billId: tenancy.id, userId: mp.id, role: "lead", acceptedAt: days(-90), signedOffVersion: "0.3", signedOffAt: days(-6) } });
+  await db.sponsorship.create({ data: { billId: tenancy.id, userId: minorityLeader.id, role: "co", invitedById: mp.id, acceptedAt: days(-85), signedOffVersion: "0.3", signedOffAt: days(-7) } });
+  for (const [stage, d] of [["drafting", -90], ["consultation", -60], ["readiness", -20], ["gazettement_requested", -6]] as const) await db.stageEvent.create({ data: { billId: tenancy.id, stage, occurredAt: days(d), recordedById: mp.id } });
+  await db.gazettementRequest.create({ data: {
+    billId: tenancy.id, requestedById: mp.id, frozenVersion: "0.3", createdAt: days(-6),
+    article108Flags: JSON.stringify(article108Screen((await db.clause.findMany({ where: { billId: tenancy.id } })).map((c) => ({ key: c.key, num: c.num, heading: c.heading, text: c.text })))),
+    clerkCheckedAt: days(-4), clerkCheckedById: clerk.id, committeeAdvice: "The Committee on Private Members' Bills advises that the Bill may proceed and is not a money bill.",
+  } });
+
+  // A second draft, open to citizens for public consultation.
+  const consult = await db.bill.create({
+    data: {
+      slug: "community-libraries", title: "Community Libraries Bill, 2026",
+      summary: "Requires every district assembly to run at least one free public library and sets minimum opening hours.",
+      sponsor: "Hon. Kofi Asante (sample)", committee: "", tags: "Education,Local government",
+      track: "draft", billType: "private_member", visibility: "public", stage: "consultation", currentVersion: "0.2",
+      inputOpensAt: days(-4), inputClosesAt: days(17),
+      memorandum: JSON.stringify({ policy: "Free access to books and the internet supports learning and the right to information." }),
+      clauses: { create: [
+        { key: "s1", num: 1, part: "Part I", heading: "Duty to provide a library", order: 0, text: "Every District Assembly shall establish and maintain at least one public library open to all residents free of charge." },
+        { key: "s2", num: 2, part: "Part I", heading: "Opening hours", order: 1, text: "A public library established under section 1 shall open for not less than forty hours each week, including at least four hours on Saturday." },
+        { key: "s3", num: 3, part: "Part I", heading: "Short title", order: 2, text: "This Act may be cited as the Community Libraries Act." },
+      ] },
+    },
+  });
+  await recordVersion(db, consult, "0.1", "draft: First text");
+  await recordVersion(db, consult, "0.2", "draft: After the librarians' round");
+  await db.sponsorship.create({ data: { billId: consult.id, userId: mp.id, role: "lead", acceptedAt: days(-30) } });
+  await db.sponsorship.create({ data: { billId: consult.id, userId: majorityLeader.id, role: "co", invitedById: mp.id, acceptedAt: days(-28) } });
+  for (const [stage, d] of [["drafting", -30], ["consultation", -4]] as const) await db.stageEvent.create({ data: { billId: consult.id, stage, occurredAt: days(d), recordedById: mp.id } });
   await db.billIdea.create({ data: { authorId: citizen.id, title: "Protect market traders from sudden evictions", problem: "Assemblies can clear market stalls with a few days' notice, and traders lose stock and income.", proposal: "Require at least 90 days' written notice and a relocation plan before a public market is cleared." } });
 
   // Proposals with support from distinct synthetic citizens.
@@ -359,6 +422,32 @@ async function main() {
     for (const u of synth.slice(70, 70 + 4 + Math.floor(rand() * 8))) await db.support.create({ data: { proposalId: r1.id, userId: u.id } });
     await db.proposal.update({ where: { id: r1.id }, data: { supportCount: await db.support.count({ where: { proposalId: r1.id } }) } });
   }
+
+  // Citizens taking part in the draft's public consultation.
+  const lib1 = await createProposal(synth[50], { billSlug: "community-libraries", clauseKey: "s2", type: "amend", text: "A public library established under section 1 shall open for not less than forty hours each week, including at least four hours on Saturday and two evenings until 8 p.m.", reason: "Working people and students cannot visit during office hours." }, noAI);
+  for (const u of synth.slice(51, 63)) await toggleSupport(u, lib1.id);
+  await createProposal(synth[64], { billSlug: "community-libraries", clauseKey: "s1", type: "keep", reason: "Our district has no library at all. Keep this duty exactly as it is." }, noAI);
+  // Bill ideas from the public; one adopted as the Community Libraries draft, with its author credited.
+  const libDraft = await db.bill.findUniqueOrThrow({ where: { slug: "community-libraries" } });
+  await db.billIdea.createMany({ data: [
+    { authorId: citizen.id, title: "Free sanitary pads in public basic schools", tags: "Education,Health", createdAt: days(-12),
+      problem: "Many girls miss several school days every month because their families cannot afford sanitary pads, and they fall behind in class.",
+      proposal: "Require the Ghana Education Service to supply free sanitary pads in every public basic and junior high school, funded through the school capitation grant." },
+    { authorId: cso.id, title: "Publish every public contract above GH₵1 million", tags: "Transparency,Procurement", createdAt: days(-6),
+      problem: "Large public contracts are hard to find, so citizens and journalists cannot check what was bought, from whom, or at what price.",
+      proposal: "Require every public body to publish contracts above GH₵1 million, with the price and the supplier, on one open website within 30 days of signing." },
+    { authorId: synth[3].id, title: "Speed humps near every school on a highway", tags: "Transport,Safety", createdAt: days(-3),
+      problem: "Children crossing highways to reach school are often hit by speeding vehicles, especially in towns the highway passes through.",
+      proposal: "Make the Ghana Highway Authority put speed humps, signs and a marked crossing within 200 metres of every school gate on a highway." },
+  ] });
+  await db.billIdea.create({ data: { authorId: synth[7].id, title: "A library in every district", tags: "Education,Local government", createdAt: days(-50), status: "adopted", adoptedBillId: libDraft.id, adoptedById: mp.id,
+    problem: "Most districts have no public library, so children and adults outside the big cities have nowhere to borrow books or study.",
+    proposal: "Make each District Assembly run at least one free public library, with support from the Ghana Library Authority." } });
+
+  // A minority view on the Road Traffic (Amendment) Bill's committee report.
+  const road = bills.get("road-traffic-amendment")!;
+  await db.minorityStatement.create({ data: { billId: road.id, authorId: minorityLeader.id, joinedBy: "Hon. Abla Dzifa (sample)", createdAt: days(-20),
+    body: "We support safer roads, but we cannot support the report's recommendation to double spot fines for commercial drivers without a review of how fines are collected. The committee heard evidence that roadside collection invites abuse. We ask the House to require electronic payment of all fines before any increase takes effect." } });
 
   console.log(`Seeded ${BILLS.length} bills, ${await db.proposal.count()} proposals and replies, ${voteCount + 46} clause votes, ${await db.user.count()} users, ${crs.length} change requests, ${await db.notification.count()} notifications.`);
 }

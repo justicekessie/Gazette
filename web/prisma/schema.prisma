@@ -93,6 +93,8 @@ model User {
   themesEdited         Theme[]              @relation("ThemeEditor")
   themesReviewed       Theme[]              @relation("ThemeReviewer")
   billIdeasAdopted     BillIdea[]           @relation("IdeaAdopter")
+  draftSuggestions     DraftSuggestion[]    @relation("SuggestionAuthor")
+  draftComments        DraftComment[]       @relation("DraftCommentAuthor")
   clauseVotes          ClauseVote[]
   emailSettings        EmailSettings?
   emailOutbox          EmailOutbox[]
@@ -192,9 +194,19 @@ model Bill {
   inputOpensAt   DateTime?
   inputClosesAt  DateTime?
   currentVersion String    @default("1.0")
+  /// Track A pack. Explanatory memorandum as JSON {policy, defects, remedy, need} (Article 106(2)(a)).
+  memorandum         String  @default("{}")
+  fiscalImpact       String  @default("")
+  /// The Draftsperson's legal opinion (Standing Order 182), pasted or linked.
+  legalOpinion       String  @default("")
+  legalOpinionUrl    String?
+  /// "What we heard, what we changed": the sponsors' account of the consultation.
+  consultationReport String  @default("")
   createdAt      DateTime  @default(now())
 
   clauses             Clause[]
+  draftSuggestions    DraftSuggestion[]
+  draftComments       DraftComment[]
   versions            BillVersion[]
   proposals           Proposal[]
   changeRequests      ChangeRequest[]
@@ -209,6 +221,7 @@ model Bill {
   gazetteNotice       GazetteNotice?
   gazettementRequests GazettementRequest[]
   fromIdea            BillIdea?
+  minorityStatements  MinorityStatement[]
   plainSummaries      PlainSummary[]
   votes               ClauseVote[]
   smsSubscriptions    SmsSubscription[]
@@ -231,6 +244,9 @@ model Sponsorship {
   acceptedAt  DateTime?
   declinedAt  DateTime?
   withdrawnAt DateTime?
+  /// The draft version this sponsor signed off as final, for a Gazettement Request.
+  signedOffVersion String?
+  signedOffAt      DateTime?
   createdAt   DateTime  @default(now())
 
   @@unique([billId, userId])
@@ -256,6 +272,47 @@ model BillMember {
 
   @@unique([billId, userId])
   @@index([userId])
+}
+
+/// A suggested change to a draft's text by a contributor or sponsor. Sponsors accept or reject it.
+model DraftSuggestion {
+  id          String    @id @default(cuid())
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  /// Clause to amend or delete; for an insert, the clause the new one goes after (null = at the start).
+  clauseKey   String?
+  /// amend | insert | delete
+  kind        String
+  part        String?
+  heading     String?
+  text        String    @default("")
+  note        String
+  authorId    String
+  author      User      @relation("SuggestionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  /// open | accepted | rejected | withdrawn
+  status      String    @default("open")
+  reason      String?
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([billId, status])
+}
+
+/// A threaded comment in a draft's workspace, on a clause, a suggestion or the bill as a whole.
+model DraftComment {
+  id           String    @id @default(cuid())
+  billId       String
+  bill         Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseKey    String?
+  suggestionId String?
+  authorId     String
+  author       User      @relation("DraftCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  body         String
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([billId, createdAt])
 }
 
 /// One recorded step in a bill's life, e.g. first reading, with its Votes and Proceedings reference.
@@ -302,8 +359,15 @@ model GazettementRequest {
   /// submitted | returned | approved | declined | withdrawn | published
   status          String    @default("submitted")
   clerkCheckedAt  DateTime?
+  clerkCheckedById String?
+  /// The Clerk's note on the pack, e.g. what is missing when it is returned as incomplete.
+  clerkNote       String?
   /// Advice of the Committee on Private Members' Bills, as recorded by the Clerk.
   committeeAdvice String?
+  /// JSON array of clauses the automatic Article 108 screen flagged when the request was filed.
+  article108Flags String    @default("[]")
+  /// The Speaker's determination: true = no tax or charge on public funds; false = offends Article 108.
+  article108Clear Boolean?
   /// The Speaker's Article 108 determination and reason.
   article108View  String?
   decisionReason  String?
@@ -325,6 +389,8 @@ model BillIdea {
   proposal      String
   /// open | adopted | closed
   status        String   @default("open")
+  /// Topic tags, comma separated, to help MPs find ideas.
+  tags          String   @default("")
   adoptedBillId String?  @unique
   adoptedBill   Bill?    @relation(fields: [adoptedBillId], references: [id], onDelete: SetNull)
   adoptedById   String?
@@ -587,15 +653,33 @@ model Decision {
   reason      String
   decidedById String
   decidedBy   User     @relation(fields: [decidedById], references: [id])
+  /// For change requests: "chair" (the committee chair decided) or "clerk" (recorded on the committee's decision).
+  decidedAs   String?
+  /// The committee sitting at which the amendment was decided.
+  sittingDate DateTime?
   version     String
   createdAt   DateTime @default(now())
 
   @@index([billId])
 }
 
-/// A main concern in the public input on a clause: proposals, replies and vote reasons grouped by
-/// AI (or by keywords when no AI is set up), then checked by a person before it is public.
-/// See src/lib/services/themes.ts.
+/// A minority view on a committee's report, filed by MPs who dissent. Public and part of the record.
+model MinorityStatement {
+  id          String    @id @default(cuid())
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id])
+  body        String
+  /// Names of other MPs who join the statement, as written by the author.
+  joinedBy    String    @default("")
+  createdAt   DateTime  @default(now())
+  withdrawnAt DateTime?
+
+  @@index([billId])
+}
+
+/// Themes grouped from public input, shown to leadership.
 model Theme {
   id           String    @id @default(cuid())
   billId       String

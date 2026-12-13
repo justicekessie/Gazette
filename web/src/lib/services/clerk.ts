@@ -125,7 +125,9 @@ export async function recordStage(clerk: User, input: StageInput) {
   if (!occurredAt) throw new DomainError("Give the date of this step.");
   if (isAfterToday(occurredAt)) throw new DomainError("Record a step once it has happened, not in advance.");
   if (bill.gazettedAt && occurredAt < bill.gazettedAt) throw new DomainError("A step cannot be dated before the bill was gazetted.");
-  const last = await db.stageEvent.findFirst({ where: { billId: bill.id }, orderBy: { occurredAt: "desc" } });
+  // Only House steps count: a bill that began as a draft also has its drafting history on record.
+  const houseOnly = { billId: bill.id, stage: { in: HOUSE_STAGES.map((s) => s.key as string) } };
+  const last = await db.stageEvent.findFirst({ where: houseOnly, orderBy: { occurredAt: "desc" } });
   if (last && occurredAt < last.occurredAt) throw new DomainError(`This date is before the last recorded step (${stageLabel(last.stage)}).`);
 
   const reachesFirstReading = from < stageIndex("first_reading") && to >= stageIndex("first_reading");
@@ -154,7 +156,7 @@ export async function recordStage(clerk: User, input: StageInput) {
       },
     });
     if (moved.count !== 1) throw new DomainError("Another step was recorded for this bill just now. Reload and try again.", "conflict");
-    const latest = await tx.stageEvent.findFirst({ where: { billId: bill.id }, orderBy: { occurredAt: "desc" } });
+    const latest = await tx.stageEvent.findFirst({ where: houseOnly, orderBy: { occurredAt: "desc" } });
     if (latest && occurredAt < latest.occurredAt) throw new DomainError(`This date is before the last recorded step (${stageLabel(latest.stage)}).`);
     await tx.stageEvent.create({ data: { billId: bill.id, stage, occurredAt, reference, note, recordedById: clerk.id } });
     const followers = await followersOf(tx, bill.id);

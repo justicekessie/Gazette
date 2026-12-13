@@ -38,11 +38,13 @@ describe("drafts stay out of the public House record", () => {
     expect(inputOpen({ track: "gazetted", stage: "public_input", inputOpensAt: null, inputClosesAt: null }, now)).toBe(false);
   });
 
-  it("leaves drafts out of the home list and the bill reader", async () => {
+  it("leaves drafts out of the home list, and shows only public drafts in the reader, labelled as drafts", async () => {
     const b = await bill();
     const d = await draft("public");
+    const hidden = await draft("private");
     expect((await homeBills()).map((x) => x.slug)).toEqual([b.slug]);
-    expect(await billView(d.slug, null)).toBeNull();
+    expect((await billView(d.slug, null))?.track).toBe("draft");
+    expect(await billView(hidden.slug, null)).toBeNull();
     expect((await billView(b.slug, null))?.stage).toBe(1);
   });
 

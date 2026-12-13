@@ -60,7 +60,7 @@ export function Dashboard({ data, canAppoint }: { data: Data; canAppoint: boolea
               <ul className="brief" style={{ paddingLeft: 18, margin: "10px 0 4px" }}>
                 <li><b>Strongest signal:</b> {themes[0].label.toLowerCase()} ({fmtNum(themes[0].count)} people).</li>
                 {themes[1] && <li><b>Second:</b> {themes[1].label.toLowerCase()} ({fmtNum(themes[1].count)}).</li>}
-                <li><b>Open change requests:</b> {data.kpis.openCRs} across all bills awaiting the Merge Panel.</li>
+                <li><b>Open change requests:</b> {data.kpis.openCRs} across all bills awaiting a committee decision.</li>
                 <li><b>Responsiveness:</b> {data.kpis.answeredPct}% of proposals have a recorded response.</li>
               </ul>
               <div className="faint" style={{ fontSize: 11.5 }}>Built from live platform data.</div></div>

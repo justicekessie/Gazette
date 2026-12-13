@@ -128,7 +128,7 @@ describe("drafting and merge", () => {
     const run = await runChecks(clerk, b.slug, "s2", NEW_FEES, { useAI: false });
     const cr = await openChangeRequest(clerk, { billSlug: b.slug, clauseKey: "s2", newText: NEW_FEES, rationale: "Clerk drafted change for testing.", checkRunId: run.checkRunId, proposalIds: [] });
     await expect(decideChangeRequest(clerk, { crCode: cr.code, outcome: "adopted", reason: "Adopting my own change." })).rejects.toThrow(/you wrote/);
-    await expect(decideChangeRequest(drafter, { crCode: cr.code, outcome: "adopted", reason: "Drafters cannot merge." })).rejects.toThrow(/Merge Panel/);
+    await expect(decideChangeRequest(drafter, { crCode: cr.code, outcome: "adopted", reason: "Drafters cannot merge." })).rejects.toThrow(/committee chair/);
     const clerk2 = await user("clerk");
     await decideChangeRequest(clerk2, { crCode: cr.code, outcome: "not_adopted", reason: "Current wording is preferred." });
     await expect(decideChangeRequest(clerk2, { crCode: cr.code, outcome: "adopted", reason: "Second decision attempt." })).rejects.toThrow(/already been decided/);

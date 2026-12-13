@@ -15,7 +15,7 @@ import { deleteEmailData, emailDataForExport } from "./email";
  * Deletion approach: the account is anonymised, not erased row by row. Personal data (the hashed
  * Ghana Card and phone, name, region, titles, sessions, notifications, email address, follows, endorsements, clause
  * votes and their reasons, sign-in records) is removed. Proposals already published on a bill and change requests stay on the
- * legislative record, because the Merge Panel's decisions and the bill's versions refer to them, but
+ * legislative record, because committee decisions and the bill's versions refer to them, but
  * they are shown as by "Former participant" and can no longer be linked to the person. Proposals that
  * were never published (held or returned by moderation) are deleted outright.
  */

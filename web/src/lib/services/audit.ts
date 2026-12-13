@@ -91,13 +91,18 @@ export const PUBLIC_ACTIONS = [
   "bill.intake", "bill.stage", "bill.input_window", "bill.import_version", "bill.import_draft",
   "change_request.decide", "proposal.respond", "summary.approve", "summary.unpublish",
   "gazette.notice", "gazettement.request", "gazettement.decide", "gazettement.return", "gazettement.withdraw",
-  "votes.review", "votes.review_cleared", "theme.publish", "theme.unpublish",
+  "gazettement.check", "gazettement.advice", "bill.urgency", "bill.referral",
+  "minority_statement.file", "minority_statement.withdraw", "idea.adopt",
+  "votes.review", "votes.review_cleared",
 ] as const;
 
 /** Data fields safe to show on the public record. Anything else (user ids, file names) stays internal. */
-const PUBLIC_FIELDS = ["from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status", "clause", "count"];
+const PUBLIC_FIELDS = ["as", "sitting", "from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status", "clause"];
 
 export const ACTION_LABEL: Record<string, string> = {
+  "minority_statement.file": "Minority statement filed",
+  "minority_statement.withdraw": "Minority statement withdrawn",
+  "idea.adopt": "Bill idea adopted as a draft",
   "bill.intake": "Gazetted bill entered",
   "bill.stage": "Stage recorded",
   "bill.input_window": "Public input window set",
@@ -116,6 +121,13 @@ export const ACTION_LABEL: Record<string, string> = {
   "gazette.notice": "Gazette notice recorded",
   "gazettement.request": "Gazettement requested",
   "gazettement.decide": "Speaker's decision on gazettement",
+  "gazettement.check": "Clerk checked the gazettement pack",
+  "gazettement.advice": "Committee on Private Members' Bills advice recorded",
+  "gazettement.return": "Gazettement Request returned",
+  "gazettement.withdraw": "Gazettement Request withdrawn",
+  "bill.urgency": "Urgency certified or withdrawn",
+  "bill.referral": "Referred to committee",
+  "draft.sign_off": "Sponsor signed off the final text",
   "affiliation.verify": "Affiliation verified",
   "affiliation.revoke": "Affiliation revoked",
   "appointment.create": "Drafting rights granted",

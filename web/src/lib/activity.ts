@@ -7,7 +7,7 @@ import { activityRange, addDays, parseDay, type DayCounts } from "./activity-gri
  * Counts only what anyone can already see on the platform, on bills before the House (Track B):
  *  - proposals that are published (moderation "visible"; held, returned and removed ones are left out),
  *  - endorsements (supports) of other people's published proposals (an author's own support is automatic),
- *  - change requests the Merge Panel has decided, which appear in the bill's public decisions and versions.
+ *  - change requests the committee has decided, which appear in the bill's public decisions and versions.
  * Drafts (Track A), follows, reports, appeals and moderation work are never counted. Only per-day totals
  * leave the server, never the items themselves.
  */

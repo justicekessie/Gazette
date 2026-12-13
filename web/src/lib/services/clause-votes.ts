@@ -30,7 +30,7 @@ export interface CastVoteInput { billSlug: string; clauseKey: string; stance: st
 
 async function loadClause(billSlug: string, clauseKey: string) {
   const bill = await db.bill.findUnique({ where: { slug: billSlug } });
-  if (!bill || bill.track !== "gazetted") throw new DomainError("Bill not found.", "not_found");
+  if (!bill || (bill.track !== "gazetted" && bill.visibility !== "public")) throw new DomainError("Bill not found.", "not_found");
   const clause = await db.clause.findUnique({ where: { billId_key: { billId: bill.id, key: clauseKey } } });
   if (!clause) throw new DomainError("Clause not found.", "not_found");
   return { bill, clause };
@@ -167,12 +167,14 @@ const regionOf = (r: string) => ((REGIONS as readonly string[]).includes(r) ? r 
  * Results for every clause of a gazetted bill, plus how many people took part from each region
  * (regions under the threshold suppressed in the same way). Pass k only in tests.
  */
-export async function billVoteResults(billSlug: string, k = MIN_GROUP_SIZE) {
+/** opts.authorised: the caller has already checked the viewer may see this bill (the bill reader does, via canSeeBill). */
+export async function billVoteResults(billSlug: string, k = MIN_GROUP_SIZE, opts: { authorised?: boolean } = {}) {
   const bill = await db.bill.findUnique({
     where: { slug: billSlug },
     include: { clauses: { orderBy: { order: "asc" }, select: { id: true, key: true, num: true, heading: true, votesFlaggedAt: true } } },
   });
-  if (!bill || bill.track !== "gazetted") return null;
+  // Gazetted bills, and drafts their sponsors have made public for consultation.
+  if (!bill || (bill.track !== "gazetted" && bill.visibility !== "public" && !opts.authorised)) return null;
   const rows = await db.$queryRaw<{ clauseId: string; region: string; stance: string; n: bigint }[]>`
     SELECT v."clauseId" AS "clauseId", u.region AS region, v.stance AS stance, COUNT(*) AS n
       FROM "ClauseVote" v JOIN "User" u ON u.id = v."userId"

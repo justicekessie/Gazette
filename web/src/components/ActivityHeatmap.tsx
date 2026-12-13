@@ -128,7 +128,7 @@ export function ActivityHeatmap({ from, to, days }: { from: string; to: string; 
         <div className={s.foot}>
           <details className={s.how}>
             <summary>How we count contributions</summary>
-            <p>A day counts each published proposal, each endorsement of a published proposal, and each change request the Merge Panel has decided, on bills before Parliament. Proposals that are held for review, sent back or removed by a moderator are not counted, and neither is work on drafts that are not yet public. Only daily totals are shown here, never what was written. Days run on Ghana time (GMT).</p>
+            <p>A day counts each published proposal, each endorsement of a published proposal, and each change request the committee has decided, on bills before Parliament. Proposals that are held for review, sent back or removed by a moderator are not counted, and neither is work on drafts that are not yet public. Only daily totals are shown here, never what was written. Days run on Ghana time (GMT).</p>
           </details>
           <div className={s.legend} aria-hidden>
             <span>Less</span>{[0, 1, 2, 3, 4].map((l) => <i key={l} className={s.cell} data-level={l} />)}<span>More</span>
