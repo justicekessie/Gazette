@@ -21,8 +21,9 @@ export async function draftRole(userId: string | null | undefined, billId: strin
   if (!userId) return null;
   const s = await tx.sponsorship.findFirst({ where: { billId, userId, acceptedAt: { not: null }, withdrawnAt: null, declinedAt: null } });
   if (s) return s.role === "lead" ? "lead" : "co";
-  const m = await tx.billMember.findFirst({ where: { billId, userId, acceptedAt: { not: null }, revokedAt: null } });
-  return m ? (m.role as DraftRole) : null;
+  const m = await tx.billMember.findFirst({ where: { billId, userId, acceptedAt: { not: null }, revokedAt: null }, include: { bill: { select: { visibility: true } } } });
+  // "Private" means sponsors only: members keep their place but lose access until the lead opens the draft to them.
+  return m && m.bill.visibility !== "private" ? (m.role as DraftRole) : null;
 }
 
 const isSponsor = (r: DraftRole | null) => r === "lead" || r === "co";
@@ -107,6 +108,7 @@ export async function withdrawSponsorship(user: User, slug: string) {
 export async function inviteMember(sponsor: User, slug: string, userId: string, role: string) {
   const { bill } = await asSponsor(sponsor, slug);
   if (!MEMBER_ROLES.includes(role as MemberRole)) throw new DomainError("Choose contributor or reviewer.");
+  if (bill.visibility === "private") throw new DomainError("This draft is private to its sponsors. Change its visibility to “Invited” before inviting contributors or reviewers.", "conflict");
   const target = await db.user.findUnique({ where: { id: userId }, include: { affiliations: { where: { verifiedAt: { not: null }, revokedAt: null } } } });
   if (!target) throw new DomainError("Person not found.", "not_found");
   ensure(!isOfficial(target), "Officials stay neutral and cannot join a draft's workspace.");
@@ -186,9 +188,17 @@ async function renumber(tx: Tx, billId: string) {
   }
 }
 
+/** A key never used before on this draft, so suggestions and comments on a deleted clause never land on a new one. */
 async function nextKey(tx: Tx, billId: string) {
-  const keys = await tx.clause.findMany({ where: { billId }, select: { key: true } });
-  return `s${Math.max(0, ...keys.map((k) => Number(k.key.replace(/\D/g, "")) || 0)) + 1}`;
+  const [clauses, suggestions, comments, versions] = await Promise.all([
+    tx.clause.findMany({ where: { billId }, select: { key: true } }),
+    tx.draftSuggestion.findMany({ where: { billId, clauseKey: { not: null } }, select: { clauseKey: true } }),
+    tx.draftComment.findMany({ where: { billId, clauseKey: { not: null } }, select: { clauseKey: true } }),
+    tx.billVersion.findMany({ where: { billId }, select: { snapshot: true } }),
+  ]);
+  const keys = [...clauses.map((c) => c.key), ...suggestions.map((x) => x.clauseKey!), ...comments.map((x) => x.clauseKey!)];
+  for (const v of versions) for (const m of v.snapshot.matchAll(/"key"\s*:\s*"(s\d+)"/g)) keys.push(m[1]);
+  return `s${Math.max(0, ...keys.map((k) => Number(k.replace(/\D/g, "")) || 0)) + 1}`;
 }
 
 async function applyEdit(tx: Tx, bill: Bill, kind: string, clauseKey: string | null, f: ClauseFields) {
@@ -213,6 +223,8 @@ async function applyEdit(tx: Tx, bill: Bill, kind: string, clauseKey: string | n
     const used = (await tx.proposal.count({ where: { clauseId: clause.id } })) + (await tx.clauseVote.count({ where: { clauseId: clause.id } }));
     if (used) await tx.clause.update({ where: { id: clause.id }, data: { text: omittedText(nextVersion(bill.currentVersion)), order: 9999 } });
     else await tx.clause.delete({ where: { id: clause.id } });
+    // Open suggestions on a removed clause can no longer apply.
+    await tx.draftSuggestion.updateMany({ where: { billId: bill.id, clauseKey: clause.key, status: "open", kind: { not: "insert" } }, data: { status: "rejected", reason: "The clause was removed from the draft.", decidedAt: new Date() } });
     await renumber(tx, bill.id);
     return clause.key;
   }
@@ -469,6 +481,8 @@ export async function draftWorkspace(user: User, slug: string) {
   const invited: "sponsor" | "member" | null = bill.sponsorships.some((s) => s.userId === user.id && !s.acceptedAt) ? "sponsor"
     : bill.members.some((m) => m.userId === user.id && !m.acceptedAt) ? "member" : null;
   if (!role && !invited) return null;
+  // A private draft is for its sponsors: a pending member invitation is answered from the Drafts page, without the text.
+  if (!role && invited === "member" && bill.visibility === "private") return null;
   const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
   const byClause = new Map<string, { proposals: number; supporters: number; types: Record<string, number> }>();
   for (const p of bill.proposals) {

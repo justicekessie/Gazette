@@ -44,15 +44,21 @@ describe("drafting workspace", () => {
   it("requires contributors to be verified and to declare an interest", async () => {
     const { lead, slug, b } = await draft();
     const cso = await affiliated("cso", "Disability Rights");
+    await expect(d.inviteMember(lead, slug, cso.id, "contributor")).rejects.toThrow(/private to its sponsors/);
+    await d.setVisibility(lead, slug, "invited");
     await expect(d.inviteMember(lead, slug, (await user()).id, "contributor")).rejects.toThrow(/verified CSOs/);
     await expect(d.inviteMember(lead, slug, (await user("clerk")).id, "reviewer")).rejects.toThrow(/neutral/);
     await d.inviteMember(lead, slug, cso.id, "contributor");
     await expect(d.respondToMembership(cso, slug, true, "")).rejects.toThrow(/interest/);
     await d.respondToMembership(cso, slug, true, "Represents the disability federation");
     expect(await d.draftRole(cso.id, b.id)).toBe("contributor");
-    // Invited visibility lets members read it; private does not.
+    // Private means sponsors only: the member keeps their place but has no access until the lead opens it again.
+    await d.setVisibility(lead, slug, "private");
+    expect(await d.draftRole(cso.id, b.id)).toBeNull();
+    expect(await d.draftWorkspace(cso, slug)).toBeNull();
     expect(await billView(slug, cso)).toBeNull();
     await d.setVisibility(lead, slug, "invited");
+    expect((await billView(slug, cso))?.votes.clauses).toBeDefined();
     expect((await billView(slug, cso))?.draft?.contributors[0].interest).toMatch(/federation/);
   });
 
@@ -76,6 +82,7 @@ describe("drafting workspace", () => {
     const { lead, slug, b } = await draft();
     const expert = await affiliated("expert", "Efua Engineer");
     const reviewer = await affiliated("cso", "Watchdog");
+    await d.setVisibility(lead, slug, "invited");
     await d.inviteMember(lead, slug, expert.id, "contributor"); await d.respondToMembership(expert, slug, true, "No interest to declare");
     await d.inviteMember(lead, slug, reviewer.id, "reviewer"); await d.respondToMembership(reviewer, slug, true, "Monitors public works");
     await expect(d.editDraftClause(expert, slug, { kind: "amend", clauseKey: "s1", text: "Changed text here" })).rejects.toThrow(/sponsors/);
@@ -123,5 +130,21 @@ describe("drafting workspace", () => {
     await db.bill.update({ where: { id: b.id }, data: { stage: "gazettement_requested" } });
     await expect(d.editDraftClause(lead, slug, { kind: "amend", clauseKey: "s1", text: "This Act may be cited as X." })).rejects.toThrow(/frozen/);
     await expect(d.draftWorkspace(await user(), slug)).resolves.toBeNull();
+  });
+});
+
+describe("clause keys", () => {
+  it("never reuses a deleted clause's key, and closes suggestions on it", async () => {
+    const lead = await mpUser("Hon. Keys");
+    const b = await d.startDraft(lead, { title: "Key Test Bill, 2027", summary: "Checks clause keys are not reused." });
+    const k2 = await d.editDraftClause(lead, b.slug, { kind: "insert", clauseKey: "s1", heading: "Duty", text: "Every owner of a public building shall provide a ramp." });
+    await d.setVisibility(lead, b.slug, "invited");
+    const cso = await affiliated("cso", "Ramp Watch");
+    await d.inviteMember(lead, b.slug, cso.id, "contributor"); await d.respondToMembership(cso, b.slug, true, "No interest to declare");
+    await d.suggestChange(cso, b.slug, { kind: "amend", clauseKey: k2, text: "Every owner of a public building shall provide a ramp and a lift.", note: "Lifts too." });
+    await d.editDraftClause(lead, b.slug, { kind: "delete", clauseKey: k2 });
+    const k3 = await d.editDraftClause(lead, b.slug, { kind: "insert", clauseKey: "s1", heading: "Fees", text: "No fee shall be charged for an accessibility inspection." });
+    expect(k3).not.toBe(k2);
+    expect((await db.draftSuggestion.findFirstOrThrow({ where: { billId: b.id } })).status).toBe("rejected");
   });
 });

@@ -34,7 +34,9 @@ export function DraftsHome({ rows, canStart }: { rows: Row[]; canStart: boolean 
           {invites.map((r) => (
             <div key={r.slug + r.role} className="person-row">
               <div><b>{r.title}</b><div className="faint" style={{ fontSize: 12 }}>{r.invitedBy} invites you as {ROLE[r.role]?.toLowerCase()}</div></div>
-              <Link className="btn sm primary" href={`/drafts/${r.slug}`}>Review invitation</Link>
+              {r.role !== "lead" && r.role !== "co" && r.visibility === "private"
+                ? <span className="faint" style={{ fontSize: 12.5 }}>The sponsors have made this draft private for now.</span>
+                : <Link className="btn sm primary" href={`/drafts/${r.slug}`}>Review invitation</Link>}
             </div>
           ))}
         </div>

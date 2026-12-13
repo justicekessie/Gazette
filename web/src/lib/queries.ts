@@ -96,7 +96,7 @@ export async function billView(slug: string, user: User | null) {
     }
   }
   const [votes, myVotes, canReadReasons] = await Promise.all([
-    billVoteResults(bill.slug),
+    billVoteResults(bill.slug, undefined, { authorised: true }),
     user ? myClauseVotes(user.id, bill.id) : Promise.resolve({}),
     canReadVoteReasons(user, bill.id),
   ]);
