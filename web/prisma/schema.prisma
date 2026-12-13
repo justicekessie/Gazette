@@ -80,6 +80,8 @@ model User {
   billIdeas            BillIdea[]           @relation("IdeaAuthor")
   summariesEdited      PlainSummary[]       @relation("SummaryEditor")
   summariesApproved    PlainSummary[]       @relation("SummaryApprover")
+  themesEdited         Theme[]              @relation("ThemeEditor")
+  themesReviewed       Theme[]              @relation("ThemeReviewer")
   billIdeasAdopted     BillIdea[]           @relation("IdeaAdopter")
   clauseVotes          ClauseVote[]
 }
@@ -325,6 +327,7 @@ model Clause {
   decisions      Decision[]
   plainSummary   PlainSummary?
   votes          ClauseVote[]
+  themes         Theme[]
 
   @@unique([billId, key])
   @@index([billId, order])
@@ -559,13 +562,56 @@ model Decision {
   @@index([billId])
 }
 
-/// Themes grouped from public input, shown to leadership.
+/// A main concern in the public input on a clause: proposals, replies and vote reasons grouped by
+/// AI (or by keywords when no AI is set up), then checked by a person before it is public.
+/// See src/lib/services/themes.ts.
 model Theme {
-  id     String @id @default(cuid())
-  billId String
-  bill   Bill   @relation(fields: [billId], references: [id], onDelete: Cascade)
-  label  String
-  count  Int
+  id           String    @id @default(cuid())
+  billId       String
+  bill         Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  /// The clause the input is on. Null only for bill-wide sample themes from the seed.
+  clauseId     String?
+  clause       Clause?   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  label        String
+  /// One or two neutral sentences on what people in this group say.
+  summary      String    @default("")
+  /// Distinct people whose input is in this theme (never shown publicly below MIN_GROUP).
+  count        Int
+  /// Pieces of input (proposals, replies, vote reasons) in this theme.
+  items        Int       @default(0)
+  /// draft (not public) | published | hidden (kept for the record, not shown)
+  status       String    @default("published")
+  /// openai | keywords | seed. Stays as grouped even after a person renames the theme.
+  engine       String    @default("seed")
+  model        String?
+  /// Set when a person rewrote the label or summary.
+  editedById   String?
+  editedBy     User?     @relation("ThemeEditor", fields: [editedById], references: [id])
+  reviewedById String?
+  reviewedBy   User?     @relation("ThemeReviewer", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?
+  order        Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  members ThemeItem[]
+
+  @@index([billId, clauseId])
+}
+
+/// One piece of input in a theme. refId points at a Proposal (kind "proposal", replies included) or a
+/// ClauseVote (kind "vote", its reason). Quotes are read live, so removed or deleted input drops out.
+model ThemeItem {
+  themeId String
+  theme   Theme   @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  /// proposal | vote
+  kind    String
+  refId   String
+  /// Picked as a representative quote. Vote reasons are never quoted publicly.
+  quote   Boolean @default(false)
+
+  @@id([themeId, kind, refId])
+  @@index([kind, refId])
 }
 
 model Notification {

@@ -5,6 +5,7 @@ import type { dashboard } from "@/lib/queries";
 import { STAGES } from "@/lib/domain";
 import { fmtDate, fmtNum } from "@/lib/text";
 import { appoint, revoke } from "@/app/actions";
+import { groupingNote } from "@/lib/themes/note";
 import { useToast } from "@/components/Toaster";
 
 type Data = Awaited<ReturnType<typeof dashboard>>;
@@ -49,15 +50,15 @@ export function Dashboard({ data, canAppoint }: { data: Data; canAppoint: boolea
       </div>
       <div className="dash-grid">
         <div className="card panel" id="sec-themes">
-          <div className="row panel-head"><div><h3>What citizens are saying</h3><div className="muted" style={{ fontSize: 13 }}>Themes grouped from proposals and comments, by supporters</div></div><span className="spacer" />
+          <div className="row panel-head"><div><h3>What citizens are saying</h3><div className="muted" style={{ fontSize: 13 }}>Main concerns in proposals, replies and vote reasons, by people{groupingNote(themes) ? ` · ${groupingNote(themes)}` : ""}. Themes under 10 people are not shown.</div></div><span className="spacer" />
             <select className="select" value={billId} onChange={(e) => setBillId(e.target.value)} aria-label="Bill">{data.bills.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</select></div>
           <div className="bars">{themes.length ? themes.map((t) => (
-            <div key={t.label} className="bar-row"><span>{t.label}</span><div className="track"><div className="fill" style={{ width: grown ? `${(t.count / maxT) * 100}%` : 0 }} /></div><span className="val">{fmtNum(t.count)}</span></div>
+            <div key={`${t.clauseNum}-${t.label}`} className="bar-row"><span>{t.label}{t.clauseNum != null && <span className="faint" style={{ fontSize: 11.5 }}> · clause {t.clauseNum}</span>}</span><div className="track"><div className="fill" style={{ width: grown ? `${(t.count / maxT) * 100}%` : 0 }} /></div><span className="val">{fmtNum(t.count)}</span></div>
           )) : <div className="empty">No themes yet for this bill.</div>}</div>
           {themes.length > 0 && bill && (
             <div className="ai-box" style={{ marginTop: 20 }}><span className="ai-mark">Briefing — {bill.title}</span>
               <ul className="brief" style={{ paddingLeft: 18, margin: "10px 0 4px" }}>
-                <li><b>Strongest signal:</b> {themes[0].label.toLowerCase()} ({fmtNum(themes[0].count)} supporters).</li>
+                <li><b>Strongest signal:</b> {themes[0].label.toLowerCase()} ({fmtNum(themes[0].count)} people).</li>
                 {themes[1] && <li><b>Second:</b> {themes[1].label.toLowerCase()} ({fmtNum(themes[1].count)}).</li>}
                 <li><b>Open change requests:</b> {data.kpis.openCRs} across all bills awaiting the Merge Panel.</li>
                 <li><b>Responsiveness:</b> {data.kpis.answeredPct}% of proposals have a recorded response.</li>

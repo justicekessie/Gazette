@@ -24,6 +24,7 @@ import { searchPeople } from "@/lib/queries";
 import { deleteAccount, recordConsent, setProfileVisibility, setRegion } from "@/lib/services/account";
 import { canVerifyAffiliations } from "@/lib/permissions";
 import { approveSummary, draftSummariesWithAI, saveSummary, unpublishSummary, type DraftScope, type SummaryTarget } from "@/lib/services/summaries";
+import { editTheme, groupThemes, publishClauseThemes, setThemeStatus, type GroupScope, type ThemeStatus } from "@/lib/services/themes";
 
 async function requireUser() {
   const u = await currentUser();
@@ -338,5 +339,37 @@ export async function approveSummaryAction(billSlug: string, target: SummaryTarg
 export async function unpublishSummaryAction(billSlug: string, target: SummaryTarget): Promise<ActionResult> {
   const r = await toResult(async () => { await unpublishSummary(await requireUser(), billSlug, target); return undefined; });
   if (r.ok) revalidateSummaries(billSlug);
+  return r;
+}
+
+/* ---------- themes in public input ---------- */
+function revalidateThemes(billSlug: string) {
+  revalidatePath(`/bills/${billSlug}`);
+  revalidatePath(`/bills/${billSlug}/themes`);
+  revalidatePath("/dashboard");
+}
+
+export async function groupThemesAction(billSlug: string, scope: GroupScope): Promise<ActionResult<{ clauses: number; themes: number; skipped: number; engine: string }>> {
+  const clean: GroupScope = scope === "stale" ? "stale" : { clause: String(scope?.clause ?? "") };
+  const r = await toResult(async () => groupThemes(await requireUser(), billSlug, clean));
+  if (r.ok) revalidateThemes(billSlug);
+  return r;
+}
+
+export async function editThemeAction(billSlug: string, themeId: string, label: string, summary: string, publish: boolean): Promise<ActionResult> {
+  const r = await toResult(async () => { await editTheme(await requireUser(), billSlug, String(themeId), { label: String(label), summary: String(summary) }, publish === true); return undefined; });
+  if (r.ok) revalidateThemes(billSlug);
+  return r;
+}
+
+export async function setThemeStatusAction(billSlug: string, themeId: string, status: ThemeStatus): Promise<ActionResult> {
+  const r = await toResult(async () => { await setThemeStatus(await requireUser(), billSlug, String(themeId), String(status) as ThemeStatus); return undefined; });
+  if (r.ok) revalidateThemes(billSlug);
+  return r;
+}
+
+export async function publishClauseThemesAction(billSlug: string, clauseKey: string): Promise<ActionResult<number>> {
+  const r = await toResult(async () => publishClauseThemes(await requireUser(), billSlug, String(clauseKey)));
+  if (r.ok) revalidateThemes(billSlug);
   return r;
 }

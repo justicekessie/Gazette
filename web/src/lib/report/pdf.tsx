@@ -1,6 +1,7 @@
 import { Document, Page, StyleSheet, Text, View, renderToBuffer, type Styles } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import type { BillReport } from "../services/report";
+import { groupingNote } from "../themes/note";
 import { OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, cap } from "../domain";
 
 /**
@@ -108,8 +109,9 @@ function ReportDocument({ r }: { r: BillReport }) {
   const maxRegion = Math.max(1, ...r.regions.shown.map((x) => x.n), r.regions.combined?.n ?? 0);
   const withInput = r.clauses.filter((c) => c.proposals > 0);
   const voted = (c: BillReport["clauses"][number]) => (c.votes?.total ?? 0) > 0;
-  const quiet = r.clauses.filter((c) => c.proposals === 0 && !c.amendments.length && !voted(c));
-  const detailed = r.clauses.filter((c) => c.proposals > 0 || c.amendments.length || voted(c));
+  const themed = (c: BillReport["clauses"][number]) => c.themes.themes.length > 0;
+  const quiet = r.clauses.filter((c) => c.proposals === 0 && !c.amendments.length && !voted(c) && !themed(c));
+  const detailed = r.clauses.filter((c) => c.proposals > 0 || c.amendments.length || voted(c) || themed(c));
   return (
     <Document title={pdfText(`${b.title}: report for Members of Parliament`)} author="Gazette" subject="Public participation report" creator="Gazette" producer="Gazette">
       <Page size="A4" style={s.page} wrap>
@@ -153,12 +155,19 @@ function ReportDocument({ r }: { r: BillReport }) {
         <T style={[s.small, { marginTop: 6 }]}>{`${withInput.length} of ${r.clauses.length} clauses received proposals. A participant is anyone who wrote or endorsed a published proposal on this bill; each verified person counts once.`}</T>
 
         {r.themes.length > 0 && (
-          <>
-            <T style={s.h2}>Main themes in public input</T>
-            {r.themes.map((t, i) => (
-              <View key={i} style={{ flexDirection: "row", marginBottom: 2 }}><T style={{ flex: 1 }}>{t.label}</T><T style={s.muted}>{`${num(t.count)} mentions`}</T></View>
-            ))}
-          </>
+          <View>
+            <T style={s.h2} minPresenceAhead={80}>Main concerns in public input</T>
+            <T style={[s.small, { marginBottom: 4 }]}>{`Proposals, replies and vote reasons on each clause, grouped into themes${r.themes.some((t) => t.grouping === "ai") ? " by AI" : r.themes.some((t) => t.grouping === "auto") ? " automatically, by shared keywords," : ""}${r.themes.some((t) => t.grouping) ? " and checked by a moderator, a drafter, a sponsor or the Clerk's Office before publication" : ""}. People counts each verified person once per theme. Only themes of at least ${r.minGroup} people are shown.`}</T>
+            <View style={s.table}>
+              {r.themes.map((t, i) => (
+                <View key={i} style={s.tr} wrap={false}>
+                  <T style={{ flex: 1, paddingRight: 6 }}>{t.label}</T>
+                  <T style={[s.muted, { width: 150, paddingRight: 6, fontSize: 8.5 }]}>{t.clause ? `Clause ${t.clause}` : "Whole bill"}</T>
+                  <T style={{ width: 60, textAlign: "right" }}>{`${num(t.people)} people`}</T>
+                </View>
+              ))}
+            </View>
+          </View>
         )}
 
         {r.votes && r.votes.participants > 0 && (
@@ -213,7 +222,7 @@ function ReportDocument({ r }: { r: BillReport }) {
         )}
 
         <T style={s.h2} break>Clause by clause</T>
-        <T style={s.small}>For each clause: the published plain-language summary, how people voted (overall and by region), what the public proposed (by kind, with how many endorsements each kind drew), the most endorsed proposals in their authors&apos; words, and any amendment adopted. Proposals are quoted without names.</T>
+        <T style={s.small}>For each clause: the published plain-language summary, how people voted (overall and by region), the main concerns people raised, what the public proposed (by kind, with how many endorsements each kind drew), the most endorsed proposals in their authors&apos; words, and any amendment adopted. Proposals are quoted without names.</T>
         <View style={{ flexDirection: "row", marginTop: 6 }}>
           {Object.entries(TYPE_LABEL).map(([k, l]) => <View key={k} style={{ flexDirection: "row", alignItems: "center", marginRight: 12 }}><View style={{ width: 8, height: 8, backgroundColor: TYPE_COLOR[k], marginRight: 4 }} /><T style={s.small}>{l}</T></View>)}
         </View>
@@ -257,6 +266,20 @@ function ReportDocument({ r }: { r: BillReport }) {
               </View>
             )}
             {c.votes?.suppressed && c.votes.total > 0 && <T style={[s.small, { marginTop: 4 }]}>{`Fewer than ${r.votes?.minGroup ?? 10} people voted on this clause, so no split is shown.`}</T>}
+
+            {c.themes.themes.length > 0 && (
+              <View style={{ marginTop: 6 }}>
+                <T style={{ fontFamily: "Helvetica-Bold" }} minPresenceAhead={40}>{`Main concerns${groupingNote(c.themes.themes) ? ` (${groupingNote(c.themes.themes)})` : ""}`}</T>
+                {c.themes.themes.map((t) => (
+                  <View key={t.id} style={[s.quote, { borderLeftColor: C.violet }]} wrap={false}>
+                    <View style={{ flexDirection: "row" }}><T style={{ flex: 1, fontFamily: "Helvetica-Bold" }}>{t.label}</T><T style={s.small}>{`${num(t.people)} people`}</T></View>
+                    {t.summary ? <T style={s.muted}>{t.summary}</T> : null}
+                    {t.quotes[0] ? <T style={[s.legal, { fontFamily: "Times-Italic", marginBottom: 0 }]}>{`“${t.quotes[0]}”`}</T> : null}
+                  </View>
+                ))}
+                {c.themes.smaller > 0 && <T style={[s.small, { marginTop: 3 }]}>{`${c.themes.smaller} smaller theme${c.themes.smaller === 1 ? "" : "s"}, each from fewer than ${r.minGroup} people, not shown.`}</T>}
+              </View>
+            )}
 
             {c.top.map((p, i) => (
               <View key={i} style={[s.quote, { borderLeftColor: TYPE_COLOR[p.type] }]} wrap={false}>
@@ -309,7 +332,7 @@ function ReportDocument({ r }: { r: BillReport }) {
         <View wrap={false}>
           <T style={s.h2}>About this report</T>
           <T style={{ marginBottom: 4 }}>Gazette is a public participation platform. Every participant verifies once with a Ghana Card, so each person counts once. People choose whether to take part, so these figures show the views of those who did, not of the population: read them as evidence of concerns and arguments, not as a poll.</T>
-          <T style={{ marginBottom: 4 }}>{`Plain-language summaries are unofficial. They are drafted with AI and checked by the bill's sponsor or the Clerk's Office before they are published. Only the text of the bill has force of law.`}</T>
+          <T style={{ marginBottom: 4 }}>{`Plain-language summaries are unofficial. They are drafted with AI and checked by the bill's sponsor or the Clerk's Office before they are published. Themes are grouped by AI and checked by a moderator, a drafter, a sponsor or the Clerk's Office; quotes are from published proposals and replies, without names, and reasons given with votes are never quoted. Only the text of the bill has force of law.`}</T>
           <T style={{ marginBottom: 4 }}>{`Moderation on this bill: ${r.moderation.removed} proposal${r.moderation.removed === 1 ? "" : "s"} removed for breaking the community rules, ${r.moderation.held} waiting for review, ${r.moderation.restored} restored on appeal. Removed and waiting proposals are not counted here.`}</T>
           <T style={s.muted}>{`Privacy: this report names no participant and shows regional counts only for groups of ${r.minGroup} or more people. The full public record, including every proposal and decision, is on the bill's page on Gazette.`}</T>
         </View>

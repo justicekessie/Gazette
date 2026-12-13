@@ -91,11 +91,11 @@ export const PUBLIC_ACTIONS = [
   "bill.intake", "bill.stage", "bill.input_window", "bill.import_version", "bill.import_draft",
   "change_request.decide", "proposal.respond", "summary.approve", "summary.unpublish",
   "gazette.notice", "gazettement.request", "gazettement.decide", "gazettement.return", "gazettement.withdraw",
-  "votes.review", "votes.review_cleared",
+  "votes.review", "votes.review_cleared", "theme.publish", "theme.unpublish",
 ] as const;
 
 /** Data fields safe to show on the public record. Anything else (user ids, file names) stays internal. */
-const PUBLIC_FIELDS = ["from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status", "clause"];
+const PUBLIC_FIELDS = ["from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status", "clause", "count"];
 
 export const ACTION_LABEL: Record<string, string> = {
   "bill.intake": "Gazetted bill entered",
@@ -138,10 +138,15 @@ export const ACTION_LABEL: Record<string, string> = {
   "summary.edit": "Plain-language summary edited",
   "summary.approve": "Plain-language summary approved",
   "summary.unpublish": "Plain-language summary taken down for review",
+  "theme.group": "Public input grouped into draft themes",
+  "theme.edit": "Theme renamed or rewritten",
+  "theme.publish": "Themes in public input published",
+  "theme.unpublish": "Theme taken down for review",
+  "theme.hide": "Theme hidden",
 };
 
 /** Actions taken in an official capacity: what the admin log's "Official actions" filter shows. */
-export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_", "votes.review", "summary."];
+export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_", "votes.review", "summary.", "theme."];
 export const isOfficialAction = (a: string) => a !== "bill.follow" && OFFICIAL_PREFIXES.some((p) => a.startsWith(p));
 
 export function publicData(raw: string): Record<string, unknown> {

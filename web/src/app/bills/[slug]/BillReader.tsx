@@ -9,6 +9,7 @@ import { appealAction, followBillAction, reportAction, resubmitAction, submitPro
 import { Icon } from "@/components/Icon";
 import { Diff } from "@/components/Diff";
 import { Modal } from "@/components/Modal";
+import { groupingNote } from "@/lib/themes/note";
 import { useToast } from "@/components/Toaster";
 import { ReactionBar, ViewsTab, VotePanel } from "./ClauseVotes";
 import { Discussion, type ThreadActions } from "./Replies";
@@ -221,6 +222,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
               <a className="btn sm ghost" href={`/bills/${view.slug}/report`} title="Bill report for MPs: status, public input by clause and region, amendments"><Icon name="doc" size={14} /> Report</a>
               <a className="btn sm ghost" id="dlBtn" href={`/bills/${view.slug}/akn`} download><Icon name="download" size={14} /><span className="dl-long"> Akoma Ntoso XML</span></a>
               {view.canEditSummaries && <Link className="btn sm ghost" href={`/bills/${view.slug}/summaries`}><Icon name="spark" size={14} /> Summaries</Link>}
+              {view.canManageThemes && <Link className="btn sm ghost" href={`/bills/${view.slug}/themes`}><Icon name="chart" size={14} /> Themes</Link>}
             </div>
           </div>
         </div>
@@ -375,8 +377,10 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
           </div>
           <div className="side-body">
             <VotePanel key={`${clause.key}-${regionsOpen}`} initialRegions={regionsOpen} view={view} clauseKey={clause.key} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={needSignIn} />
-            <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
-              <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
+            {view.themes[clause.key]?.themes.length ? <ClauseThemes t={view.themes[clause.key]} /> : (
+              <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
+                <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
+            )}
             <div className="row"><b style={{ fontSize: 14 }}>{propCount} proposal{propCount === 1 ? "" : "s"}</b><span className="spacer" />
               <div className="sort"><button className={sort === "support" ? "on" : ""} onClick={() => setSort("support")}>Most supported</button><button className={sort === "new" ? "on" : ""} onClick={() => setSort("new")}>Newest</button></div></div>
             {props.length ? props.map((p) => p.moderation === "hidden" ? (
@@ -432,6 +436,30 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
       {fixing && <ResubmitModal p={fixing} slug={view.slug} onClose={() => setFixing(null)} onDone={() => { setFixing(null); router.refresh(); toast("Sent back to the moderators. You’ll hear once it is reviewed.", "shield"); }} />}
       {appealing && <AppealModal p={appealing} slug={view.slug} onClose={() => setAppealing(null)} onDone={() => { setAppealing(null); router.refresh(); toast("Appeal sent. A different moderator will review it.", "shield"); }} />}
     </>
+  );
+}
+
+/** Published themes on a clause: each of at least MIN_GROUP people, quoted without names. */
+function ClauseThemes({ t }: { t: BillView["themes"][string] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const note = groupingNote(t.themes);
+  return (
+    <div className="ai-box">
+      <span className="ai-mark"><Icon name="spark" size={13} /> Main concerns{note ? ` · ${note}` : ""}</span>
+      <ul style={{ listStyle: "none", padding: 0, margin: "6px 0 0" }}>
+        {t.themes.map((x) => (
+          <li key={x.id} style={{ margin: "6px 0" }}>
+            <div className="row" style={{ gap: 6, alignItems: "baseline" }}><b style={{ flex: 1 }}>{x.label}</b><span className="faint" style={{ fontSize: 11.5, whiteSpace: "nowrap" }}>{fmtNum(x.people)} people</span></div>
+            {x.summary && <div className="muted" style={{ fontSize: 12.5 }}>{x.summary}</div>}
+            {x.quotes.length > 0 && <button className="linkish" style={{ fontSize: 11.5 }} aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>{open === x.id ? "Hide examples" : "Examples"}</button>}
+            {open === x.id && x.quotes.map((q, i) => <blockquote key={i} style={{ margin: "4px 0 0", paddingLeft: 8, borderLeft: "2px solid #e0d8f7", fontSize: 12.5 }}>“{q}”</blockquote>)}
+          </li>
+        ))}
+      </ul>
+      <div className="faint" style={{ fontSize: 11, marginTop: 4 }}>
+        Proposals, replies and vote reasons grouped into themes. Counts are people, each counted once per theme. Only themes of at least 10 people are shown{t.smaller ? `; ${t.smaller} smaller ${t.smaller === 1 ? "one is" : "ones are"} left out` : ""}. Examples are quoted without names.
+      </div>
+    </div>
   );
 }
 
