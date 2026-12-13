@@ -690,8 +690,9 @@ model UssdSession {
   id        String   @id
   provider  String
   phoneHash String
-  /// The cumulative input string the provider sent last, to work out what was typed this time.
-  lastText  String   @default("")
+  /// "<length>:<keyed hash>" of the cumulative input the provider sent last, to work out what was typed
+  /// this time and to spot retries. Never the input itself, which can hold a Ghana Card number.
+  lastDigest String  @default("")
   /// JSON: { stack: Screen[], userId?: string }
   state     String
   updatedAt DateTime @updatedAt

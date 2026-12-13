@@ -1,11 +1,12 @@
 import type { User } from "@prisma/client";
 import { db } from "../db";
+import { hmac } from "../crypto";
 import { DomainError } from "../errors";
 import { REGIONS, stageLabel, VOTE_STANCES, type VoteStance } from "../domain";
 import { inputOpen } from "../permissions";
 import { PRIVACY_NOTICE_VERSION } from "../privacy";
 import { audit } from "../services/audit";
-import { deleteAccount } from "../services/account";
+import { deleteAccount, setRegion } from "../services/account";
 import { castClauseVote } from "../services/clause-votes";
 import {
   accountsForPhone, contactFor, deletePhoneData, enqueueSms, hasAlertConsent, phoneDataSummary, phoneId, siteLink,
@@ -62,7 +63,7 @@ export async function handleUssd(provider: string, req: { sessionId: string; pho
   const row = await db.ussdSession.findUnique({ where: { id: req.sessionId } });
   if (row && row.phoneHash !== phone.hash) return { text: "Session error. Please dial again.", end: true };
   const state: State = row ? JSON.parse(row.state) : { stack: [{ s: "home" }] };
-  const input = newInput(row?.lastText ?? null, req.text);
+  const input = newInput(row?.lastDigest ?? null, req.text);
 
   const accounts = await accountsForPhone(phone.hash);
   const ctx: Ctx = { phone, state, accounts, user: pickUser(state, accounts) };
@@ -81,18 +82,30 @@ export async function handleUssd(provider: string, req: { sessionId: string; pho
     }
   }
 
-  const data = { lastText: req.text, state: JSON.stringify(state), phoneHash: phone.hash };
+  const data = { lastDigest: textDigest(req.text), state: JSON.stringify(state), phoneHash: phone.hash };
   if (reply.end) await db.ussdSession.deleteMany({ where: { id: req.sessionId } });
   else await db.ussdSession.upsert({ where: { id: req.sessionId }, create: { id: req.sessionId, provider, ...data }, update: data });
   return { text: reply.text.slice(0, USSD_MAX), end: reply.end };
 }
 
-/** What was typed on this request, from the cumulative text. Null on the first request of a session. */
-export function newInput(last: string | null, text: string): string | null {
-  if (last === null) return text === "" ? null : text.split("*").pop()!; // dialled with input, e.g. *920*44*1#
-  if (text === last) return null;
-  if (last === "") return text;
-  if (text.startsWith(`${last}*`)) return text.slice(last.length + 1);
+/**
+ * We keep only a keyed digest of the provider's cumulative text, never the text: it can contain the
+ * Ghana Card digits typed earlier in the session.
+ */
+export function textDigest(text: string) {
+  return `${text.length}:${hmac(`ussd:${text}`)}`;
+}
+
+/**
+ * What was typed on this request, from the cumulative text and the digest of the previous one.
+ * Null on the first request of a session and on a retry of the same request.
+ */
+export function newInput(lastDigest: string | null, text: string): string | null {
+  if (lastDigest === null) return text === "" ? null : text.split("*").pop()!; // dialled with input, e.g. *920*44*1#
+  if (textDigest(text) === lastDigest) return null;
+  const len = Number(lastDigest.slice(0, lastDigest.indexOf(":")));
+  if (len === 0) return text;
+  if (text.length > len && text[len] === "*" && textDigest(text.slice(0, len)) === lastDigest) return text.slice(len + 1);
   return text.split("*").pop()!;
 }
 
@@ -251,7 +264,7 @@ async function handle(ctx: Ctx, input: string): Promise<UssdReply | null> {
       if (n === 9 && (cur.page + 1) * REGIONS_PER_PAGE < REGIONS.length) { replace(st, { s: "regionPick", page: cur.page + 1 }); return null; }
       const region = REGIONS[cur.page * REGIONS_PER_PAGE + n - 1];
       if (!(n >= 1 && n <= REGIONS_PER_PAGE && region) || !ctx.user) { st.flash = "Choose a number from the list."; return null; }
-      await setRegion(ctx.user, region);
+      await setRegion(ctx.user.id, region);
       ctx.user.region = region;
       pop(st);
       st.flash = "Region saved.";
@@ -289,15 +302,6 @@ async function verifyCardByPhoneConsent(user: User) {
   await db.$transaction(async (tx) => {
     await tx.user.update({ where: { id: user.id }, data: { consentVersion: PRIVACY_NOTICE_VERSION, consentedAt: new Date() } });
     await audit(user.id, "account.consent", `user:${user.id}`, { version: PRIVACY_NOTICE_VERSION, channel: "ussd" }, tx);
-  });
-}
-
-/** The region a person's views count under in regional totals. */
-async function setRegion(user: User, region: string) {
-  if (!REGIONS.includes(region as (typeof REGIONS)[number])) throw new DomainError("Choose a region.");
-  await db.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: user.id }, data: { region } });
-    await audit(user.id, "account.region", `user:${user.id}`, { region, channel: "ussd" }, tx);
   });
 }
 

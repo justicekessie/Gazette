@@ -5,7 +5,7 @@ import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import { AfricasTalkingGateway } from "@/lib/channels/africastalking";
 import { ConsoleGateway } from "@/lib/channels/console";
 import { phoneGateway, toE164 } from "@/lib/channels/gateway";
-import { handleUssd, newInput, screen, USSD_MAX } from "@/lib/channels/ussd";
+import { handleUssd, newInput, screen, textDigest, USSD_MAX } from "@/lib/channels/ussd";
 import { deletePhoneData, dispatchSms, handleInboundSms, purgeChannelData, subscribeBill } from "@/lib/services/phone";
 import { deleteAccount, exportAccountData } from "@/lib/services/account";
 import { recordStage } from "@/lib/services/clerk";
@@ -78,11 +78,13 @@ describe("gateway", () => {
 
 describe("USSD helpers", () => {
   it("works out the new input from the cumulative text", () => {
+    const d = textDigest;
     expect(newInput(null, "")).toBeNull();
-    expect(newInput("", "1")).toBe("1");
-    expect(newInput("1", "1*2")).toBe("2");
-    expect(newInput("1*2", "1*2*Too costly * unfair")).toBe("Too costly * unfair");
-    expect(newInput("1*2", "1*2")).toBeNull();
+    expect(newInput(d(""), "1")).toBe("1");
+    expect(newInput(d("1"), "1*2")).toBe("2");
+    expect(newInput(d("1*2"), "1*2*Too costly * unfair")).toBe("Too costly * unfair");
+    expect(newInput(d("1*2"), "1*2")).toBeNull();
+    expect(d("1*1234567890")).not.toContain("1234567890");
   });
 
   it("always fits the options on screen", () => {
@@ -107,6 +109,8 @@ describe("USSD menu", () => {
     expect((await go("2")).text).toMatch(/Ghana Card.*\n1 I agree/s);
     expect((await go("1")).text).toMatch(/10 digits/);
     expect((await go(CARD)).text).toMatch(/Why\?/);
+    // The session never stores the card digits typed into it.
+    expect(JSON.stringify(await db.ussdSession.findMany())).not.toContain(CARD);
     expect(await db.user.count({ where: { phoneHash: hmac("0244000111") } })).toBe(1);
     const saved = await go("Fees shut out poor citizens");
     expect(saved.text).toMatch(/Vote saved: Oppose/);
@@ -168,6 +172,10 @@ describe("USSD menu", () => {
     await go("1");
     expect((await go("9")).text).toMatch(/1 Northern/);
     expect((await go("1")).text).toMatch(/Region saved/);
+    expect((await db.user.findUniqueOrThrow({ where: { id: u.id } })).region).toBe("Northern");
+    // The same cooldown as the website: a second change straight away is refused.
+    await go("1");
+    expect((await go("2")).text).toMatch(/change your region again from/);
     expect((await db.user.findUniqueOrThrow({ where: { id: u.id } })).region).toBe("Northern");
   });
 });

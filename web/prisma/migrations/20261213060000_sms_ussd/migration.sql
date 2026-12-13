@@ -42,7 +42,7 @@ CREATE TABLE "UssdSession" (
     "id" TEXT NOT NULL,
     "provider" TEXT NOT NULL,
     "phoneHash" TEXT NOT NULL,
-    "lastText" TEXT NOT NULL DEFAULT '',
+    "lastDigest" TEXT NOT NULL DEFAULT '',
     "state" TEXT NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
