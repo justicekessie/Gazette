@@ -2,11 +2,14 @@ import { safeEqual } from "@/lib/crypto";
 import { sendClosingReminders } from "@/lib/services/notifications";
 import { purgeStaleIdentityData } from "@/lib/services/account";
 import { dispatchSms, purgeChannelData } from "@/lib/services/phone";
+import { drainEmail, purgeEmailData, sendEmailDigests } from "@/lib/services/email";
 
 export const dynamic = "force-dynamic";
+// Room to drain the email queue (digests) in one run; drainEmail stops itself after 240 s.
+export const maxDuration = 300;
 
 /**
- * Daily "public input closes soon" reminders and stale identity data clean-up, called by Vercel Cron (see vercel.json).
+ * Daily "public input closes soon" reminders, email digests and sending, and stale data clean-up, called by Vercel Cron (see vercel.json).
  * Vercel sends `Authorization: Bearer <CRON_SECRET>` when CRON_SECRET is set in the project.
  * Without CRON_SECRET configured, the route refuses every request.
  */
@@ -20,5 +23,9 @@ export async function GET(req: Request) {
   // SMS: send the closing reminders just queued, retry earlier failures, drop old USSD sessions and texts.
   const sms = await dispatchSms();
   const channels = await purgeChannelData();
-  return Response.json({ sent, purged, sms, channels });
+  // Email: daily/weekly digests, then everything queued (closing reminders, digests, retries).
+  const digests = await sendEmailDigests();
+  const email = await drainEmail();
+  const emailPurged = await purgeEmailData();
+  return Response.json({ sent, purged, sms, channels, digests, email, emailPurged });
 }

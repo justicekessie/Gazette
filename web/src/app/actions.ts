@@ -24,6 +24,7 @@ import { searchPeople } from "@/lib/queries";
 import { beginTwoFactorSetup, confirmTwoFactorSetup, disableTwoFactor, regenerateRecoveryCodes, resetTwoFactor, verifySecondFactor } from "@/lib/services/two-factor";
 import { deleteAccount, recordConsent, setProfileVisibility, setRegion } from "@/lib/services/account";
 import { canVerifyAffiliations } from "@/lib/permissions";
+import { confirmEmail, removeEmailAddress, resendVerification, setEmailAddress, unsubscribeByToken, updateEmailPreferences } from "@/lib/services/email";
 import { approveSummary, draftSummariesWithAI, saveSummary, unpublishSummary, type DraftScope, type SummaryTarget } from "@/lib/services/summaries";
 
 async function requireUser() {
@@ -129,6 +130,43 @@ export async function acceptPrivacyNotice(): Promise<ActionResult> {
   const r = await toResult(async () => { await recordConsent((await requireUser()).id); return undefined; });
   if (r.ok) revalidatePath("/account");
   return r;
+}
+
+/* ---------- email notifications ---------- */
+export async function setEmailAction(address: string, consent: boolean): Promise<ActionResult> {
+  const r = await toResult(async () => { await setEmailAddress(await requireUser(), String(address), consent === true); return undefined; });
+  if (r.ok) revalidatePath("/account");
+  return r;
+}
+
+export async function resendEmailConfirmation(): Promise<ActionResult> {
+  return toResult(async () => { await resendVerification((await requireUser()).id); return undefined; });
+}
+
+export async function saveEmailPreferences(frequency: string, categories: string[]): Promise<ActionResult> {
+  const r = await toResult(async () => {
+    await updateEmailPreferences((await requireUser()).id, { frequency: String(frequency), categories: Array.isArray(categories) ? categories.map(String) : [] });
+    return undefined;
+  });
+  if (r.ok) revalidatePath("/account");
+  return r;
+}
+
+export async function removeEmailAction(): Promise<ActionResult> {
+  const r = await toResult(async () => { await removeEmailAddress((await requireUser()).id); return undefined; });
+  if (r.ok) revalidatePath("/account");
+  return r;
+}
+
+/** From the link in the confirmation email (no sign-in needed: the token is the proof). */
+export async function confirmEmailAction(token: string): Promise<"done" | "invalid" | "expired"> {
+  const r = await confirmEmail(String(token));
+  return r.ok ? "done" : r.reason;
+}
+
+/** From the unsubscribe link in an email (no sign-in needed: the signed link is the proof). */
+export async function unsubscribeEmailAction(u: string, t: string): Promise<boolean> {
+  return unsubscribeByToken(String(u), String(t));
 }
 
 export async function deleteMyAccount(confirmation: string): Promise<ActionResult> {

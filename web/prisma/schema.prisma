@@ -94,7 +94,8 @@ model User {
   draftSuggestions     DraftSuggestion[]    @relation("SuggestionAuthor")
   draftComments        DraftComment[]       @relation("DraftCommentAuthor")
   clauseVotes          ClauseVote[]
-  minorityStatements   MinorityStatement[]
+  emailSettings        EmailSettings?
+  emailOutbox          EmailOutbox[]
 }
 
 /// A verified capacity a person holds: an MP (constituency, caucus), a CSO, an expert, or an
@@ -845,4 +846,57 @@ model UssdSession {
 
   @@index([phoneHash])
   @@index([updatedAt])
+}
+
+/// An email address a person added to get notifications by email (optional; see src/lib/services/email.ts).
+/// Kept encrypted (crypto.seal) because sending needs the address; emailHash (keyed hash of the lower-cased
+/// address) is used for lookups. Deleted when the person removes it, unsubscribes or deletes their account.
+model EmailSettings {
+  userId          String    @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailEnc        String
+  emailHash       String
+  /// Set once the person opened the confirmation link. Nothing but that link is sent before then.
+  verifiedAt      DateTime?
+  /// sha256 of the confirmation token, cleared once used.
+  verifyTokenHash String?
+  verifySentAt    DateTime?
+  /// instant (one email per notification) | daily | weekly (a digest)
+  frequency       String    @default("instant")
+  /// Comma-separated categories that are on: bills, replies, decisions, closing, work (see EMAIL_CATEGORIES).
+  categories      String    @default("bills,replies,decisions,closing,work")
+  /// Notifications up to this time are already in a digest (or were sent instantly).
+  digestCursor    DateTime  @default(now())
+  /// Privacy notice version agreed to when the address was added.
+  consentVersion  String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([emailHash])
+  @@index([verifiedAt, frequency])
+}
+
+/// Outgoing email, written inside the transaction that caused it and sent afterwards (like SmsOutbox), so an
+/// email is never lost or sent for a change that rolled back. Settled rows are removed after a week.
+model EmailOutbox {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Encrypted address, as in EmailSettings.
+  toEnc      String
+  subject    String
+  text       String
+  html       String
+  /// notice | digest | verify
+  kind       String
+  /// queued | sending | sent | failed
+  status     String    @default("queued")
+  attempts   Int       @default(0)
+  providerId String?
+  error      String?
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId])
 }
