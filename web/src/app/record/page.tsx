@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Official record" };
 export const dynamic = "force-dynamic";
 
 /**
- * Public record of official actions on bills: intake, stages, input windows, versions, Merge Panel
+ * Public record of official actions on bills: intake, stages, input windows, versions, committee amendment
  * decisions and gazettement steps. Drawn from the tamper-evident audit log.
  */
 export default async function RecordPage({ searchParams }: { searchParams: Promise<{ bill?: string; before?: string; verify?: string }> }) {
@@ -24,7 +24,7 @@ export default async function RecordPage({ searchParams }: { searchParams: Promi
     <div className="page" style={{ maxWidth: 1040 }}>
       <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>OFFICIAL RECORD</div>
       <h1 style={{ margin: "4px 0 8px" }}>Official actions on bills{rows[0]?.billRow && sp.bill ? `: ${rows[0].billRow.title}` : ""}</h1>
-      <p className="muted">Every step the Office of the Clerk, the Speaker and the Merge Panel take on a bill is written to an append-only audit log. Each entry is chained to the one before it by a cryptographic hash, so if anyone changed or removed an entry later, the chain would break from that point on.
+      <p className="muted">Every step the Office of the Clerk, the Speaker and committees take on a bill is written to an append-only audit log. Each entry is chained to the one before it by a cryptographic hash, so if anyone changed or removed an entry later, the chain would break from that point on.
         {sp.bill && <> <Link href="/record">Show all bills</Link>.</>}</p>
 
       <section className="card" style={{ padding: 14, margin: "12px 0 16px", fontSize: 13 }}>

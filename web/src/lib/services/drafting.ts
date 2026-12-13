@@ -40,7 +40,7 @@ export async function openChangeRequest(user: User, input: NewChangeRequest) {
   if (text === normaliseSpace(clause.text)) throw new DomainError("Make a change to the clause first.");
   if (text.length > LIMITS.textMax) throw new DomainError("Clause text is too long.");
   const rationale = normaliseSpace(input.rationale);
-  if (rationale.length < LIMITS.rationaleMin) throw new DomainError("Add a rationale for the Merge Panel.");
+  if (rationale.length < LIMITS.rationaleMin) throw new DomainError("Add a rationale for the committee.");
 
   const run = await db.aICheckRun.findUnique({ where: { id: input.checkRunId } });
   if (!run || run.billId !== bill.id || run.clauseKey !== clause.key || run.textHash !== sha256(text))

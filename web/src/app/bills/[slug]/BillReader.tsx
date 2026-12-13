@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import type { BillView } from "@/lib/queries";
-import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, STAGES, MIN_GROUP_SIZE, STANCE_LABEL, VOTE_STANCES, cap, type VoteStance } from "@/lib/domain";
+import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, MIN_GROUP_SIZE, STANCE_LABEL, VOTE_STANCES, cap, type VoteStance } from "@/lib/domain";
 import { fmtDate, fmtNum, similarity, subsections } from "@/lib/text";
 import { appealAction, followBillAction, reportAction, resubmitAction, submitProposal, supportProposal, voteOnClause, withdrawClauseVote } from "@/app/actions";
 import { Icon } from "@/components/Icon";
@@ -13,6 +13,8 @@ import { useToast } from "@/components/Toaster";
 import { ReactionBar, ViewsTab, VotePanel } from "./ClauseVotes";
 import { Discussion, type ThreadActions } from "./Replies";
 import { ClauseMenu, useLongPress, type MenuSection } from "./ClauseMenu";
+import { MinorityStatements } from "./MinorityStatements";
+import type { MinorityStatementItem } from "@/lib/services/house";
 
 type Proposal = BillView["proposals"][number];
 const TYPE_PILL: Record<string, string> = { amend: "blue", delete: "red", insert: "green", keep: "outline" };
@@ -30,7 +32,7 @@ function ago(iso: string) {
 
 const isMobile = () => typeof window !== "undefined" && window.matchMedia("(max-width:860px)").matches;
 
-export function BillReader({ view, signedIn, isOfficial, initialClause, initialTab }: { view: BillView; signedIn: boolean; isOfficial: boolean; initialClause?: string; initialTab?: string }) {
+export function BillReader({ view, signedIn, isOfficial, initialClause, initialTab, minority }: { view: BillView; signedIn: boolean; isOfficial: boolean; initialClause?: string; initialTab?: string; minority?: { items: MinorityStatementItem[]; canFile: boolean; reportLaid: boolean } | null }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -191,35 +193,47 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
   return (
     <>
       <div className="bill-head" id="billHead">
-        <div className="crumbs"><Link href="/">Bills</Link> / {view.committee}</div>
+        <div className="crumbs"><Link href="/">Bills</Link> / {view.draft ? "Drafts" : view.committee}</div>
+        {!view.draft && (
+          <div className="house-label">{view.stageKey === "passed" || view.stageKey === "assent"
+            ? <><b>Passed by Parliament.</b> {view.stageKey === "assent" ? "The bill has gone for Presidential assent." : "The House has passed this bill."}</>
+            : <><b>Gazetted, before Parliament.</b> Published in the Gazette and on the House’s record. Changes now go through the committee.</>}</div>
+        )}
+        {view.draft && (
+          <div className="draft-label"><b>Draft, not yet before Parliament.</b> A private member’s bill its sponsors are preparing. It has not been gazetted or laid before the House.{view.draft.member && <> <Link href={`/drafts/${view.slug}`}>Open the drafting workspace</Link></>}</div>
+        )}
         <div className="head-grid">
           <div>
             <h1>{view.title}</h1>
             <div className="bill-meta">
-              <span>Sponsor <b>{view.sponsor}</b></span><span>Gazetted <b>{fmtDate(view.gazettedAt)}</b>{view.notice && <> · {view.notice.documentUrl ? <a href={view.notice.documentUrl} target="_blank" rel="noreferrer">{view.notice.number}</a> : view.notice.number}</>}</span>
-              <span>First reading <b>{view.firstReadingAt ? fmtDate(view.firstReadingAt) : "Not yet set"}</b></span><span>Version <b>v{view.version}</b></span>
+              {view.draft ? (
+                <><span>Sponsors <b>{view.draft.sponsors.map((x) => x.name + (x.role === "lead" ? " (lead)" : "")).join(", ")}</b></span><span>Version <b>v{view.version}</b></span></>
+              ) : (
+                <><span>Sponsor <b>{view.sponsor}</b></span><span>Gazetted <b>{fmtDate(view.gazettedAt)}</b>{view.notice && <> · {view.notice.documentUrl ? <a href={view.notice.documentUrl} target="_blank" rel="noreferrer">{view.notice.number}</a> : view.notice.number}</>}</span>
+                <span>First reading <b>{view.firstReadingAt ? fmtDate(view.firstReadingAt) : "Not yet set"}</b></span><span>Version <b>v{view.version}</b></span></>
+              )}
             </div>
-            <div className="stage-mobile">Stage {view.stage + 1} of {STAGES.length} · <b>{STAGES[view.stage]}</b>{view.open ? ` · ${view.daysLeft} days left` : ""}</div>
-            <div className="stepper">{STAGES.map((s, i) => <div key={s} className={`step ${i < view.stage ? "done" : i === view.stage ? "now" : ""}`}>{s}</div>)}</div>
+            <div className="stage-mobile">Stage {view.stage + 1} of {view.stages.length} · <b>{view.stages[view.stage]}</b>{view.open ? ` · ${view.daysLeft} days left` : ""}</div>
+            <div className="stepper">{view.stages.map((s, i) => <div key={s} className={`step ${i < view.stage ? "done" : i === view.stage ? "now" : ""}`}>{s}</div>)}</div>
           </div>
           <div className="card countdown">
             {view.open ? (
               <>
-                <div className="row"><span className="pill green">● Open for public input</span></div>
+                <div className="row"><span className="pill green">● {view.draft ? "Open for public consultation" : "Open for public input"}</span></div>
                 <div><span className="big">{view.daysLeft} days</span> <span className="muted">left to contribute</span></div>
                 <div className="progress"><i style={{ width: `${view.pct}%` }} /></div>
               </>
             ) : (
               <>
-                <div className="row"><span className="pill blue">{STAGES[view.stage]}</span></div>
+                <div className="row"><span className="pill blue">{view.stages[view.stage]}</span></div>
                 <div className="muted" style={{ fontSize: 13 }}>Public input has closed. You can still read the bill and see the decision log.</div>
               </>
             )}
             <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
               <button className={`btn sm ${following ? "" : "primary"}`} onClick={onFollow} disabled={pending}><Icon name={following ? "check" : "bell"} size={14} /> {following ? "Following" : "Follow"}</button>
               {view.canDraft && <Link className="btn sm" href={`/drafting/${view.slug}?clause=${clause.key}`}><Icon name="branch" size={14} /> Draft</Link>}
-              <a className="btn sm ghost" href={`/bills/${view.slug}/report`} title="Bill report for MPs: status, public input by clause and region, amendments"><Icon name="doc" size={14} /> Report</a>
-              <a className="btn sm ghost" id="dlBtn" href={`/bills/${view.slug}/akn`} download><Icon name="download" size={14} /><span className="dl-long"> Akoma Ntoso XML</span></a>
+              {!view.draft && <a className="btn sm ghost" href={`/bills/${view.slug}/report`} title="Bill report for MPs: status, public input by clause and region, amendments"><Icon name="doc" size={14} /> Report</a>}
+              {!view.draft && <a className="btn sm ghost" id="dlBtn" href={`/bills/${view.slug}/akn`} download><Icon name="download" size={14} /><span className="dl-long"> Akoma Ntoso XML</span></a>}
               {view.canEditSummaries && <Link className="btn sm ghost" href={`/bills/${view.slug}/summaries`}><Icon name="spark" size={14} /> Summaries</Link>}
             </div>
           </div>
@@ -324,11 +338,12 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                 <table className="t"><thead><tr><th>Clause</th><th>Item</th><th>Decision</th><th>Reason</th><th>Version</th></tr></thead>
                   <tbody>{view.decisions.map((d) => (
                     <tr key={d.id}><td><b>{d.clauseNum}</b> {d.clauseHeading}</td>
-                      <td>{d.targetType === "change_request" ? `Change request ${d.targetRef}` : "Citizen proposal"}<div className="faint" style={{ fontSize: 12 }}>{fmtDate(d.createdAt)} · Merge Panel</div></td>
+                      <td>{d.targetType === "change_request" ? `Change request ${d.targetRef}` : "Citizen proposal"}<div className="faint" style={{ fontSize: 12 }}>{fmtDate(d.createdAt)} · {d.by}</div></td>
                       <td><span className={`pill ${d.outcome === "not_adopted" ? "red" : "green"}`}>{OUTCOME_LABEL[d.outcome]}</span></td>
                       <td style={{ maxWidth: 280 }}>{d.reason}</td><td>v{d.version}</td></tr>
                   ))}</tbody></table>
               ) : <div className="empty">No decisions yet.</div>}
+              {minority && <MinorityStatements slug={view.slug} items={minority.items} canFile={minority.canFile} reportLaid={minority.reportLaid} />}
               <p className="faint" style={{ fontSize: 12.5, marginTop: 14 }}>
                 <b>Moderation on this bill:</b> {view.moderation.removed} proposal{view.moderation.removed === 1 ? "" : "s"} removed, {view.moderation.held} waiting for review, {view.moderation.restored} restored on appeal. Moderators publish or remove with a reason; they never edit what people wrote.
               </p>
@@ -400,7 +415,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                 <div className="row"><span className={`pill ${TYPE_PILL[p.type]}`}>{cap(p.type)}</span><span className={`pill ${STATUS_PILL[p.status]}`}>{PROPOSAL_STATUS_LABEL[p.status]}</span><span className="spacer" /><span className="faint" style={{ fontSize: 11.5 }}>{ago(p.createdAt)}</span></div>
                 {p.type === "delete" ? <div className="ptext del">Delete this clause</div> : p.text ? <div className="ptext">{p.text}</div> : null}
                 <div className="reason">{p.reason}</div>
-                {p.reply && <div className="reply"><b>Response from the Merge Panel</b>{p.reply}</div>}
+                {p.reply && <div className="reply"><b>{view.draft ? "Response from the sponsors" : "Response from the committee"}</b>{p.reply}</div>}
                 <div className="row"><span className="who"><Icon name="shield" size={13} /> {p.authorProfile ? <Link href={`/people/${p.authorId}`} style={{ color: "inherit" }}>{p.author}</Link> : p.author}{p.mine ? " (you)" : ""}</span><span className="spacer" />
                   {!p.mine && p.moderation === "visible" && (p.reported ? <span className="faint" style={{ fontSize: 11.5 }}>Reported</span>
                     : <button className="linkish" style={{ color: "var(--faint)", fontWeight: 500 }} onClick={() => (signedIn ? setReporting(p) : needSignIn())}>Report</button>)}

@@ -11,7 +11,9 @@ const WHAT: Record<string, string> = {
   "Drafter (MP)": "Appointed to draft three bills. Opens change requests in the Drafting Room.",
   "Drafter (CSO)": "Civil society drafter appointed to the Public Data Access Bill.",
   "Drafter (expert)": "Legislative drafting expert appointed to two bills.",
-  "Merge Panel (Clerk)": "Reviews change requests and records decisions with public reasons.",
+  "Clerk": "Clerk’s Office: verifies MPs, records House steps and Gazette notices, and records committee amendment decisions.",
+  "Majority Leader": "Plans House business: the Order Paper, the business statement and the caucus’s drafts.",
+  "Committee chair": "Decides amendments to bills referred to the Committee on Communications.",
   "Moderator": "Reviews held and reported proposals, and decides appeals.",
   "Speaker & leadership": "Leadership dashboard and drafter appointments.",
 };

@@ -21,7 +21,7 @@ export function NavLinks({ links }: { links: L[] }) {
   );
 }
 
-const ROLE_LABEL: Record<string, string> = { citizen: "Verified citizen", clerk: "Merge Panel (Clerk)", speaker: "Speaker & leadership", leader: "House leadership", moderator: "Moderator", admin: "Administrator" };
+const ROLE_LABEL: Record<string, string> = { citizen: "Verified citizen", clerk: "Office of the Clerk", speaker: "Speaker & leadership", leader: "House leadership", moderator: "Moderator", admin: "Administrator" };
 
 export function UserMenu({ initials, name, label, role, profileHref }: { initials: string; name: string; label: string; role: string; profileHref: string }) {
   const [open, setOpen] = useState(false);

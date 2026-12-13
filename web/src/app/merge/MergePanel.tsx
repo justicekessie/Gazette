@@ -19,7 +19,9 @@ function worst(q: QueueItem) {
   return q.flags.some((f) => f.level === "conflict") ? "red" : q.flags.some((f) => f.level === "warning") ? "gold" : "green";
 }
 
-export function MergePanel({ queue, userId, initialCode }: { queue: QueueItem[]; userId: string; initialCode?: string }) {
+const today = () => new Date().toISOString().slice(0, 10);
+
+export function MergePanel({ queue, userId, initialCode, asClerk, committees }: { queue: QueueItem[]; userId: string; initialCode?: string; asClerk: boolean; committees: string[] }) {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<"open" | "decided">(initialCode && queue.find((q) => q.code === initialCode)?.status !== "open" ? "decided" : "open");
@@ -29,6 +31,7 @@ export function MergePanel({ queue, userId, initialCode }: { queue: QueueItem[];
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [reason, setReason] = useState("");
   const [finalText, setFinalText] = useState("");
+  const [sitting, setSitting] = useState(today());
   const [sheet, setSheet] = useState(false);
   const [pending, start] = useTransition();
   const cr = queue.find((q) => q.code === code) ?? list[0];
@@ -50,7 +53,8 @@ export function MergePanel({ queue, userId, initialCode }: { queue: QueueItem[];
     if (!cr || !outcome) return;
     if (reason.trim().length < 10) return toast("A public reason is required for every decision", "info");
     start(async () => {
-      const r = await decide({ crCode: cr.code, outcome, reason, finalText, billSlug: cr.billSlug });
+      if (!sitting) return toast("Enter the date of the committee sitting", "info");
+      const r = await decide({ crCode: cr.code, outcome, reason, finalText, billSlug: cr.billSlug, sittingDate: sitting });
       if (!r.ok) return toast(r.error, "info");
       toast(outcome === "not_adopted" ? `${cr.code} not adopted. ${fmtNum(r.data.supporters)} supporters will see the reason.` : `Merged into v${r.data.version}. ${fmtNum(r.data.supporters)} supporters will see the decision.`, outcome === "not_adopted" ? "x" : "merge");
       setTab("decided");
@@ -62,6 +66,8 @@ export function MergePanel({ queue, userId, initialCode }: { queue: QueueItem[];
     <>
       <div className={`ws ws-merge ${detail ? "m-detail" : ""}`}>
         <aside className="ws-left">
+          <div className="faint" style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: ".03em" }}>COMMITTEE AMENDMENTS DESK</div>
+          <div className="faint" style={{ fontSize: 12, marginBottom: 10 }}>{asClerk ? "Office of the Clerk: you record decisions the committee has taken, with the sitting date." : `You chair the ${committees.join(" and the ")}.`}</div>
           <div className="row" style={{ marginBottom: 12 }}><b style={{ fontSize: 15 }}>Review queue</b><span className="spacer" /><span className="faint m-only" style={{ fontSize: 12 }}>Tap a request to review</span></div>
           <div className="sort" style={{ marginBottom: 14 }}>
             {(["open", "decided"] as const).map((t) => <button key={t} className={tab === t ? "on" : ""} style={{ flex: 1 }} onClick={() => { setTab(t); setCode(queue.find((q) => (t === "open" ? q.status === "open" : q.status !== "open"))?.code); }}>{cap(t)} · {counts[t]}</button>)}
@@ -94,17 +100,20 @@ export function MergePanel({ queue, userId, initialCode }: { queue: QueueItem[];
                 <button className="btn" style={{ width: "100%", marginTop: 10, height: 42 }} onClick={() => setSheet(true)}><Icon name="users" size={15} /> {cr.linked.length} linked proposal{cr.linked.length === 1 ? "" : "s"} · {fmtNum(sup)} supporters</button>
               </div>
               {cr.status === "open" ? (
-                own ? <div className="card" style={{ padding: "12px 14px", marginTop: 20 }}><b>You wrote this change request.</b> Another member of the Merge Panel must decide it.</div> : (
+                own ? <div className="card" style={{ padding: "12px 14px", marginTop: 20 }}><b>You wrote this change request.</b> The committee chair, or the Clerk on the committee’s decision, must decide it.</div> : (
                 <>
                   <div className="section-title" style={{ marginTop: 18, scrollMarginTop: 70 }} id="decisionTitle">Decision</div>
                   <div className="decision-opts">
-                    {([["adopted", "accept", "check", "Accept & merge", "Merge as written"], ["adopted_with_edits", "edit", "doc", "Accept with edits", "Panel adjusts wording"], ["not_adopted", "reject", "x", "Not adopted", "Keep current text"]] as const).map(([o, cls, icon, label, sub]) => (
+                    {([["adopted", "accept", "check", "Accept & merge", "Merge as written"], ["adopted_with_edits", "edit", "doc", "Accept with edits", "Committee adjusts wording"], ["not_adopted", "reject", "x", "Not adopted", "Keep current text"]] as const).map(([o, cls, icon, label, sub]) => (
                       <button key={o} className={`dopt ${cls} ${outcome === o ? "on" : ""}`} disabled={cr.stale && o !== "not_adopted"} onClick={() => setOutcome(o)}><b><Icon name={icon} size={14} /> {label}</b><span>{sub}</span></button>
                     ))}
                   </div>
                   {outcome === "adopted_with_edits" && <div className="field"><label>Final wording</label><textarea className="editor" style={{ minHeight: 120 }} value={finalText} onChange={(e) => setFinalText(e.target.value)} /></div>}
                   {outcome && (
                     <>
+                      <div className="field"><label htmlFor="sitting">{asClerk ? "Committee sitting that took this decision" : "Committee sitting"}</label>
+                        <input id="sitting" type="date" max={today()} value={sitting} onChange={(e) => setSitting(e.target.value)} style={{ maxWidth: 200 }} />
+                        {asClerk && <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>The Clerk records the committee’s decision. The record names the committee and this sitting.</div>}</div>
                       <div className="field"><label>Public reason <span className="faint" style={{ fontWeight: 400 }}>— published in the decision log and shown to {fmtNum(sup)} supporters</span></label>
                         <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder={outcome === "not_adopted" ? "e.g. The current wording already addresses this because…" : "e.g. Adopted to align with…"} autoFocus /></div>
                       <div className="row ws-actions" style={{ marginTop: 16 }}><span className="spacer" />

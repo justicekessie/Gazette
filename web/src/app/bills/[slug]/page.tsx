@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth";
 import { billView } from "@/lib/queries";
-import { isOfficial } from "@/lib/permissions";
+import { isMP, isOfficial } from "@/lib/permissions";
+import { minorityStatements } from "@/lib/services/house";
+import { stageIndex } from "@/lib/domain";
 import { BillReader } from "./BillReader";
 
 export const dynamic = "force-dynamic";
@@ -17,5 +19,9 @@ export default async function BillPage({ params, searchParams }: { params: Promi
   const [{ slug }, sp, user] = await Promise.all([params, searchParams, currentUser()]);
   const view = await billView(slug, user);
   if (!view) notFound();
-  return <BillReader view={view} signedIn={!!user} isOfficial={isOfficial(user)} initialClause={sp.clause} initialTab={sp.tab} />;
+  const reportLaid = view.track === "gazetted" && stageIndex(view.stageKey) >= stageIndex("report_laid");
+  const minority = view.track === "gazetted"
+    ? { items: await minorityStatements(view.id, user), canFile: await isMP(user), reportLaid }
+    : null;
+  return <BillReader view={view} signedIn={!!user} isOfficial={isOfficial(user)} initialClause={sp.clause} initialTab={sp.tab} minority={minority} />;
 }

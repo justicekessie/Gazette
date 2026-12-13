@@ -1,14 +1,14 @@
 import type { User } from "@prisma/client";
 import { db } from "./db";
-import { houseStagesThrough, publicName, REGIONS, stageIndex, stageLabel, type CheckFlag, type ScreenFlag } from "./domain";
+import { HOUSE_STAGES, houseStagesThrough, isStage, publicName, REGIONS, stageIndex, stageLabel, stagesFor, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
 import { canEditSummariesFor, publishedSummaries } from "./services/summaries";
 import { billVoteResults, canReadVoteReasons, myClauseVotes } from "./services/clause-votes";
-import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
+import { canDraft, canPropose, canSeeBill, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
 import { ageLevel, claimActive, duplicateClusters, priorityScore, reportBurst } from "./moderation-priority";
 
-function windowInfo(b: { track: string; stage: string; inputOpensAt: Date | null; inputClosesAt: Date | null }) {
+function windowInfo(b: { track: string; stage: string; visibility?: string; inputOpensAt: Date | null; inputClosesAt: Date | null }) {
   const now = new Date();
   const open = inputOpen(b, now);
   if (!b.inputOpensAt || !b.inputClosesAt) return { open, daysLeft: 0, pct: 0 };
@@ -62,8 +62,15 @@ export async function billView(slug: string, user: User | null) {
       stageEvents: { orderBy: { occurredAt: "asc" } },
     },
   });
-  // Drafts (Track A) get their own workspace view in a later phase; the public reader shows gazetted bills only.
-  if (!bill || bill.track !== "gazetted") return null;
+  // Drafts (Track A) appear here only to people who may see them: everyone once public, else the workspace.
+  if (!bill || !(await canSeeBill(user, bill))) return null;
+  const draft = bill.track === "draft";
+  const people = draft
+    ? await Promise.all([
+      db.sponsorship.findMany({ where: { billId: bill.id, acceptedAt: { not: null }, withdrawnAt: null, declinedAt: null }, include: { user: { include: { affiliations: { where: { kind: "mp", verifiedAt: { not: null }, revokedAt: null } } } } }, orderBy: { createdAt: "asc" } }),
+      db.billMember.findMany({ where: { billId: bill.id, acceptedAt: { not: null }, revokedAt: null }, include: { user: true }, orderBy: { createdAt: "asc" } }),
+    ])
+    : null;
   const mine = user
     ? new Set((await db.support.findMany({ where: { userId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((s) => s.proposalId))
     : new Set<string>();
@@ -89,7 +96,7 @@ export async function billView(slug: string, user: User | null) {
     }
   }
   const [votes, myVotes, canReadReasons] = await Promise.all([
-    billVoteResults(bill.slug),
+    billVoteResults(bill.slug, undefined, { authorised: true }),
     user ? myClauseVotes(user.id, bill.id) : Promise.resolve({}),
     canReadVoteReasons(user, bill.id),
   ]);
@@ -100,7 +107,15 @@ export async function billView(slug: string, user: User | null) {
     canReadReasons,
     moderation: await moderationStats(bill.id),
     slug: bill.slug, title: bill.title, summary: bill.summary, sponsor: bill.sponsor, committee: bill.committee,
-    stage: stageIndex(bill.stage), version: bill.currentVersion, gazettedAt: (bill.gazettedAt ?? bill.createdAt).toISOString(), firstReadingAt: bill.firstReadingAt?.toISOString() ?? null,
+    id: bill.id, stageKey: bill.stage, track: bill.track as "draft" | "gazetted",
+    stages: stagesFor(bill.track).map((x) => x.label) as string[],
+    draft: people ? {
+      sponsors: people[0].map((x) => ({ name: x.name ?? x.user?.fullName ?? (x.user ? publicName(x.user) : "Sponsor"), role: x.role, constituency: x.user?.affiliations[0]?.detail ?? null, caucus: x.user?.affiliations[0]?.extra ?? null })),
+      contributors: people[1].map((m) => ({ name: publicName(m.user), role: m.role, interest: m.interest })),
+      report: bill.consultationReport,
+      member: !!user && (people[0].some((x) => x.userId === user.id) || people[1].some((m) => m.userId === user.id)),
+    } : null,
+    stage: stageIndex(bill.stage, bill.track), version: bill.currentVersion, gazettedAt: (bill.gazettedAt ?? bill.createdAt).toISOString(), firstReadingAt: bill.firstReadingAt?.toISOString() ?? null,
     ...windowInfo(bill),
     canPropose: canPropose(user, bill),
     canDraft: await canDraft(user, bill.id),
@@ -108,7 +123,7 @@ export async function billView(slug: string, user: User | null) {
     plainSummary: summaries.bill,
     clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: summaries.clauses.get(c.key) ?? null })),
     notice: bill.gazetteNotice ? { number: bill.gazetteNotice.number, documentUrl: bill.gazetteNotice.documentUrl } : null,
-    steps: bill.stageEvents.map((e) => ({ stage: stageLabel(e.stage), occurredAt: e.occurredAt.toISOString(), reference: e.reference })),
+    steps: bill.stageEvents.map((e) => ({ stage: stageLabel(e.stage, isStage(e.stage, "draft") ? "draft" : "gazetted"), occurredAt: e.occurredAt.toISOString(), reference: e.reference })),
     changedKeys: [...new Set(bill.versions.filter((v) => v.clauseKey).map((v) => v.clauseKey!))],
     proposals: bill.proposals.map((p) => ({
       id: p.id, parentId: p.parentId, clauseKey: clauseKey.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, reply: p.reply,
@@ -122,7 +137,7 @@ export async function billView(slug: string, user: User | null) {
       supportCount: 0, supported: false, author: "", authorId: "", authorProfile: false, mine: false,
       createdAt: a.createdAt.toISOString(), reported: false, moderation: "hidden", moderationReason: null, appealStatus: null,
     }))),
-    decisions: bill.decisions.map((d) => ({ id: d.id, clauseNum: d.clause.num, clauseHeading: d.clause.heading, targetType: d.targetType, targetRef: d.targetRef, outcome: d.outcome, reason: d.reason, version: d.version, createdAt: d.createdAt.toISOString() })),
+    decisions: bill.decisions.map((d) => ({ id: d.id, clauseNum: d.clause.num, clauseHeading: d.clause.heading, targetType: d.targetType, targetRef: d.targetRef, outcome: d.outcome, reason: d.reason, version: d.version, createdAt: d.createdAt.toISOString(), by: decidedByLabel(d, bill.committee) })),
     versions: bill.versions.map((v) => ({ number: v.number, source: v.source, clauseKey: v.clauseKey, oldText: v.oldText, newText: v.newText, hash: v.hash, createdAt: v.createdAt.toISOString() })),
   };
 }
@@ -153,8 +168,18 @@ export async function draftingView(slug: string, user: User) {
 }
 export type DraftingView = NonNullable<Awaited<ReturnType<typeof draftingView>>>;
 
-export async function mergeQueue() {
+/** Who a decision is attributed to on the public record. */
+function decidedByLabel(d: { targetType: string; decidedAs: string | null; sittingDate: Date | null }, committee: string) {
+  if (d.targetType !== "change_request") return "Committee";
+  const c = committee || "the committee";
+  const who = d.decidedAs === "chair" ? `Chair, ${c}` : d.decidedAs === "clerk" ? `Recorded by the Clerk for ${c}` : c;
+  return d.sittingDate ? `${who}, sitting of ${d.sittingDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` : who;
+}
+
+/** Change requests for the Committee Amendments Desk: every bill for the Clerk, or only the bills before the chair's committees. */
+export async function mergeQueue(committees: "all" | string[] = "all") {
   const crs = await db.changeRequest.findMany({
+    where: committees === "all" ? undefined : { bill: { committee: { in: committees } } },
     orderBy: { createdAt: "desc" },
     include: { bill: true, clause: true, author: true, checkRun: true, links: { include: { proposal: { include: { author: true } } } } },
   });
@@ -172,7 +197,7 @@ export async function mergeQueue() {
       checkEngine: r.checkRun?.engine ?? null, checkModel: r.checkRun?.model ?? null,
       linked: r.links.map((l) => ({ id: l.proposal.id, type: l.proposal.type, reason: l.proposal.reason, status: l.proposal.status, supportCount: l.proposal.supportCount, author: publicName(l.proposal.author) })),
       others: others.map((p) => ({ id: p.id, reason: p.reason, supportCount: p.supportCount })),
-      decision: d ? { outcome: d.outcome, reason: d.reason, by: d.decidedBy.fullName ?? "Merge Panel", at: d.createdAt.toISOString() } : null,
+      decision: d ? { outcome: d.outcome, reason: d.reason, by: `${d.decidedBy.fullName ?? "Committee"} · ${decidedByLabel(d, r.bill.committee)}`, at: d.createdAt.toISOString() } : null,
     };
   }));
 }
@@ -270,7 +295,7 @@ export async function clerkOffice() {
     db.bill.findMany({
       where: { track: "gazetted" },
       orderBy: { gazettedAt: "desc" },
-      include: { gazetteNotice: true, stageEvents: { orderBy: { occurredAt: "desc" }, take: 1 } },
+      include: { gazetteNotice: true, stageEvents: { where: { stage: { in: HOUSE_STAGES.map((s) => s.key as string) } }, orderBy: { occurredAt: "desc" }, take: 1 } },
     }),
     db.affiliation.findMany({ where: { revokedAt: null, verifiedAt: { not: null } }, include: { user: true }, orderBy: [{ kind: "asc" }, { createdAt: "desc" }] }),
   ]);
@@ -301,3 +326,22 @@ export async function searchPeople(q: string) {
   });
   return users.map((u) => ({ id: u.id, name: u.fullName!, region: u.region, role: u.role, title: u.title ?? u.organisation ?? null, holds: u.affiliations.map((a) => `${a.kind}:${a.detail}`), twoFactor: !!u.totpEnabledAt }));
 }
+
+/** Public drafts whose consultation is open now, for the home page. */
+export async function consultationDrafts() {
+  const now = new Date();
+  const drafts = await db.bill.findMany({
+    where: { track: "draft", visibility: "public", stage: "consultation", inputOpensAt: { lte: now }, inputClosesAt: { gt: now } },
+    include: {
+      sponsorships: { where: { acceptedAt: { not: null }, withdrawnAt: null, declinedAt: null }, include: { user: true }, orderBy: { createdAt: "asc" } },
+      _count: { select: { proposals: { where: { parentId: null, moderation: "visible" } } } },
+    },
+    orderBy: { inputClosesAt: "asc" },
+  });
+  return drafts.map((d) => ({
+    slug: d.slug, title: d.title, summary: d.summary, version: d.currentVersion, proposals: d._count.proposals,
+    daysLeft: Math.max(0, daysBetween(now, d.inputClosesAt!)),
+    sponsors: d.sponsorships.map((s) => s.name ?? s.user?.fullName ?? "an MP").join(", "),
+  }));
+}
+export type ConsultationDraft = Awaited<ReturnType<typeof consultationDrafts>>[number];
