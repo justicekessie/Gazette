@@ -89,12 +89,12 @@ export async function verifyAuditChain(tx: Tx = db): Promise<ChainCheck> {
 /** Official actions on a bill's House record, which anyone can see (for bills the public can see). */
 export const PUBLIC_ACTIONS = [
   "bill.intake", "bill.stage", "bill.input_window", "bill.import_version", "bill.import_draft",
-  "change_request.decide", "proposal.respond",
+  "change_request.decide", "proposal.respond", "summary.approve", "summary.unpublish",
   "gazette.notice", "gazettement.request", "gazettement.decide", "gazettement.return", "gazettement.withdraw",
 ] as const;
 
 /** Data fields safe to show on the public record. Anything else (user ids, file names) stays internal. */
-const PUBLIC_FIELDS = ["from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status"];
+const PUBLIC_FIELDS = ["from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status", "clause"];
 
 export const ACTION_LABEL: Record<string, string> = {
   "bill.intake": "Gazetted bill entered",
@@ -129,10 +129,14 @@ export const ACTION_LABEL: Record<string, string> = {
   "account.export": "Personal data exported",
   "account.delete": "Account deleted",
   "bill.follow": "Bill followed",
+  "summary.ai_draft": "Plain-language summaries drafted by AI",
+  "summary.edit": "Plain-language summary edited",
+  "summary.approve": "Plain-language summary approved",
+  "summary.unpublish": "Plain-language summary taken down for review",
 };
 
 /** Actions taken in an official capacity: what the admin log's "Official actions" filter shows. */
-export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_"];
+export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_", "summary."];
 export const isOfficialAction = (a: string) => a !== "bill.follow" && OFFICIAL_PREFIXES.some((p) => a.startsWith(p));
 
 export function publicData(raw: string): Record<string, unknown> {

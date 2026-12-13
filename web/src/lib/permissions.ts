@@ -96,3 +96,13 @@ export const canVerifyAffiliations = (u: U) => !!u && (u.role === "clerk" || u.r
 export function ensure(cond: boolean, message = "You do not have permission to do that."): asserts cond {
   if (!cond) throw new DomainError(message, "forbidden");
 }
+
+/**
+ * Who checks and publishes plain-language summaries of a bill: the Clerk's Office (and admins) on any
+ * bill, and the bill's own sponsors who are on the platform and have accepted.
+ */
+export async function canEditSummaries(u: Affiliated & { role?: string } | null | undefined, billId: string) {
+  if (!u) return false;
+  if (u.role === "clerk" || u.role === "admin") return true;
+  return !!(await db.sponsorship.findFirst({ where: { billId, userId: u.id, acceptedAt: { not: null }, withdrawnAt: null, declinedAt: null } }));
+}

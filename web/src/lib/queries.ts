@@ -2,6 +2,7 @@ import type { User } from "@prisma/client";
 import { db } from "./db";
 import { houseStagesThrough, publicName, REGIONS, stageIndex, stageLabel, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
+import { canEditSummariesFor, publishedSummaries } from "./services/summaries";
 import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
 import { ageLevel, claimActive, duplicateClusters, priorityScore, reportBurst } from "./moderation-priority";
@@ -48,7 +49,8 @@ export async function billView(slug: string, user: User | null) {
   const bill = await db.bill.findUnique({
     where: { slug },
     include: {
-      clauses: { orderBy: { order: "asc" } },
+      clauses: { orderBy: { order: "asc" }, include: { plainSummary: true } },
+      plainSummaries: { where: { clauseId: null } },
       proposals: {
         where: user ? { OR: [{ moderation: "visible" }, { authorId: user.id }] } : { moderation: "visible" },
         include: { author: true, appeal: true }, orderBy: { createdAt: "desc" },
@@ -69,6 +71,7 @@ export async function billView(slug: string, user: User | null) {
     ? new Set((await db.report.findMany({ where: { reporterId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((r) => r.proposalId))
     : new Set<string>();
   const following = user ? !!(await db.follow.findUnique({ where: { userId_billId: { userId: user.id, billId: bill.id } } })) : false;
+  const summaries = publishedSummaries(bill);
   return {
     following,
     moderation: await moderationStats(bill.id),
@@ -77,7 +80,9 @@ export async function billView(slug: string, user: User | null) {
     ...windowInfo(bill),
     canPropose: canPropose(user, bill),
     canDraft: await canDraft(user, bill.id),
-    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: c.plain })),
+    canEditSummaries: await canEditSummariesFor(user, bill.slug),
+    plainSummary: summaries.bill,
+    clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: summaries.clauses.get(c.key) ?? null })),
     notice: bill.gazetteNotice ? { number: bill.gazetteNotice.number, documentUrl: bill.gazetteNotice.documentUrl } : null,
     steps: bill.stageEvents.map((e) => ({ stage: stageLabel(e.stage), occurredAt: e.occurredAt.toISOString(), reference: e.reference })),
     changedKeys: [...new Set(bill.versions.filter((v) => v.clauseKey).map((v) => v.clauseKey!))],

@@ -70,6 +70,8 @@ model User {
   gazettementRequests  GazettementRequest[] @relation("Requester")
   gazettementDecisions GazettementRequest[] @relation("RequestDecider")
   billIdeas            BillIdea[]           @relation("IdeaAuthor")
+  summariesEdited      PlainSummary[]       @relation("SummaryEditor")
+  summariesApproved    PlainSummary[]       @relation("SummaryApprover")
   billIdeasAdopted     BillIdea[]           @relation("IdeaAdopter")
 }
 
@@ -165,6 +167,7 @@ model Bill {
   gazetteNotice       GazetteNotice?
   gazettementRequests GazettementRequest[]
   fromIdea            BillIdea?
+  plainSummaries      PlainSummary[]
 }
 
 /// An MP sponsoring a bill. The lead sponsor starts a draft; co-sponsors join only once they accept.
@@ -300,16 +303,42 @@ model Clause {
   text    String
   /// Text as gazetted (version 1.0). Never changes after gazettement. Null on drafts.
   gazettedText String?
-  /// Plain-language summary (AI-drafted, human-checked).
-  plain   String?
   order   Int
 
   proposals      Proposal[]
   changeRequests ChangeRequest[]
   decisions      Decision[]
+  plainSummary   PlainSummary?
 
   @@unique([billId, key])
   @@index([billId, order])
+}
+
+/// Unofficial plain-language summary of a whole bill (clauseId null) or of one clause. An AI or a person
+/// drafts it; a sponsor or the Clerk's Office approves it before the public sees it. sourceHash is the
+/// SHA-256 of the text it summarises, so a summary written for older wording shows as out of date.
+model PlainSummary {
+  id           String    @id @default(cuid())
+  billId       String
+  bill         Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseId     String?   @unique
+  clause       Clause?   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  text         String
+  /// draft | approved
+  status       String    @default("draft")
+  /// openai | human (written or last edited by a person)
+  engine       String
+  model        String?
+  sourceHash   String
+  editedById   String?
+  editedBy     User?     @relation("SummaryEditor", fields: [editedById], references: [id])
+  approvedById String?
+  approvedBy   User?     @relation("SummaryApprover", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([billId, status])
 }
 
 /// Immutable snapshot of a bill after publication or a merge. Hash-chained for tamper evidence.

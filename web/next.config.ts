@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The PDF renderer (bill reports) loads its own fonts and WASM at run time; bundling it breaks that.
+  serverExternalPackages: ["@react-pdf/renderer"],
   async headers() {
     return [
       {

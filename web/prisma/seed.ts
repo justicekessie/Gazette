@@ -4,7 +4,7 @@
  * Everything here is sample data for development and demos.
  */
 import { db } from "../src/lib/db";
-import { hmac } from "../src/lib/crypto";
+import { hmac, sha256 } from "../src/lib/crypto";
 import { REGIONS, stageIndex, type HouseStage } from "../src/lib/domain";
 import { recordVersion } from "../src/lib/services/versions";
 import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
@@ -144,7 +144,7 @@ async function main() {
   // The audit log refuses DELETE (append-only); wiping a whole database uses TRUNCATE instead.
   await db.$executeRawUnsafe(`TRUNCATE "AuditEvent"`); await db.notification.deleteMany(); await db.follow.deleteMany(); await db.appeal.deleteMany(); await db.report.deleteMany(); await db.decision.deleteMany(); await db.changeRequestProposal.deleteMany();
   await db.changeRequest.deleteMany(); await db.aICheckRun.deleteMany(); await db.support.deleteMany(); await db.proposal.deleteMany();
-  await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.clause.deleteMany();
+  await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.plainSummary.deleteMany(); await db.clause.deleteMany();
   await db.billIdea.deleteMany(); await db.gazettementRequest.deleteMany(); await db.gazetteNotice.deleteMany(); await db.stageEvent.deleteMany();
   await db.billMember.deleteMany(); await db.sponsorship.deleteMany(); await db.affiliation.deleteMany();
   await db.bill.deleteMany(); await db.session.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
@@ -182,11 +182,17 @@ async function main() {
       data: {
         slug: b.slug, title: b.title, summary: b.summary, sponsor: b.sponsor, committee: b.committee, tags: b.tags, stage: b.stage,
         gazettedAt: days(b.gazetted), firstReadingAt: days(b.firstReading), inputOpensAt: days(b.gazetted), inputClosesAt: days(b.closes),
-        clauses: { create: b.clauses.map(([key, part, heading, text, plain], i) => ({ key, num: i + 1, part, heading, text, gazettedText: text, plain, order: i })) },
+        clauses: { create: b.clauses.map(([key, part, heading, text], i) => ({ key, num: i + 1, part, heading, text, gazettedText: text, order: i })) },
         themes: { create: (THEMES[b.slug] ?? []).map(([label, count]) => ({ label, count })) },
       },
     });
     await recordVersion(db, bill, "1.0", "gazette");
+    // Plain-language summaries: AI-drafted, checked and approved by the Clerk's Office.
+    const made = await db.clause.findMany({ where: { billId: bill.id }, select: { id: true, key: true, text: true } });
+    for (const c of made) {
+      const plain = b.clauses.find(([key]) => key === c.key)?.[4];
+      if (plain) await db.plainSummary.create({ data: { billId: bill.id, clauseId: c.id, text: plain, status: "approved", engine: "openai", model: "sample", sourceHash: sha256(c.text) /* clauseSourceHash in services/summaries.ts */, approvedById: clerk.id, approvedAt: days(b.gazetted) } });
+    }
     // Government bills: the sponsoring Minister is named but not an account on the platform.
     await db.sponsorship.create({ data: { billId: bill.id, name: b.sponsor, role: "lead", acceptedAt: days(b.gazetted) } });
     await db.gazetteNotice.create({ data: { billId: bill.id, number: `Gazette No. ${100 + BILLS.indexOf(b)} (sample)`, publishedAt: days(b.gazetted), recordedById: clerk.id } });
