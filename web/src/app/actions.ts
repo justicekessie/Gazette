@@ -54,8 +54,14 @@ async function sessionFor(allowed: ("verify" | "setup" | null)[]) {
   return st;
 }
 
-export async function startTwoFactorSetup(): Promise<ActionResult<{ key: string; uri: string; qr: string }>> {
-  return toResult(async () => beginTwoFactorSetup((await sessionFor(["setup", null])).user.id));
+/** `proof` (a current app code or a recovery code) is needed only when moving an existing setup to a new phone. */
+export async function startTwoFactorSetup(proof?: string): Promise<ActionResult<{ key: string; uri: string; qr: string }>> {
+  const r = await toResult(async () => {
+    const st = await sessionFor(["setup", null]);
+    return beginTwoFactorSetup(st.user.id, { sessionId: st.sessionId, proof: proof === undefined ? undefined : String(proof) });
+  });
+  if (!r.ok && /Sign in again/.test(r.error)) await clearSessionCookie();
+  return r;
 }
 
 export async function finishTwoFactorSetup(code: string): Promise<ActionResult<{ recoveryCodes: string[] }>> {
@@ -78,14 +84,23 @@ export async function submitSecondFactor(code: string): Promise<ActionResult<{ r
 }
 
 export async function newRecoveryCodes(code: string): Promise<ActionResult<{ recoveryCodes: string[] }>> {
-  const r = await toResult(async () => regenerateRecoveryCodes((await requireUser()).id, String(code)));
+  const r = await toResult(async () => {
+    const st = await sessionFor([null]);
+    return regenerateRecoveryCodes(st.user.id, st.sessionId, String(code));
+  });
   if (r.ok) revalidatePath("/account");
+  else if (/Sign in again/.test(r.error)) await clearSessionCookie();
   return r;
 }
 
 export async function turnOffTwoFactor(code: string): Promise<ActionResult> {
-  const r = await toResult(async () => { await disableTwoFactor((await requireUser()).id, String(code)); return undefined; });
+  const r = await toResult(async () => {
+    const st = await sessionFor([null]);
+    await disableTwoFactor(st.user.id, st.sessionId, String(code));
+    return undefined;
+  });
   if (r.ok) revalidatePath("/account");
+  else if (/Sign in again/.test(r.error)) await clearSessionCookie();
   return r;
 }
 

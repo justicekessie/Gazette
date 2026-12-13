@@ -116,7 +116,8 @@ describe("setup", () => {
     // Codes are stored only as hashes.
     const rows = await db.recoveryCode.findMany({ where: { userId: clerk.id } });
     expect(rows.some((r) => recoveryCodes.includes(r.codeHash))).toBe(false);
-    await expect(beginTwoFactorSetup(clerk.id)).rejects.toThrow(/already on/);
+    // Already on: starting again means moving to a new phone, which needs proof.
+    await expect(beginTwoFactorSetup(clerk.id, { sessionId: sid(t) })).rejects.toThrow(/current authenticator app/);
   });
 
   it("makes other open sessions ask for the code", async () => {
@@ -168,9 +169,10 @@ describe("the second step at sign-in", () => {
 describe("managing it", () => {
   it("makes new recovery codes with a current code; old ones stop working", async () => {
     const u = await user("clerk");
-    const { recoveryCodes: old } = await enrol(u.id);
-    await expect(regenerateRecoveryCodes(u.id, "000000")).rejects.toThrow(/not right/);
-    const { recoveryCodes: fresh } = await regenerateRecoveryCodes(u.id, await freshCode(u.id));
+    const me = await createSession(u.id);
+    const { recoveryCodes: old } = await enrol(u.id, me);
+    await expect(regenerateRecoveryCodes(u.id, sid(me), "000000")).rejects.toThrow(/not right/);
+    const { recoveryCodes: fresh } = await regenerateRecoveryCodes(u.id, sid(me), await freshCode(u.id));
     const t = await createSession(u.id);
     await expect(verifySecondFactor(sid(t), old[1])).rejects.toThrow(/not right/);
     await verifySecondFactor(sid(t), fresh[1]);
@@ -179,15 +181,17 @@ describe("managing it", () => {
 
   it("lets a citizen turn it off, but not an official", async () => {
     const c = await user();
-    await enrol(c.id);
-    await disableTwoFactor(c.id, await freshCode(c.id));
+    const me = await createSession(c.id);
+    await enrol(c.id, me);
+    await disableTwoFactor(c.id, sid(me), await freshCode(c.id));
     expect((await twoFactorStatus(c.id)).enabled).toBe(false);
     expect(await db.recoveryCode.count({ where: { userId: c.id } })).toBe(0);
     expect(await actions(c.id)).toContain("account.2fa.disabled");
 
     const clerk = await user("clerk");
-    await enrol(clerk.id);
-    await expect(disableTwoFactor(clerk.id, await freshCode(clerk.id))).rejects.toThrow(/required/);
+    const cs = await createSession(clerk.id);
+    await enrol(clerk.id, cs);
+    await expect(disableTwoFactor(clerk.id, sid(cs), await freshCode(clerk.id))).rejects.toThrow(/required/);
   });
 
   it("lets the Clerk or an admin reset someone who lost their phone, with a reason on the record", async () => {
@@ -213,6 +217,75 @@ describe("managing it", () => {
     expect(ev.actorId).toBe(clerk.id);
     expect(ev.target).toBe(`user:${mp.id}`);
     expect(JSON.parse(ev.data).reason).toBe("Seen in person with Ghana Card");
+  });
+});
+
+describe("review fixes", () => {
+  it("cannot get more than 5 guesses by sending them at once", async () => {
+    const sp = await user("speaker");
+    await enrol(sp.id);
+    const t = await createSession(sp.id);
+    const results = await Promise.allSettled(Array.from({ length: 12 }, () => verifySecondFactor(sid(t), "000000")));
+    expect(results.every((r) => r.status === "rejected")).toBe(true);
+    expect(await sessionState(t)).toBeNull();
+    const failures = await Promise.allSettled([verifySecondFactor(sid(t), "000000")]);
+    expect(failures[0].status).toBe("rejected");
+  });
+
+  it("limits wrong codes on account changes too", async () => {
+    const c = await user();
+    const me = await createSession(c.id);
+    await enrol(c.id, me);
+    for (let i = 1; i < MAX_MFA_ATTEMPTS; i++) await expect(regenerateRecoveryCodes(c.id, sid(me), "000000")).rejects.toThrow(/left/);
+    await expect(regenerateRecoveryCodes(c.id, sid(me), "000000")).rejects.toThrow(/Sign in again/);
+    expect(await sessionState(me)).toBeNull();
+  });
+
+  it("moves to a new phone after signing in with a recovery code; the old key stops working", async () => {
+    const mp = await user("moderator");
+    const { recoveryCodes } = await enrol(mp.id);
+    const oldKey = await secretOf(mp.id);
+    const t = await createSession(mp.id);
+    await verifySecondFactor(sid(t), recoveryCodes[0]);
+    const other = await createSession(mp.id);
+    await verifySecondFactor(sid(other), recoveryCodes[1]);
+
+    await beginTwoFactorSetup(mp.id, { sessionId: sid(t) }); // no more proof needed right after recovery
+    // Until confirmed, the old key still works.
+    expect(await secretOf(mp.id)).toBe(oldKey);
+    const pending = unseal((await db.user.findUniqueOrThrow({ where: { id: mp.id } })).totpPendingSecret!);
+    const { recoveryCodes: fresh } = await confirmTwoFactorSetup(mp.id, totpCode(pending), sid(t));
+    expect(fresh).toHaveLength(10);
+    expect(await secretOf(mp.id)).toBe(pending);
+    expect((await sessionState(t))!.needs).toBeNull();
+    expect((await sessionState(other))!.needs).toBe("verify");
+    const t2 = await createSession(mp.id);
+    await expect(verifySecondFactor(sid(t2), totpCode(oldKey, Date.now() + 30_000))).rejects.toThrow(/not right/);
+    await expect(verifySecondFactor(sid(t2), recoveryCodes[2])).rejects.toThrow(/not right/);
+    expect(await actions(mp.id)).toContain("account.2fa.replaced");
+  });
+
+  it("needs a current code or a recovery code to move phones otherwise", async () => {
+    const c = await user();
+    const me = await createSession(c.id);
+    const { recoveryCodes } = await enrol(c.id, me);
+    await expect(beginTwoFactorSetup(c.id, { sessionId: sid(me) })).rejects.toThrow(/recovery codes/);
+    await expect(beginTwoFactorSetup(c.id, { sessionId: sid(me), proof: "zzzz-zzzz-zz" })).rejects.toThrow(/not right/);
+    await beginTwoFactorSetup(c.id, { sessionId: sid(me), proof: recoveryCodes[3] });
+    expect((await twoFactorStatus(c.id)).recoveryCodesLeft).toBe(9);
+    await beginTwoFactorSetup(c.id, { sessionId: sid(me), proof: await freshCode(c.id) });
+  });
+
+  it("forgets old approvals when two-factor is turned off and on again", async () => {
+    const c = await user();
+    const a = await createSession(c.id);
+    await enrol(c.id, a);
+    const b = await createSession(c.id);
+    await verifySecondFactor(sid(b), await freshCode(c.id));
+    await disableTwoFactor(c.id, sid(b), await freshCode(c.id));
+    await enrol(c.id, b);
+    expect((await sessionState(b))!.needs).toBeNull();
+    expect((await sessionState(a))!.needs).toBe("verify");
   });
 });
 

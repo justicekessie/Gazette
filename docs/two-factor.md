@@ -28,6 +28,14 @@ official roles. Signing in through the normal Ghana Card form in demo mode behav
 1. Account (or the sign-in page, for officials) shows a QR code and a key to type by hand.
 2. The first code from the app turns it on and shows 10 recovery codes once (copy, download, print).
 3. New recovery codes need a current app code; the old set stops working.
+4. **Move to a new phone** (Account): needs a current app code or a recovery code, or nothing if the
+   session signed in with a recovery code in the last 15 minutes. The new key waits in
+   `totpPendingSecret`; the old one works until the new one is confirmed. Then the recovery codes are
+   replaced and every other session must enter a code again.
+
+Wrong codes count against the session everywhere (sign-in and account changes): five, and it ends.
+Attempts are reserved with one conditional UPDATE, so parallel requests can't get extra guesses.
+Turning two-factor off clears every session's earlier approval.
 
 Someone who lost both their phone and their codes asks the Clerk's office. After checking who they
 are, the Clerk (or an admin) uses **Clerk's Office → MPs and offices → search → Reset two-factor**,
@@ -39,7 +47,7 @@ Clerk cannot reset an admin, and nobody can reset their own.
 - `User.totpSecret` is encrypted with `crypto.seal` (AES-256-GCM keyed from `APP_SECRET`).
   `User.totpLastStep` makes each code single-use. Recovery codes are stored as keyed hashes.
 - Audit log: `account.2fa.enabled`, `account.2fa.disabled`, `account.2fa.recovery_regenerated`,
-  `account.2fa.recovery_used`, and `account.2fa.reset` (actor = the official who reset, counts as an
+  `account.2fa.recovery_used`, `account.2fa.replaced`, and `account.2fa.reset` (actor = the official who reset, counts as an
   official action). Wrong codes are not logged.
 - Data export includes whether it is on, since when, and when each recovery code was made and used,
   never the key or codes. Account deletion removes the key and codes.

@@ -80,9 +80,9 @@ export function SignInFlow({ next, demo, signedIn, pendingStep = null }: { next:
       {step === "verify" && (codesLeft !== null ? (
         <div>
           <h1>Signed in with a recovery code</h1>
-          <p className="muted" style={{ margin: "4px 0 12px" }}>That code is now used up. You have <b>{codesLeft}</b> recovery code{codesLeft === 1 ? "" : "s"} left.{codesLeft <= 3 ? " Make a new set in your account soon." : ""} If you lost your phone, set up your authenticator app again from your account page.</p>
+          <p className="muted" style={{ margin: "4px 0 12px" }}>That code is now used up. You have <b>{codesLeft}</b> recovery code{codesLeft === 1 ? "" : "s"} left.{codesLeft <= 3 ? " Make a new set in your account soon." : ""} If you lost your phone, move two-factor sign-in to your new phone from your account page now.</p>
           <div className="row" style={{ gap: 8 }}>
-            <Link className="btn primary" href="/account">Go to my account</Link>
+            <Link className="btn primary" href="/account#two-factor">Set up my new phone</Link>
             <button type="button" className="btn" onClick={done}>Continue</button>
           </div>
         </div>

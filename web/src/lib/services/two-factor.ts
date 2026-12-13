@@ -44,13 +44,33 @@ async function replaceRecoveryCodes(tx: Tx, userId: string) {
   return codes;
 }
 
-/** Step 1 of setup: a new secret (replacing any unfinished one), with the QR code and the key to type. */
-export async function beginTwoFactorSetup(userId: string) {
+/** A session that signed in with a recovery code this recently may move to a new phone without more proof. */
+export const RECOVERY_REPLACE_WINDOW_MS = 15 * 60_000;
+
+/**
+ * Step 1 of setup: a new key, with the QR code and the key to type.
+ *
+ * When two-factor is already on, this is moving to a new phone: the new key waits in
+ * totpPendingSecret, and the old one keeps working until the new one is confirmed. That needs proof:
+ * a current code from the old app or a recovery code (`proof`), unless this session signed in with a
+ * recovery code in the last 15 minutes (someone who lost their phone).
+ */
+export async function beginTwoFactorSetup(userId: string, opts: { sessionId?: string; proof?: string } = {}) {
   const u = await db.user.findUnique({ where: { id: userId }, select: { totpEnabledAt: true, fullName: true, deletedAt: true } });
   if (!u || u.deletedAt) throw new DomainError("Account not found.", "not_found");
-  if (u.totpEnabledAt) throw new DomainError("Two-factor sign-in is already on for this account.", "conflict");
   const secret = newTotpSecret();
-  await db.user.update({ where: { id: userId }, data: { totpSecret: seal(secret), totpLastStep: null } });
+  if (u.totpEnabledAt) {
+    if (!opts.sessionId) throw new DomainError("Sign in again to move to a new phone.", "forbidden");
+    const s = await db.session.findUnique({ where: { id: opts.sessionId }, select: { mfaAt: true, mfaMethod: true } });
+    const recentRecovery = s?.mfaMethod === "recovery" && !!s.mfaAt && s.mfaAt.getTime() > Date.now() - RECOVERY_REPLACE_WINDOW_MS;
+    if (!recentRecovery) {
+      if (!opts.proof?.trim()) throw new DomainError("Enter a code from your current authenticator app, or one of your recovery codes.");
+      await confirmCurrentCode(userId, opts.sessionId, opts.proof, { allowRecovery: true });
+    }
+    await db.user.update({ where: { id: userId }, data: { totpPendingSecret: seal(secret) } });
+  } else {
+    await db.user.update({ where: { id: userId }, data: { totpSecret: seal(secret), totpLastStep: null } });
+  }
   // The label is what the app lists the entry as. Keep it short and free of anything sensitive.
   const uri = otpauthUri(secret, u.fullName ? u.fullName.split(/\s+/)[0] : "account");
   const qr = await QRCode.toDataURL(uri, { margin: 1, width: 220, errorCorrectionLevel: "M" });
@@ -58,23 +78,25 @@ export async function beginTwoFactorSetup(userId: string) {
 }
 
 /**
- * Step 2 of setup: the first code from the app proves it was added. Turns two-factor on, marks the
- * current session as having passed it, and returns recovery codes (shown once).
+ * Step 2 of setup: the first code from the app proves it was added. Turns two-factor on (or swaps in
+ * the new phone's key), marks the current session as having passed it, makes every other session
+ * ask again, and returns new recovery codes (shown once).
  */
 export async function confirmTwoFactorSetup(userId: string, code: string, sessionId?: string) {
   return db.$transaction(async (tx) => {
-    const u = await tx.user.findUnique({ where: { id: userId }, select: { totpSecret: true, totpEnabledAt: true } });
+    const u = await tx.user.findUnique({ where: { id: userId }, select: { totpSecret: true, totpPendingSecret: true, totpEnabledAt: true } });
     if (!u) throw new DomainError("Account not found.", "not_found");
-    if (u.totpEnabledAt) throw new DomainError("Two-factor sign-in is already on for this account.", "conflict");
-    if (!u.totpSecret) throw new DomainError("Start the setup again.");
-    const step = verifyTotp(unseal(u.totpSecret), code);
+    const replacing = !!u.totpEnabledAt;
+    const pending = replacing ? u.totpPendingSecret : u.totpSecret;
+    if (!pending) throw new DomainError("Start the setup again.");
+    const step = verifyTotp(unseal(pending), code);
     if (step === null) throw new DomainError("That code is not right. Check the time on your phone is set automatically, and enter the newest code.");
     const now = new Date();
-    await tx.user.update({ where: { id: userId }, data: { totpEnabledAt: now, totpLastStep: step } });
+    await tx.user.update({ where: { id: userId }, data: { totpSecret: pending, totpPendingSecret: null, totpEnabledAt: now, totpLastStep: step } });
     const codes = await replaceRecoveryCodes(tx, userId);
-    // Other sessions now need the second step (they have none), so they stop counting as signed in.
+    await tx.session.updateMany({ where: { userId, ...(sessionId ? { id: { not: sessionId } } : {}) }, data: { mfaAt: null, mfaMethod: null } });
     if (sessionId) await tx.session.updateMany({ where: { id: sessionId, userId }, data: { mfaAt: now, mfaMethod: "setup", mfaAttempts: 0 } });
-    await audit(userId, "account.2fa.enabled", `user:${userId}`, { method: "totp" }, tx);
+    await audit(userId, replacing ? "account.2fa.replaced" : "account.2fa.enabled", `user:${userId}`, { method: "totp" }, tx);
     return { recoveryCodes: codes };
   });
 }
@@ -89,10 +111,7 @@ export async function verifySecondFactor(sessionId: string, input: string) {
   const u = s.user;
   if (!u.totpEnabledAt || !u.totpSecret) throw new DomainError("Two-factor sign-in is not set up for this account.");
   if (s.mfaAt) return { method: s.mfaMethod ?? "totp", recoveryCodesLeft: null as number | null };
-  if (s.mfaAttempts >= MAX_MFA_ATTEMPTS) {
-    await db.session.deleteMany({ where: { id: s.id } });
-    throw new DomainError("Too many wrong codes. Sign in again.", "rate_limited");
-  }
+  await reserveAttempt(s.id);
 
   const trimmed = input.trim();
   const now = new Date();
@@ -120,27 +139,62 @@ export async function verifySecondFactor(sessionId: string, input: string) {
     }
   }
 
-  const attempts = s.mfaAttempts + 1;
-  if (attempts >= MAX_MFA_ATTEMPTS) {
-    await db.session.deleteMany({ where: { id: s.id } });
+  return wrongCode(s.id);
+}
+
+/**
+ * Take one of the session's MAX_MFA_ATTEMPTS before checking a code. One conditional UPDATE, so
+ * concurrent requests cannot all read the same count and get more guesses between them.
+ */
+async function reserveAttempt(sessionId: string) {
+  const r = await db.session.updateMany({ where: { id: sessionId, mfaAttempts: { lt: MAX_MFA_ATTEMPTS } }, data: { mfaAttempts: { increment: 1 } } });
+  if (r.count !== 1) {
+    await db.session.deleteMany({ where: { id: sessionId } });
     throw new DomainError("Too many wrong codes. Sign in again.", "rate_limited");
   }
-  await db.session.update({ where: { id: s.id }, data: { mfaAttempts: attempts } });
-  throw new DomainError(`That code is not right. ${MAX_MFA_ATTEMPTS - attempts} ${MAX_MFA_ATTEMPTS - attempts === 1 ? "try" : "tries"} left.`);
 }
 
-/** Check a current authenticator code for a sensitive change (new recovery codes, turning it off). */
-async function confirmCurrentCode(userId: string, code: string) {
+async function wrongCode(sessionId: string, what = "That code is not right."): Promise<never> {
+  const s = await db.session.findUnique({ where: { id: sessionId }, select: { mfaAttempts: true } });
+  const left = MAX_MFA_ATTEMPTS - (s?.mfaAttempts ?? MAX_MFA_ATTEMPTS);
+  if (left <= 0) {
+    await db.session.deleteMany({ where: { id: sessionId } });
+    throw new DomainError("Too many wrong codes. Sign in again.", "rate_limited");
+  }
+  throw new DomainError(`${what} ${left} ${left === 1 ? "try" : "tries"} left.`);
+}
+
+const clearAttempts = (sessionId: string) => db.session.updateMany({ where: { id: sessionId }, data: { mfaAttempts: 0 } });
+
+/**
+ * Proof for a sensitive change (new recovery codes, turning it off, moving to a new phone): a current
+ * authenticator code, or (where `allowRecovery`) an unused recovery code, which is then used up.
+ * Wrong guesses count against the session like at sign-in.
+ */
+async function confirmCurrentCode(userId: string, sessionId: string, code: string, opts: { allowRecovery?: boolean } = {}) {
   const u = await db.user.findUnique({ where: { id: userId }, select: { totpSecret: true, totpEnabledAt: true, totpLastStep: true } });
   if (!u?.totpEnabledAt || !u.totpSecret) throw new DomainError("Two-factor sign-in is not on for this account.");
-  const step = verifyTotp(unseal(u.totpSecret), code, { lastStep: u.totpLastStep });
-  if (step === null) throw new DomainError("That code is not right. Enter the newest code from your authenticator app.");
+  await reserveAttempt(sessionId);
+  const trimmed = code.trim();
+  if (opts.allowRecovery && !/^\d[\d\s]*$/.test(trimmed)) {
+    const used = await db.recoveryCode.updateMany({ where: { userId, codeHash: hashRecovery(trimmed), usedAt: null }, data: { usedAt: new Date() } });
+    if (used.count === 1) {
+      const left = await db.recoveryCode.count({ where: { userId, usedAt: null } });
+      await audit(userId, "account.2fa.recovery_used", `user:${userId}`, { remaining: left });
+      await clearAttempts(sessionId);
+      return;
+    }
+    return wrongCode(sessionId, "That recovery code is not right or was already used.");
+  }
+  const step = verifyTotp(unseal(u.totpSecret), trimmed, { lastStep: u.totpLastStep });
+  if (step === null) return wrongCode(sessionId, "That code is not right. Enter the newest code from your authenticator app.");
   const won = await db.user.updateMany({ where: { id: userId, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }] }, data: { totpLastStep: step } });
-  if (won.count !== 1) throw new DomainError("That code was just used. Wait for the next one.");
+  if (won.count !== 1) return wrongCode(sessionId, "That code was just used. Wait for the next one.");
+  await clearAttempts(sessionId);
 }
 
-export async function regenerateRecoveryCodes(userId: string, code: string) {
-  await confirmCurrentCode(userId, code);
+export async function regenerateRecoveryCodes(userId: string, sessionId: string, code: string) {
+  await confirmCurrentCode(userId, sessionId, code);
   return db.$transaction(async (tx) => {
     const codes = await replaceRecoveryCodes(tx, userId);
     await audit(userId, "account.2fa.recovery_regenerated", `user:${userId}`, {}, tx);
@@ -149,12 +203,14 @@ export async function regenerateRecoveryCodes(userId: string, code: string) {
 }
 
 /** Turn it off. Only for accounts that do not have to use it. */
-export async function disableTwoFactor(userId: string, code: string) {
+export async function disableTwoFactor(userId: string, sessionId: string, code: string) {
   if (await requiresTwoFactor(userId))
     throw new DomainError("Two-factor sign-in is required for accounts that hold an office or a seat, so it cannot be turned off.", "forbidden");
-  await confirmCurrentCode(userId, code);
+  await confirmCurrentCode(userId, sessionId, code);
   await db.$transaction(async (tx) => {
     await clearTwoFactor(tx, userId);
+    // Approvals given under the old key do not carry over to a key set up later.
+    await tx.session.updateMany({ where: { userId }, data: { mfaAt: null, mfaMethod: null } });
     await audit(userId, "account.2fa.disabled", `user:${userId}`, {}, tx);
   });
 }
@@ -162,7 +218,7 @@ export async function disableTwoFactor(userId: string, code: string) {
 /** Remove the secret and recovery codes (used when turning it off, by a reset, and by account deletion). */
 export async function clearTwoFactor(tx: Tx, userId: string) {
   await tx.recoveryCode.deleteMany({ where: { userId } });
-  await tx.user.update({ where: { id: userId }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null } });
+  await tx.user.update({ where: { id: userId }, data: { totpSecret: null, totpPendingSecret: null, totpEnabledAt: null, totpLastStep: null } });
 }
 
 /**

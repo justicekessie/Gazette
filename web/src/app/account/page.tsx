@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { currentUser } from "@/lib/auth";
+import { currentSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { publicName, REGION_CHANGE_DAYS } from "@/lib/domain";
 import { OFFICIAL_ROLES, PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
-import { twoFactorStatus } from "@/lib/services/two-factor";
+import { RECOVERY_REPLACE_WINDOW_MS, twoFactorStatus } from "@/lib/services/two-factor";
 import { AccountControls } from "./AccountControls";
 import { TwoFactorPanel } from "./TwoFactorPanel";
 
@@ -13,8 +13,11 @@ export const metadata: Metadata = { title: "Account and privacy" };
 export const dynamic = "force-dynamic";
 
 export default async function Account() {
-  const me = await currentUser();
+  const session = await currentSession();
+  const me = session && !session.needs ? session.user : null;
   if (!me) redirect("/signin?next=/account");
+  // Signed in with a recovery code just now (lost phone): offer to set up the new phone straight away.
+  const recentRecovery = session!.mfaMethod === "recovery" && !!session!.mfaAt && session!.mfaAt.getTime() > Date.now() - RECOVERY_REPLACE_WINDOW_MS;
   const [proposals, replies, votes, supports, follows, notifications, office, smsAlerts, twoFactor] = await Promise.all([
     db.proposal.count({ where: { authorId: me.id, parentId: null } }),
     db.proposal.count({ where: { authorId: me.id, parentId: { not: null } } }),
@@ -47,7 +50,7 @@ export default async function Account() {
         </ul>
       </section>
 
-      <TwoFactorPanel enabled={twoFactor.enabled} enabledAt={twoFactor.enabledAt?.toISOString() ?? null} required={twoFactor.required} recoveryCodesLeft={twoFactor.recoveryCodesLeft} />
+      <TwoFactorPanel enabled={twoFactor.enabled} enabledAt={twoFactor.enabledAt?.toISOString() ?? null} required={twoFactor.required} recoveryCodesLeft={twoFactor.recoveryCodesLeft} recentRecovery={recentRecovery && twoFactor.enabled} />
 
       <AccountControls
         profilePublic={me.profilePublic}

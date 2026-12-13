@@ -4,13 +4,13 @@ import { useState, useTransition } from "react";
 import { newRecoveryCodes, turnOffTwoFactor } from "@/app/actions";
 import { RecoveryCodes, TwoFactorSetup } from "@/components/TwoFactorSetup";
 
-type Props = { enabled: boolean; enabledAt: string | null; required: boolean; recoveryCodesLeft: number };
+type Props = { enabled: boolean; enabledAt: string | null; required: boolean; recoveryCodesLeft: number; recentRecovery: boolean };
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-export function TwoFactorPanel({ enabled, enabledAt, required, recoveryCodesLeft }: Props) {
+export function TwoFactorPanel({ enabled, enabledAt, required, recoveryCodesLeft, recentRecovery }: Props) {
   const router = useRouter();
-  const [mode, setMode] = useState<"idle" | "setup" | "codes" | "off">("idle");
+  const [mode, setMode] = useState<"idle" | "setup" | "codes" | "off" | "replace">(recentRecovery ? "replace" : "idle");
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState("");
@@ -51,11 +51,15 @@ export function TwoFactorPanel({ enabled, enabledAt, required, recoveryCodesLeft
             On{enabledAt ? ` since ${fmt(enabledAt)}` : ""}, with an authenticator app. {recoveryCodesLeft} of 10 recovery codes left.
             {required && " Required for your account."}
           </p>
-          {recoveryCodesLeft <= 3 && mode === "idle" && <div className="err" role="status" style={{ marginBottom: 8 }}>You are running out of recovery codes. Make a new set.</div>}
-          {codes ? (
+          {recoveryCodesLeft <= 3 && mode === "idle" && !recentRecovery && <div className="err" role="status" style={{ marginBottom: 8 }}>You are running out of recovery codes. Make a new set.</div>}
+          {mode === "replace" ? (
+            <TwoFactorSetup onDone={reset} replace={{ needsProof: !recentRecovery }}
+              footer={<button type="button" className="btn ghost" style={{ width: "100%", marginTop: 6 }} onClick={() => { setMode("idle"); setError(""); }}>Cancel</button>} />
+          ) : codes ? (
             <RecoveryCodes codes={codes} onDone={reset} doneLabel="Done" />
           ) : mode === "idle" ? (
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <button className="btn sm" onClick={() => setMode("replace")}>Move to a new phone</button>
               <button className="btn sm" onClick={() => setMode("codes")}>New recovery codes</button>
               {!required && <button className="btn sm danger" onClick={() => setMode("off")}>Turn off</button>}
             </div>

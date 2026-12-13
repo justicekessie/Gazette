@@ -100,7 +100,7 @@ export async function sessionState(token: string | undefined, now = new Date()) 
   const required = twoFactorRequired(user, affiliations.length > 0);
   const needs: "verify" | "setup" | null = s.mfaAt ? null : user.totpEnabledAt ? "verify" : required ? "setup" : null;
   if (needs && s.createdAt.getTime() < now.getTime() - MFA_PENDING_TTL_MS) return null;
-  return { sessionId: s.id, user, needs, required };
+  return { sessionId: s.id, user, needs, required, mfaMethod: s.mfaMethod, mfaAt: s.mfaAt };
 }
 
 /** The signed-in user, or null (also null while the two-factor step is still missing). */

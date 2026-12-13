@@ -57,6 +57,8 @@ model User {
   totpSecret     String?
   totpEnabledAt  DateTime?
   totpLastStep   Int?
+  /// A new phone's key while moving to it (the old key keeps working until the new one is confirmed).
+  totpPendingSecret String?
 
   sessions             Session[]
   recoveryCodes        RecoveryCode[]

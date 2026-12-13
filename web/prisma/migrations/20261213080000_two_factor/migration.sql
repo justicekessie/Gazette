@@ -1,7 +1,8 @@
 -- Two-factor sign-in (authenticator app + recovery codes)
 ALTER TABLE "User" ADD COLUMN "totpSecret" TEXT,
 ADD COLUMN "totpEnabledAt" TIMESTAMP(3),
-ADD COLUMN "totpLastStep" INTEGER;
+ADD COLUMN "totpLastStep" INTEGER,
+ADD COLUMN "totpPendingSecret" TEXT;
 
 ALTER TABLE "Session" ADD COLUMN "mfaAt" TIMESTAMP(3),
 ADD COLUMN "mfaMethod" TEXT,

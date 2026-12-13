@@ -33,8 +33,9 @@ export function RecoveryCodes({ codes, onDone, doneLabel = "I have saved these c
  * Add Gazette to an authenticator app: QR code (or key to type), confirm with the first code, then
  * show the recovery codes. Used on the sign-in page (required setup) and on the account page.
  */
-export function TwoFactorSetup({ onDone, intro, footer }: { onDone: () => void; intro?: ReactNode; footer?: ReactNode }) {
+export function TwoFactorSetup({ onDone, intro, footer, replace }: { onDone: () => void; intro?: ReactNode; footer?: ReactNode; replace?: { needsProof: boolean } }) {
   const [setup, setSetup] = useState<{ key: string; uri: string; qr: string } | null>(null);
+  const [proof, setProof] = useState("");
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState("");
@@ -42,7 +43,7 @@ export function TwoFactorSetup({ onDone, intro, footer }: { onDone: () => void; 
 
   const begin = () => start(async () => {
     setError("");
-    const r = await startTwoFactorSetup();
+    const r = await startTwoFactorSetup(replace?.needsProof ? proof : undefined);
     if (!r.ok) return setError(r.error);
     setSetup(r.data);
   });
@@ -54,6 +55,20 @@ export function TwoFactorSetup({ onDone, intro, footer }: { onDone: () => void; 
   });
 
   if (codes) return <RecoveryCodes codes={codes} onDone={onDone} />;
+
+  if (!setup && replace)
+    return (
+      <form onSubmit={(e) => { e.preventDefault(); begin(); }}>
+        <p style={{ margin: "4px 0 12px" }}>Add Gazette to the authenticator app on your new phone. Your old phone keeps working until the new one is confirmed, and you get a fresh set of recovery codes.</p>
+        {replace.needsProof && (
+          <div className="field"><label htmlFor="tf-proof">A code from your current app, or one of your recovery codes</label>
+            <input id="tf-proof" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} value={proof} onChange={(e) => setProof(e.target.value)} style={{ fontFamily: "ui-monospace,Menlo,monospace" }} autoFocus /></div>
+        )}
+        {error && <div className="err" role="alert">{error}</div>}
+        <button className="btn primary" style={{ width: "100%", height: 42, marginTop: 8 }} disabled={pending || (replace.needsProof && proof.trim().length < 6)}>{pending && <span className="spinner" />} Continue</button>
+        {footer}
+      </form>
+    );
 
   if (!setup)
     return (
@@ -83,7 +98,7 @@ export function TwoFactorSetup({ onDone, intro, footer }: { onDone: () => void; 
       <div className="field"><label htmlFor="totp-setup">Code from the app</label>
         <input id="totp-setup" className="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus /></div>
       {error && <div className="err" role="alert">{error}</div>}
-      <button className="btn primary" style={{ width: "100%", marginTop: 12, height: 42 }} disabled={pending || code.length !== 6}>{pending && <span className="spinner" />} Turn on two-factor sign-in</button>
+      <button className="btn primary" style={{ width: "100%", marginTop: 12, height: 42 }} disabled={pending || code.length !== 6}>{pending && <span className="spinner" />} {replace ? "Confirm the new phone" : "Turn on two-factor sign-in"}</button>
       {footer}
     </form>
   );
