@@ -15,6 +15,7 @@ import { castClauseVote, clauseVoteReasons, clearClauseVote, setClauseVoteReview
 import { openChangeRequest, runChecks, type NewChangeRequest } from "@/lib/services/drafting";
 import { decideChangeRequest, type DecisionInput } from "@/lib/services/merge";
 import { appointDrafter, revokeAppointment } from "@/lib/services/appointments";
+import { dispatchSms } from "@/lib/services/phone";
 import { latestNotifications, markAllRead, markRead, toggleFollow } from "@/lib/services/notifications";
 import { appealRemoval, bulkModerate, claimProposal, decideAppeal, escalateProposal, moderateProposal, releaseClaim, reportProposal, resubmitProposal, type ModerationAction } from "@/lib/services/moderation";
 import { intakeGazettedBill, recordStage, revokeAffiliation, setInputWindow, verifyAffiliation, type AffiliationInput, type IntakeInput, type StageInput } from "@/lib/services/clerk";

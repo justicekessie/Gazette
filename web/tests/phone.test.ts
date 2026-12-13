@@ -10,6 +10,7 @@ import { deletePhoneData, dispatchSms, handleInboundSms, purgeChannelData, subsc
 import { deleteAccount, exportAccountData } from "@/lib/services/account";
 import { recordStage } from "@/lib/services/clerk";
 import { sendClosingReminders } from "@/lib/services/notifications";
+import { clauseSourceHash } from "@/lib/services/summaries";
 import { bill, reset, user } from "./fixtures";
 
 beforeEach(reset);
@@ -97,7 +98,8 @@ describe("USSD helpers", () => {
 describe("USSD menu", () => {
   it("lets a new person read a clause, verify with a Ghana Card and vote, once", async () => {
     const b = await bill();
-    await db.clause.updateMany({ where: { billId: b.id, key: "s2" }, data: { plain: "Institutions may charge a fair fee for data." } });
+    const s2 = await db.clause.findFirstOrThrow({ where: { billId: b.id, key: "s2" } });
+    await db.plainSummary.create({ data: { billId: b.id, clauseId: s2.id, text: "Institutions may charge a fair fee for data.", status: "approved", engine: "human", sourceHash: clauseSourceHash(s2.text) } });
     const go = session();
     expect((await go()).text).toMatch(/1 Bills/);
     expect((await go("1")).text).toMatch(/1 \*Public Data Access Bill/);
