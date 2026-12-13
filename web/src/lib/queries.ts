@@ -2,7 +2,7 @@ import type { User } from "@prisma/client";
 import { db } from "./db";
 import { houseStagesThrough, publicName, REGIONS, stageIndex, stageLabel, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
-import { canEditSummariesFor, publishedSummaries } from "./services/summaries";
+import { billVoteResults, canReadVoteReasons, myClauseVotes } from "./services/clause-votes";
 import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
 import { ageLevel, claimActive, duplicateClusters, priorityScore, reportBurst } from "./moderation-priority";
@@ -20,7 +20,7 @@ export async function homeBills() {
   const found = await db.bill.findMany({
     where: { track: "gazetted" },
     orderBy: { gazettedAt: "desc" },
-    include: { clauses: { orderBy: { order: "asc" }, select: { key: true, num: true, heading: true, text: true } }, _count: { select: { proposals: true } } },
+    include: { clauses: { orderBy: { order: "asc" }, select: { key: true, num: true, heading: true, text: true } }, _count: { select: { proposals: { where: { parentId: null } } } } },
   });
   const participants = await db.$queryRaw<{ billId: string; n: bigint }[]>`
     SELECT p."billId" AS "billId", COUNT(DISTINCT s."userId") AS n
@@ -38,8 +38,8 @@ export type HomeBill = Awaited<ReturnType<typeof homeBills>>[number];
 export async function platformStats() {
   const [users, proposals, answered, bills] = await Promise.all([
     db.user.count({ where: { role: "citizen" } }),
-    db.proposal.count(),
-    db.proposal.count({ where: { status: { not: "under_review" } } }),
+    db.proposal.count({ where: { parentId: null } }),
+    db.proposal.count({ where: { parentId: null, status: { not: "under_review" } } }),
     db.bill.count({ where: { track: "gazetted" } }),
   ]);
   return { users, proposals, bills, answeredPct: proposals ? Math.round((answered / proposals) * 100) : 0 };
@@ -71,9 +71,31 @@ export async function billView(slug: string, user: User | null) {
     ? new Set((await db.report.findMany({ where: { reporterId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((r) => r.proposalId))
     : new Set<string>();
   const following = user ? !!(await db.follow.findUnique({ where: { userId_billId: { userId: user.id, billId: bill.id } } })) : false;
-  const summaries = publishedSummaries(bill);
+  // Replies whose parent (or a higher ancestor) is hidden from this viewer by moderation would be cut
+  // off from their thread. Send a content-free placeholder for each such ancestor instead.
+  const shown = new Set(bill.proposals.map((p) => p.id));
+  const placeholders: { id: string; parentId: string | null; clauseId: string; createdAt: Date }[] = [];
+  if (bill.proposals.some((p) => p.parentId && !shown.has(p.parentId))) {
+    const all = new Map((await db.proposal.findMany({ where: { billId: bill.id }, select: { id: true, parentId: true, clauseId: true, createdAt: true } })).map((p) => [p.id, p]));
+    for (const p of bill.proposals) {
+      for (let id = p.parentId; id && !shown.has(id); id = all.get(id)?.parentId ?? null) {
+        const a = all.get(id);
+        if (!a) break;
+        shown.add(id);
+        placeholders.push(a);
+      }
+    }
+  }
+  const [votes, myVotes, canReadReasons] = await Promise.all([
+    billVoteResults(bill.slug),
+    user ? myClauseVotes(user.id, bill.id) : Promise.resolve({}),
+    canReadVoteReasons(user, bill.id),
+  ]);
   return {
     following,
+    votes: votes!,
+    myVotes: myVotes as Record<string, { stance: "support" | "oppose" | "unsure"; reason: string | null }>,
+    canReadReasons,
     moderation: await moderationStats(bill.id),
     slug: bill.slug, title: bill.title, summary: bill.summary, sponsor: bill.sponsor, committee: bill.committee,
     stage: stageIndex(bill.stage), version: bill.currentVersion, gazettedAt: (bill.gazettedAt ?? bill.createdAt).toISOString(), firstReadingAt: bill.firstReadingAt?.toISOString() ?? null,
@@ -87,13 +109,17 @@ export async function billView(slug: string, user: User | null) {
     steps: bill.stageEvents.map((e) => ({ stage: stageLabel(e.stage), occurredAt: e.occurredAt.toISOString(), reference: e.reference })),
     changedKeys: [...new Set(bill.versions.filter((v) => v.clauseKey).map((v) => v.clauseKey!))],
     proposals: bill.proposals.map((p) => ({
-      id: p.id, clauseKey: clauseKey.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, reply: p.reply,
+      id: p.id, parentId: p.parentId, clauseKey: clauseKey.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, reply: p.reply,
       supportCount: p.supportCount, supported: mine.has(p.id), author: publicName(p.author), authorId: p.authorId, authorProfile: p.author.profilePublic && !p.author.deletedAt, mine: p.authorId === user?.id,
       createdAt: p.createdAt.toISOString(), reported: reported.has(p.id), moderation: p.moderation,
       // Moderation details are only sent to the author.
       moderationReason: p.authorId === user?.id ? p.moderationReason : null,
       appealStatus: p.authorId === user?.id ? p.appeal?.status ?? null : null,
-    })),
+    })).concat(placeholders.map((a) => ({
+      id: a.id, parentId: a.parentId, clauseKey: clauseKey.get(a.clauseId)!, type: "hidden", text: "", reason: "", status: "", reply: null,
+      supportCount: 0, supported: false, author: "", authorId: "", authorProfile: false, mine: false,
+      createdAt: a.createdAt.toISOString(), reported: false, moderation: "hidden", moderationReason: null, appealStatus: null,
+    }))),
     decisions: bill.decisions.map((d) => ({ id: d.id, clauseNum: d.clause.num, clauseHeading: d.clause.heading, targetType: d.targetType, targetRef: d.targetRef, outcome: d.outcome, reason: d.reason, version: d.version, createdAt: d.createdAt.toISOString() })),
     versions: bill.versions.map((v) => ({ number: v.number, source: v.source, clauseKey: v.clauseKey, oldText: v.oldText, newText: v.newText, hash: v.hash, createdAt: v.createdAt.toISOString() })),
   };
@@ -110,7 +136,7 @@ export async function draftingView(slug: string, user: User) {
     where: { slug },
     include: {
       clauses: { orderBy: { order: "asc" } },
-      proposals: { where: { moderation: "visible" }, include: { author: true }, orderBy: { supportCount: "desc" } },
+      proposals: { where: { moderation: "visible", parentId: null }, include: { author: true }, orderBy: { supportCount: "desc" } },
       changeRequests: { orderBy: { createdAt: "desc" }, select: { code: true, title: true, status: true, clauseId: true } },
     },
   });
@@ -133,7 +159,7 @@ export async function mergeQueue() {
   const decisions = await db.decision.findMany({ where: { targetType: "change_request" }, include: { decidedBy: true } });
   const dmap = new Map(decisions.map((d) => [d.targetRef, d]));
   return Promise.all(crs.map(async (r) => {
-    const others = await db.proposal.findMany({ where: { clauseId: r.clauseId, id: { notIn: r.links.map((l) => l.proposalId) }, moderation: "visible" }, orderBy: { supportCount: "desc" }, take: 10 });
+    const others = await db.proposal.findMany({ where: { clauseId: r.clauseId, id: { notIn: r.links.map((l) => l.proposalId) }, moderation: "visible", parentId: null }, orderBy: { supportCount: "desc" }, take: 10 });
     const d = dmap.get(r.code);
     return {
       code: r.code, title: r.title, status: r.status, billTitle: r.bill.title, billSlug: r.bill.slug, clauseNum: r.clause.num, clauseHeading: r.clause.heading,
@@ -154,14 +180,14 @@ export async function dashboard() {
   const [bills, citizens, proposals, answered, openCRs, merged, themes, regionRows, appointments, candidates] = await Promise.all([
     db.bill.findMany({ where: { track: "gazetted" }, orderBy: { gazettedAt: "desc" }, select: { id: true, slug: true, title: true, stage: true } }),
     db.user.count({ where: { role: "citizen" } }),
-    db.proposal.count(),
-    db.proposal.count({ where: { status: { not: "under_review" } } }),
+    db.proposal.count({ where: { parentId: null } }),
+    db.proposal.count({ where: { parentId: null, status: { not: "under_review" } } }),
     db.changeRequest.count({ where: { status: "open" } }),
     db.changeRequest.count({ where: { status: "merged" } }),
     db.theme.findMany({ orderBy: { count: "desc" } }),
     db.$queryRaw<{ region: string; n: bigint }[]>`
       SELECT u.region AS region, COUNT(DISTINCT u.id) AS n FROM "User" u
-      WHERE u.id IN (SELECT "userId" FROM "Support") OR u.id IN (SELECT "authorId" FROM "Proposal") GROUP BY u.region`,
+      WHERE u.id IN (SELECT "userId" FROM "Support") OR u.id IN (SELECT "authorId" FROM "Proposal") OR u.id IN (SELECT "userId" FROM "ClauseVote") GROUP BY u.region`,
     db.appointment.findMany({ where: { revokedAt: null, expiresAt: { gt: new Date() } }, include: { user: true, bill: true }, orderBy: { createdAt: "desc" } }),
     db.user.findMany({ where: { role: "citizen", OR: [{ title: { not: null } }, { organisation: { not: null } }] }, orderBy: { createdAt: "asc" } }),
   ]);
@@ -178,7 +204,7 @@ export async function dashboard() {
 
 export async function moderationQueue(me: User) {
   const include = {
-    author: true, bill: true, clause: true, moderatedBy: true, claimedBy: true,
+    author: true, bill: true, clause: true, moderatedBy: true, claimedBy: true, parent: { select: { reason: true } },
     reports: { where: { resolvedAt: null }, orderBy: { createdAt: "asc" as const } },
   };
   const now = new Date();
@@ -208,7 +234,7 @@ export async function moderationQueue(me: User) {
     const claimed = p.claimedById && claimActive(p.claimedAt, now) ? { by: p.claimedBy?.fullName ?? "A moderator", mine: p.claimedById === me.id } : null;
     return {
       id: p.id, billTitle: p.bill.title, billSlug: p.bill.slug, clauseNum: p.clause.num, clauseHeading: p.clause.heading, clauseKey: p.clause.key, clauseText: p.clause.text,
-      type: p.type, text: p.text, reason: p.reason, author: publicName(p.author), mine: p.authorId === me.id, moderation: p.moderation,
+      type: p.type, text: p.text, reason: p.reason, inReplyTo: p.parent?.reason ?? null, author: publicName(p.author), mine: p.authorId === me.id, moderation: p.moderation,
       createdAt: p.createdAt.toISOString(), flags,
       reports: p.reports.map((r) => ({ category: r.category, note: r.note, createdAt: r.createdAt.toISOString() })),
       moderatedById: p.moderatedById, moderatedBy: p.moderatedBy?.fullName ?? null,

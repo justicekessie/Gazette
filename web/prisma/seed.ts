@@ -9,7 +9,7 @@ import { REGIONS, stageIndex, type HouseStage } from "../src/lib/domain";
 import { recordVersion } from "../src/lib/services/versions";
 import { runChecks, openChangeRequest } from "../src/lib/services/drafting";
 import { respondToProposal } from "../src/lib/services/merge";
-import { createProposal } from "../src/lib/services/proposals";
+import { createProposal, createReply } from "../src/lib/services/proposals";
 import { appealRemoval, escalateProposal, moderateProposal, reportProposal } from "../src/lib/services/moderation";
 import { toggleFollow } from "../src/lib/services/notifications";
 import { DEMO_ACCOUNTS } from "../src/lib/demo";
@@ -171,7 +171,7 @@ async function main() {
   const weights = REGIONS.map((_, i) => 1 / (1 + i * 0.35));
   const wsum = weights.reduce((a, b) => a + b, 0);
   const pickRegion = () => { let r = rand() * wsum; for (let i = 0; i < REGIONS.length; i++) { r -= weights[i]; if (r <= 0) return REGIONS[i]; } return REGIONS[0]; };
-  const synth = [];
+  const synth: import("@prisma/client").User[] = [];
   for (let i = 0; i < 320; i++) {
     synth.push(await db.user.create({ data: { ghanaCardHash: hmac(`synthetic-${i}`), phoneHash: hmac(`synthetic-phone-${i}`), region: pickRegion() } }));
   }
@@ -307,7 +307,60 @@ async function main() {
   await moderateProposal(mod2, toFix.id, "return", "personal_info", "This includes another person’s name and phone number. Please remove them and resubmit; your point about the deadline is welcome.");
   await toggleFollow(citizen, "community-water-management");
 
-  console.log(`Seeded ${BILLS.length} bills, ${await db.proposal.count()} proposals, ${await db.user.count()} users, ${crs.length} change requests, ${await db.notification.count()} notifications.`);
+  // Clause votes on the bills open for input. Each clause gets its own lean, and regions differ a little,
+  // so the regional breakdown has something to show. Some clauses stay under the threshold of 10.
+  const reasons: Record<string, string[]> = {
+    support: ["This is clear and fair.", "We need this in our district.", "Good balance between openness and privacy."],
+    oppose: ["Too vague; who decides what is reasonable?", "This will cost ordinary people money.", "The deadline is far too long."],
+    unsure: ["I need to know how this will be enforced.", "Depends on what the regulations say."],
+  };
+  // Synthetic citizens joined months ago, so the flood detector treats them as established accounts.
+  await db.user.updateMany({ where: { id: { in: synth.map((u) => u.id) } }, data: { createdAt: days(-120), verifiedAt: days(-120) } });
+  const regionLean = new Map(REGIONS.map((r, i) => [r, ((i * 37) % 11) / 30 - 0.15]));
+  let voteCount = 0;
+  for (const b of BILLS.filter((x) => x.stage === "public_input")) {
+    const bill = bills.get(b.slug)!;
+    const clauses = await db.clause.findMany({ where: { billId: bill.id }, orderBy: { order: "asc" } });
+    for (const [ci, c] of clauses.entries()) {
+      const n = ci % 5 === 4 ? 6 : 25 + Math.floor(rand() * 140);
+      const lean = rand() * 0.8 - 0.25;
+      const voters = new Set<number>();
+      while (voters.size < Math.min(n, synth.length)) voters.add(Math.floor(rand() * synth.length));
+      const rows = [...voters].map((i) => {
+        const u = synth[i];
+        const x = rand() + lean + (regionLean.get(u.region as (typeof REGIONS)[number]) ?? 0);
+        const stance = x > 0.6 ? "support" : x < 0.3 ? "oppose" : "unsure";
+        const reason = rand() < 0.25 ? reasons[stance][Math.floor(rand() * reasons[stance].length)] : null;
+        const at = new Date(Date.now() - (2 + rand() * 200) * 3600_000);
+        return { billId: bill.id, clauseId: c.id, userId: u.id, stance, reason, createdAt: at, updatedAt: at };
+      });
+      await db.clauseVote.createMany({ data: rows });
+      voteCount += rows.length;
+    }
+  }
+  // A vote flood for the moderation console: 45 brand-new accounts all opposing the fees clause in the last hour.
+  const fees = await db.clause.findUniqueOrThrow({ where: { billId_key: { billId: pda.id, key: "s6" } } });
+  for (let i = 0; i < 45; i++) {
+    const at = new Date(Date.now() - rand() * 50 * 60_000);
+    const u = await db.user.create({ data: { ghanaCardHash: hmac(`seed-flood-${i}`), phoneHash: hmac(`seed-flood-${i}`), region: "Greater Accra", createdAt: new Date(at.getTime() - 20 * 60_000), verifiedAt: new Date(at.getTime() - 20 * 60_000) } });
+    await db.clauseVote.create({ data: { billId: pda.id, clauseId: fees.id, userId: u.id, stance: "oppose", createdAt: at, updatedAt: at } });
+  }
+  // The demo citizen has voted on one clause.
+  const s4 = await db.clause.findUniqueOrThrow({ where: { billId_key: { billId: pda.id, key: "s4" } } });
+  await db.clauseVote.upsert({ where: { clauseId_userId: { clauseId: s4.id, userId: citizen.id } }, create: { billId: pda.id, clauseId: s4.id, userId: citizen.id, stance: "support", reason: "Ninety days is fine if it is enforced." }, update: {} });
+
+  // A discussion under the most supported proposal on each open bill.
+  for (const b of BILLS.filter((x) => x.stage === "public_input")) {
+    const top = await db.proposal.findFirst({ where: { billId: bills.get(b.slug)!.id, moderation: "visible", parentId: null }, orderBy: { supportCount: "desc" } });
+    if (!top) continue;
+    const r1 = await createReply(synth[60], { proposalId: top.id, text: "Agreed. Our assembly already publishes some of this on paper, so going online should not be hard." }, noAI);
+    await createReply(synth[61], { proposalId: top.id, text: "I disagree: smaller assemblies do not have the staff for this yet. Phase it in over three years." }, noAI);
+    await createReply(synth[62], { proposalId: r1.id, text: "Which assembly is that? It would help to point to a working example in the committee report." }, noAI);
+    for (const u of synth.slice(70, 70 + 4 + Math.floor(rand() * 8))) await db.support.create({ data: { proposalId: r1.id, userId: u.id } });
+    await db.proposal.update({ where: { id: r1.id }, data: { supportCount: await db.support.count({ where: { proposalId: r1.id } }) } });
+  }
+
+  console.log(`Seeded ${BILLS.length} bills, ${await db.proposal.count()} proposals and replies, ${voteCount + 46} clause votes, ${await db.user.count()} users, ${crs.length} change requests, ${await db.notification.count()} notifications.`);
 }
 
 main().then(() => db.$disconnect()).catch(async (e) => { console.error(e); await db.$disconnect(); process.exit(1); });

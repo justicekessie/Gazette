@@ -20,7 +20,15 @@ model User {
   id            String   @id @default(cuid())
   ghanaCardHash String   @unique
   phoneHash     String
+  /// Region the person takes part from. Starts as the region on the identity record; the person can
+  /// change it (at most once every 90 days, see REGION_CHANGE_DAYS) to where they live now. Used only
+  /// for aggregate regional breakdowns, never shown next to a vote.
   region        String
+  regionUpdatedAt DateTime?
+  /// Hourly limit on clause vote changes: when the current one-hour window started and how many
+  /// changes were made in it (see countVoteChange in src/lib/services/clause-votes.ts).
+  voteWindowAt    DateTime?
+  voteWindowCount Int       @default(0)
   /// Real name is optional and never shown unless the user chooses "full" display.
   fullName      String?
   /// "region" (Verified citizen · Region), "initials" or "full"
@@ -73,6 +81,7 @@ model User {
   summariesEdited      PlainSummary[]       @relation("SummaryEditor")
   summariesApproved    PlainSummary[]       @relation("SummaryApprover")
   billIdeasAdopted     BillIdea[]           @relation("IdeaAdopter")
+  clauseVotes          ClauseVote[]
 }
 
 /// A verified capacity a person holds: an MP (constituency, caucus), a CSO, an expert, or an
@@ -167,7 +176,7 @@ model Bill {
   gazetteNotice       GazetteNotice?
   gazettementRequests GazettementRequest[]
   fromIdea            BillIdea?
-  plainSummaries      PlainSummary[]
+  votes               ClauseVote[]
 }
 
 /// An MP sponsoring a bill. The lead sponsor starts a draft; co-sponsors join only once they accept.
@@ -304,11 +313,15 @@ model Clause {
   /// Text as gazetted (version 1.0). Never changes after gazettement. Null on drafts.
   gazettedText String?
   order   Int
+  /// Set by a moderator when voting on this clause looks coordinated. Results stay visible with a notice.
+  votesFlaggedAt   DateTime?
+  votesFlagNote    String?
+  votesFlaggedById String?
 
   proposals      Proposal[]
   changeRequests ChangeRequest[]
   decisions      Decision[]
-  plainSummary   PlainSummary?
+  votes          ClauseVote[]
 
   @@unique([billId, key])
   @@index([billId, order])
@@ -364,13 +377,18 @@ model BillVersion {
 
 model Proposal {
   id                 String    @id @default(cuid())
+  /// Set on replies: the proposal or reply this answers. Replies have type "reply" and form threads
+  /// under a proposal; they share proposals' moderation, reports, appeals and upvotes (Support).
+  parentId           String?
+  parent             Proposal? @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies            Proposal[] @relation("Replies")
   billId             String
   bill               Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
   clauseId           String
   clause             Clause    @relation(fields: [clauseId], references: [id], onDelete: Cascade)
   authorId           String
   author             User      @relation(fields: [authorId], references: [id])
-  /// keep | amend | delete | insert
+  /// keep | amend | delete | insert, or reply (a comment in a thread, with parentId set)
   type               String
   text               String    @default("")
   reason             String
@@ -408,6 +426,33 @@ model Proposal {
 
   @@index([billId, clauseId])
   @@index([moderation])
+  @@index([parentId])
+}
+
+/// A verified person's view on one clause: support, oppose or unsure. One per person per clause;
+/// voting again replaces it. Results are published only as totals, with small groups hidden
+/// (src/lib/services/clause-votes.ts). They are the opinion of people who took part, not a poll.
+model ClauseVote {
+  id        String   @id @default(cuid())
+  billId    String
+  bill      Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  clauseId  String
+  clause    Clause   @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// support | oppose | unsure
+  stance    String
+  /// Optional short reason, shared with the bill's drafters and the Clerk, never shown publicly.
+  reason    String?
+  /// How the vote was cast: web | ussd | sms
+  channel   String   @default("web")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([clauseId, userId])
+  @@index([billId, clauseId])
+  @@index([clauseId, createdAt])
+  @@index([userId])
 }
 
 model Support {
