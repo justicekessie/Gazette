@@ -24,6 +24,8 @@ export function canPropose(u: U, bill: Window) {
 
 export const canMerge = (u: U) => !!u && u.role === "clerk";
 export const canViewDashboard = (u: U) => !!u && ["clerk", "speaker", "leader", "admin"].includes(u.role);
+/** The full audit log (every recorded action, including moderation and account events). */
+export const canViewAuditLog = (u: U) => !!u && ["admin", "clerk", "speaker"].includes(u.role);
 export const canModerate = (u: U) => !!u && (u.role === "moderator" || u.role === "admin");
 export const canAppoint = (u: U) => !!u && (u.role === "speaker" || u.role === "admin");
 

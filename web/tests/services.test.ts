@@ -25,32 +25,32 @@ async function setup() {
 
 describe("identity", () => {
   it("verifies a Ghana Card with an OTP and creates one account per card", async () => {
-    const s = await startVerification("GHA-123456789-0", "024 123 4567");
+    const s = await startVerification("GHA-123456789-0", "024 123 4567", true);
     expect(s.devCode).toMatch(/^\d{6}$/);
     await expect(completeVerification(s.challengeId, "000000" === s.devCode ? "111111" : "000000")).rejects.toThrow(DomainError);
     const r = await completeVerification(s.challengeId, s.devCode!);
     expect(r.isNew).toBe(true);
     expect((await userForToken(r.token))?.id).toBe(r.userId);
 
-    const again = await startVerification("GHA123456789 0", "+233 24 123 4567");
+    const again = await startVerification("GHA123456789 0", "+233 24 123 4567", true);
     const r2 = await completeVerification(again.challengeId, again.devCode!);
     expect(r2.isNew).toBe(false);
     expect(r2.userId).toBe(r.userId);
     expect(await db.user.count()).toBe(1);
   });
   it("stores only hashes of card and phone numbers", async () => {
-    const s = await startVerification("GHA-123456789-0", "0241234567");
+    const s = await startVerification("GHA-123456789-0", "0241234567", true);
     await completeVerification(s.challengeId, s.devCode!);
     const u = await db.user.findFirstOrThrow();
     expect(JSON.stringify(u)).not.toContain("123456789");
     expect(JSON.stringify(u)).not.toContain("0241234567");
   });
   it("rejects malformed and unknown cards", async () => {
-    await expect(startVerification("12345", "0241234567")).rejects.toThrow(/Ghana Card number/);
-    await expect(startVerification("GHA-999999999-9", "0241234567")).rejects.toThrow(/could not verify/);
+    await expect(startVerification("12345", "0241234567", true)).rejects.toThrow(/Ghana Card number/);
+    await expect(startVerification("GHA-999999999-9", "0241234567", true)).rejects.toThrow(/could not verify/);
   });
   it("locks a challenge after too many wrong codes", async () => {
-    const s = await startVerification("GHA-123456789-0", "0241234567");
+    const s = await startVerification("GHA-123456789-0", "0241234567", true);
     const wrong = s.devCode === "999999" ? "888888" : "999999";
     for (let i = 0; i < 5; i++) await expect(completeVerification(s.challengeId, wrong)).rejects.toThrow();
     await expect(completeVerification(s.challengeId, s.devCode!)).rejects.toThrow(/Too many attempts/);

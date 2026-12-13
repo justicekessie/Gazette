@@ -34,6 +34,14 @@ model User {
   organisation  String?
   verifiedAt    DateTime @default(now())
   createdAt     DateTime @default(now())
+  /// Version of the privacy notice the person agreed to (see src/lib/privacy.ts) and when.
+  consentVersion String?
+  consentedAt    DateTime?
+  /// Whether /people/[id] (the public contribution activity page) is shown. The person can turn it off.
+  profilePublic  Boolean   @default(true)
+  /// Set when the person deleted their account. The row stays, stripped of personal data, so public
+  /// contributions and official records keep a stable author ("Former participant").
+  deletedAt      DateTime?
 
   sessions             Session[]
   proposals            Proposal[]
@@ -105,6 +113,8 @@ model VerificationChallenge {
   phoneHash     String
   region        String
   fullName      String?
+  /// Privacy notice version agreed to on the sign-in form (required for new accounts).
+  consentVersion String?
   codeHash      String
   attempts      Int       @default(0)
   expiresAt     DateTime
@@ -550,15 +560,25 @@ model ReferenceDoc {
   isSample Boolean @default(false)
 }
 
-/// Append-only log of privileged and state-changing actions.
+/// Append-only, hash-chained log of privileged and state-changing actions (src/lib/services/audit.ts).
+/// The database refuses UPDATE and DELETE on this table; each row's hash covers the previous row's
+/// hash, so any edit, removal or reordering breaks the chain from that point on.
 model AuditEvent {
   id        String   @id @default(cuid())
+  /// Position in the chain, from 1, with no gaps.
+  seq       Int      @unique
   actorId   String?
   actor     User?    @relation(fields: [actorId], references: [id])
   action    String
   target    String
   data      String   @default("{}")
+  /// Bill this action concerns, when there is one (for the public record of official bill actions).
+  billId    String?
+  hash      String
+  prevHash  String?
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+  @@index([billId, seq])
+  @@index([actorId])
 }

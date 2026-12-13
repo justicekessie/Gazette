@@ -182,7 +182,9 @@ export function cap(s: string): string {
 }
 
 /** Public label for a person, honouring their display choice. */
-export function publicName(u: { displayMode: string; fullName: string | null; region: string; title?: string | null; organisation?: string | null; role?: string }): string {
+export function publicName(u: { displayMode: string; fullName: string | null; region: string; title?: string | null; organisation?: string | null; role?: string; deletedAt?: Date | null }): string {
+  // Deleted accounts are anonymised (region cleared); their published contributions stay on the record.
+  if (u.deletedAt || !u.region) return "Former participant";
   if (u.title) return u.title;
   if (u.organisation) return `Verified organisation · ${u.organisation}`;
   if (u.displayMode === "full" && u.fullName) return `${u.fullName} · ${u.region}`;

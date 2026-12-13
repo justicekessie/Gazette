@@ -18,6 +18,7 @@ import { appealRemoval, bulkModerate, claimProposal, decideAppeal, escalatePropo
 import { intakeGazettedBill, recordStage, revokeAffiliation, setInputWindow, verifyAffiliation, type AffiliationInput, type IntakeInput, type StageInput } from "@/lib/services/clerk";
 import { importBillVersion, importDraftBill, type DraftImportInput, type VersionImportInput } from "@/lib/services/imports";
 import { searchPeople } from "@/lib/queries";
+import { deleteAccount, recordConsent, setProfileVisibility } from "@/lib/services/account";
 import { canVerifyAffiliations } from "@/lib/permissions";
 
 async function requireUser() {
@@ -27,8 +28,8 @@ async function requireUser() {
 }
 
 /* ---------- identity ---------- */
-export async function startSignIn(card: string, phone: string): Promise<ActionResult<{ challengeId: string; devCode?: string }>> {
-  return toResult(() => startVerification(card, phone));
+export async function startSignIn(card: string, phone: string, consent = false): Promise<ActionResult<{ challengeId: string; devCode?: string }>> {
+  return toResult(() => startVerification(card, phone, consent === true));
 }
 
 export async function completeSignIn(challengeId: string, code: string): Promise<ActionResult<{ isNew: boolean }>> {
@@ -41,6 +42,25 @@ export async function completeSignIn(challengeId: string, code: string): Promise
 
 export async function chooseDisplay(mode: string): Promise<ActionResult> {
   return toResult(async () => { await setDisplayMode((await requireUser()).id, mode); return undefined; });
+}
+
+/* ---------- data protection (Act 843) ---------- */
+export async function setProfilePublic(visible: boolean): Promise<ActionResult> {
+  const r = await toResult(async () => { await setProfileVisibility((await requireUser()).id, visible === true); return undefined; });
+  if (r.ok) revalidatePath("/account");
+  return r;
+}
+
+export async function acceptPrivacyNotice(): Promise<ActionResult> {
+  const r = await toResult(async () => { await recordConsent((await requireUser()).id); return undefined; });
+  if (r.ok) revalidatePath("/account");
+  return r;
+}
+
+export async function deleteMyAccount(confirmation: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await deleteAccount(await requireUser(), String(confirmation)); return undefined; });
+  if (r.ok) await clearSessionCookie();
+  return r;
 }
 
 export async function signOut() {

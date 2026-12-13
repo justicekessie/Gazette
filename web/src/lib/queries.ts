@@ -83,7 +83,7 @@ export async function billView(slug: string, user: User | null) {
     changedKeys: [...new Set(bill.versions.filter((v) => v.clauseKey).map((v) => v.clauseKey!))],
     proposals: bill.proposals.map((p) => ({
       id: p.id, clauseKey: clauseKey.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, reply: p.reply,
-      supportCount: p.supportCount, supported: mine.has(p.id), author: publicName(p.author), authorId: p.authorId, mine: p.authorId === user?.id,
+      supportCount: p.supportCount, supported: mine.has(p.id), author: publicName(p.author), authorId: p.authorId, authorProfile: p.author.profilePublic && !p.author.deletedAt, mine: p.authorId === user?.id,
       createdAt: p.createdAt.toISOString(), reported: reported.has(p.id), moderation: p.moderation,
       // Moderation details are only sent to the author.
       moderationReason: p.authorId === user?.id ? p.moderationReason : null,
