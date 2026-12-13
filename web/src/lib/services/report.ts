@@ -6,6 +6,7 @@ import { suppressSmallGroups, MIN_GROUP } from "../small-groups";
 import { moderationStats } from "./moderation";
 import { billVoteResults } from "./clause-votes";
 import { publishedSummaries } from "./summaries";
+import { publishedThemes } from "./themes";
 
 /**
  * The bill report for MPs: the bill's status, what the public said clause by clause, where
@@ -30,7 +31,6 @@ export async function billReport(slug: string, viewer: User | null) {
       versions: { orderBy: { createdAt: "asc" } },
       stageEvents: { orderBy: { occurredAt: "asc" } },
       gazetteNotice: true,
-      themes: { orderBy: { count: "desc" } },
     },
   });
   // The report covers bills before the House (Track B); drafts have their own workspace.
@@ -57,6 +57,8 @@ export async function billReport(slug: string, viewer: User | null) {
   const votes = await billVoteResults(bill.slug);
   const votesFor = new Map((votes?.clauses ?? []).map((v) => [v.clauseKey, v]));
   const keyOf = new Map(bill.clauses.map((c) => [c.id, c.key]));
+  // Published themes only, each of at least MIN_GROUP people; quotes from published proposals and replies.
+  const themes = await publishedThemes(bill.id);
 
   const clauses = bill.clauses.map((c) => {
     const ps = proposals.filter((p) => p.clauseId === c.id);
@@ -72,6 +74,7 @@ export async function billReport(slug: string, viewer: User | null) {
       plain: summaries.clauses.get(c.key) ?? null,
       proposals: ps.length, support: ps.reduce((s, p) => s + p.supportCount, 0), byType,
       votes: votesFor.get(c.key) ?? null,
+      themes: themes.byClause.get(c.key) ?? { themes: [], smaller: 0 },
       top: top.map((p) => ({ type: p.type as ProposalType, status: p.status, supportCount: p.supportCount, reason: clip(p.reason), text: p.type === "amend" || p.type === "insert" ? clip(p.text) : "", reply: p.reply ? clip(p.reply, 300) : null })),
       amendments: amendments.map((v) => ({ version: v.number, source: v.source, oldText: v.oldText!, newText: v.newText!, at: v.createdAt.toISOString() })),
     };
@@ -103,7 +106,7 @@ export async function billReport(slug: string, viewer: User | null) {
     },
     regions,
     votes: votes ? { participants: votes.participants, participation: votes.participation, minGroup: votes.minGroupSize } : null,
-    themes: bill.themes.slice(0, 8).map((t) => ({ label: t.label, count: t.count })),
+    themes: themes.top.slice(0, 10).map((t) => ({ label: t.label, people: t.people, clause: t.clause ? `${t.clause.num}. ${t.clause.heading}` : null, grouping: t.grouping })),
     moderation: await moderationStats(bill.id),
     clauses,
     decisions: bill.decisions.map((d) => ({

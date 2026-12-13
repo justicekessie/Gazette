@@ -6,6 +6,7 @@ import { canEditSummariesFor, publishedSummaries } from "./services/summaries";
 import { billVoteResults, canReadVoteReasons, myClauseVotes } from "./services/clause-votes";
 import { canDraft, canPropose, canSeeBill, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
+import { canManageThemesFor, publishedThemes } from "./services/themes";
 import { ageLevel, claimActive, duplicateClusters, priorityScore, reportBurst } from "./moderation-priority";
 
 function windowInfo(b: { track: string; stage: string; visibility?: string; inputOpensAt: Date | null; inputClosesAt: Date | null }) {
@@ -99,6 +100,8 @@ export async function billView(slug: string, user: User | null) {
     billVoteResults(bill.slug, undefined, { authorised: true }),
     user ? myClauseVotes(user.id, bill.id) : Promise.resolve({}),
     canReadVoteReasons(user, bill.id),
+    publishedThemes(bill.id),
+    canManageThemesFor(user, bill.slug),
   ]);
   return {
     following,
@@ -120,6 +123,8 @@ export async function billView(slug: string, user: User | null) {
     canPropose: canPropose(user, bill),
     canDraft: await canDraft(user, bill.id),
     canEditSummaries: await canEditSummariesFor(user, bill.slug),
+    canManageThemes,
+    themes: Object.fromEntries(themes.byClause),
     plainSummary: summaries.bill,
     clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: summaries.clauses.get(c.key) ?? null })),
     notice: bill.gazetteNotice ? { number: bill.gazetteNotice.number, documentUrl: bill.gazetteNotice.documentUrl } : null,
@@ -211,7 +216,8 @@ export async function dashboard() {
     db.proposal.count({ where: { parentId: null, status: { not: "under_review" } } }),
     db.changeRequest.count({ where: { status: "open" } }),
     db.changeRequest.count({ where: { status: "merged" } }),
-    db.theme.findMany({ orderBy: { count: "desc" } }),
+    // Published themes of at least MIN_GROUP people (counted now), as in public.
+    publishedThemes(),
     db.$queryRaw<{ region: string; n: bigint }[]>`
       SELECT u.region AS region, COUNT(DISTINCT u.id) AS n FROM "User" u
       WHERE u.id IN (SELECT "userId" FROM "Support") OR u.id IN (SELECT "authorId" FROM "Proposal") OR u.id IN (SELECT "userId" FROM "ClauseVote") GROUP BY u.region`,
@@ -222,7 +228,7 @@ export async function dashboard() {
   return {
     bills: bills.map((b) => ({ ...b, stage: stageIndex(b.stage) })),
     kpis: { citizens, proposals, answeredPct: proposals ? Math.round((answered / proposals) * 100) : 0, openCRs, merged },
-    themes: themes.map((t) => ({ billId: t.billId, label: t.label, count: t.count })),
+    themes: themes.top.map((t) => ({ billId: t.billId, label: t.label, count: t.people, clauseNum: t.clause?.num ?? null, grouping: t.grouping })),
     regions: REGIONS.map((r) => ({ region: r, n: rmap.get(r) ?? 0 })).sort((a, b) => b.n - a.n),
     appointments: appointments.map((a) => ({ id: a.id, name: a.user.fullName ?? publicName(a.user), title: a.user.title ?? a.user.organisation ?? "", bill: a.bill.title, expiresAt: a.expiresAt.toISOString() })),
     candidates: candidates.map((u) => ({ id: u.id, label: `${u.fullName ?? "Unnamed"} — ${u.title ?? u.organisation}` })),

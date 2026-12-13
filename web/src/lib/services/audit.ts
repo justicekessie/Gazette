@@ -156,10 +156,15 @@ export const ACTION_LABEL: Record<string, string> = {
   "summary.edit": "Plain-language summary edited",
   "summary.approve": "Plain-language summary approved",
   "summary.unpublish": "Plain-language summary taken down for review",
+  "theme.group": "Public input grouped into draft themes",
+  "theme.edit": "Theme renamed or rewritten",
+  "theme.publish": "Themes in public input published",
+  "theme.unpublish": "Theme taken down for review",
+  "theme.hide": "Theme hidden",
 };
 
 /** Actions taken in an official capacity: what the admin log's "Official actions" filter shows. */
-export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_", "votes.review", "summary.", "account.2fa.reset"];
+export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_", "votes.review", "summary.", "theme.", "account.2fa.reset"];
 export const isOfficialAction = (a: string) => a !== "bill.follow" && OFFICIAL_PREFIXES.some((p) => a.startsWith(p));
 
 export function publicData(raw: string): Record<string, unknown> {
