@@ -9,7 +9,7 @@
 | Rule | Where |
 |---|---|
 | One vote per verified person per clause | unique `ClauseVote(clauseId, userId)` |
-| Officials can't vote; only while input is open; 120 votes an hour per person | `castClauseVote` |
+| Officials can't vote; only while input is open; 120 vote changes (cast, change or withdraw) an hour per person, counted on the account | `castClauseVote`, `countVoteChange` |
 | No split published under 10 voters; regions under 10 folded into "other regions", with secondary suppression so they can't be worked out by subtraction | `suppressRegions`, `billVoteResults` (`MIN_GROUP_SIZE`) |
 | Results labelled as opinion of participants, not a poll | `OPINION_NOTICE` |
 | Reasons never public; drafters, the Clerk, Speaker, leadership, admins and verified MPs read them without names or regions | `clauseVoteReasons` |

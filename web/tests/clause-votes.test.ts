@@ -52,6 +52,23 @@ describe("casting votes", () => {
   });
 });
 
+describe("hourly limit", () => {
+  it("counts every change, including withdrawing and voting again", async () => {
+    const b = await bill();
+    const u = await user();
+    await castClauseVote(u, { billSlug: b.slug, clauseKey: "s1", stance: "support" });
+    await castClauseVote(u, { billSlug: b.slug, clauseKey: "s1", stance: "oppose" });
+    await clearClauseVote(u, { billSlug: b.slug, clauseKey: "s1" });
+    expect((await db.user.findUniqueOrThrow({ where: { id: u.id } })).voteWindowCount).toBe(3);
+    await db.user.update({ where: { id: u.id }, data: { voteWindowCount: 120 } });
+    await expect(castClauseVote(u, { billSlug: b.slug, clauseKey: "s1", stance: "support" })).rejects.toThrow(/take a break/);
+    // A new window starts after an hour.
+    await db.user.update({ where: { id: u.id }, data: { voteWindowAt: new Date(Date.now() - 61 * 60_000) } });
+    await castClauseVote(u, { billSlug: b.slug, clauseKey: "s1", stance: "support" });
+    expect((await db.user.findUniqueOrThrow({ where: { id: u.id } })).voteWindowCount).toBe(1);
+  });
+});
+
 describe("small-group suppression", () => {
   const row = (region: string, total: number): RegionRow => ({ region, support: total, oppose: 0, unsure: 0, total });
 
@@ -159,7 +176,9 @@ describe("flood detection", () => {
     expect(alerts[0].signals.map((s) => s.kind)).toEqual(expect.arrayContaining(["burst", "new_accounts"]));
     await expect(setClauseVoteReview(await user(), { billSlug: b.slug, clauseKey: "s2", flag: true, note: "Burst of new accounts" })).rejects.toThrow(/moderators/);
     await setClauseVoteReview(mod, { billSlug: b.slug, clauseKey: "s2", flag: true, note: "Burst of new accounts" });
-    expect((await billVoteResults(b.slug))!.clauses[1].flagged?.note).toBe("Burst of new accounts");
+    expect((await billVoteResults(b.slug))!.clauses[1].flagged).toEqual({ at: expect.any(String) });
+    expect(JSON.stringify(await billView(b.slug, null))).not.toContain("Burst of new accounts");
+    expect((await voteActivityAlerts()).find((x) => x.clauseKey === "s2")?.flagged?.note).toBe("Burst of new accounts");
     const rec = await publicRecord({ billSlug: b.slug });
     expect(rec.map((r) => r.action)).toContain("votes.review");
     await setClauseVoteReview(mod, { billSlug: b.slug, clauseKey: "s2", flag: false });
@@ -226,6 +245,21 @@ describe("threaded replies", () => {
     const target = await createProposal(await user(), { billSlug: b.slug, clauseKey: "s2", type: "keep", reason: "Fees are fine if they are reasonable." }, noAI);
     await moderateProposal(mod, target.id, "remove", "spam", "This is advertising, not about the clause.");
     await expect(createReply(u, { proposalId: target.id, text: "Reply" }, noAI)).rejects.toThrow(/not found/);
+  });
+
+  it("keep other people's replies when a hidden parent's author deletes their account, and show a placeholder", async () => {
+    const b = await bill();
+    const author = await user();
+    const p = await createProposal(author, { billSlug: b.slug, clauseKey: "s1", type: "keep", reason: "Ninety days is a fair deadline." }, noAI);
+    const other = await user();
+    const r = await createReply(other, { proposalId: p.id, text: "Agreed, and publish quarterly too." }, noAI);
+    await moderateProposal(await user("moderator"), p.id, "return", "personal_info", "Please remove the phone number and resubmit.");
+    const v = await billView(b.slug, null);
+    const stub = v!.proposals.find((x) => x.id === p.id)!;
+    expect(stub).toMatchObject({ moderation: "hidden", reason: "", author: "" });
+    expect(v!.proposals.find((x) => x.id === r.id)?.parentId).toBe(p.id);
+    await deleteAccount(author, "DELETE");
+    expect(await db.proposal.findUnique({ where: { id: r.id } })).not.toBeNull();
   });
 
   it("are left out of proposal counts and cannot be linked to a change request", async () => {
