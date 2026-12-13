@@ -4,7 +4,7 @@ import { unseal } from "@/lib/crypto";
 import { BrevoSender, ConsoleSender, emailSender, parseAddress, ResendSender } from "@/lib/email/sender";
 import { digestEmail, escapeHtml, noticeEmail } from "@/lib/email/templates";
 import {
-  categoryOf, confirmEmail, dispatchEmail, maskEmail, normaliseEmail, purgeEmailData, removeEmailAddress, sendEmailDigests,
+  categoryOf, confirmEmail, dispatchEmail, drainEmail, maskEmail, normaliseEmail, purgeEmailData, removeEmailAddress, sendEmailDigests,
   setEmailAddress, unsubscribeByToken, unsubscribeToken, updateEmailPreferences, VERIFY_TTL_MS,
 } from "@/lib/services/email";
 import { createProposal, createReply } from "@/lib/services/proposals";
@@ -161,8 +161,8 @@ describe("notification emails", () => {
     await toggleFollow(u, b.slug);
     await firstReading(clerk, b);
     const sender = new ConsoleSender();
-    expect(await dispatchEmail(sender)).toEqual({ sent: 1, failed: 0 });
-    expect(await dispatchEmail(sender)).toEqual({ sent: 0, failed: 0 });
+    expect(await dispatchEmail(sender)).toEqual({ sent: 1, failed: 0, more: false });
+    expect(await dispatchEmail(sender)).toEqual({ sent: 0, failed: 0, more: false });
     const msg = sender.sent[0];
     expect(msg.to).toBe(address);
     expect(msg.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
@@ -182,10 +182,41 @@ describe("notification emails", () => {
     await toggleFollow(u, b.slug);
     await firstReading(clerk, b);
     const failing = { name: "failing", send: async () => ({ ok: false, error: "503 down", retry: true }) };
-    for (let i = 0; i < 4; i++) await dispatchEmail(failing);
+    for (let i = 0; i < 4; i++) await dispatchEmail(failing, 100, { intervalMs: 0 });
     const [row] = await outbox(u.id);
     expect(row.status).toBe("failed");
     expect(row.attempts).toBe(4);
+  });
+});
+
+describe("edge cases", () => {
+  it("drains more than one batch in a cron run", async () => {
+    const u = await user();
+    await subscribe(u);
+    const s = await db.emailSettings.findUniqueOrThrow({ where: { userId: u.id } });
+    await db.emailOutbox.createMany({ data: Array.from({ length: 7 }, (_, i) => ({ userId: u.id, toEnc: s.emailEnc, kind: "digest", subject: `d${i}`, text: "t", html: "h" })) });
+    const sender = new ConsoleSender();
+    expect(await drainEmail(sender, 10_000, { batch: 3 })).toMatchObject({ sent: 7, more: false });
+    expect(sender.sent).toHaveLength(7);
+  });
+
+  it("a confirmation link for a replaced address does not confirm the new one", async () => {
+    const u = await user();
+    await setEmailAddress(u, "old@example.org", true);
+    const oldToken = (await outbox(u.id, "verify"))[0].text.match(/token=([\w-]+)/)![1];
+    await db.emailSettings.update({ where: { userId: u.id }, data: { verifySentAt: new Date(Date.now() - 5 * 60_000) } });
+    await setEmailAddress(u, "new@example.org", true);
+    expect(await confirmEmail(oldToken)).toEqual({ ok: false, reason: "invalid" });
+    expect((await db.emailSettings.findUniqueOrThrow({ where: { userId: u.id } })).verifiedAt).toBeNull();
+  });
+
+  it("changing the address restarts the 7-day clean-up clock", async () => {
+    const u = await user();
+    await subscribe(u, "old@example.org");
+    await db.emailSettings.update({ where: { userId: u.id }, data: { createdAt: new Date(Date.now() - 30 * 86_400_000), verifySentAt: new Date(Date.now() - 30 * 86_400_000) } });
+    await setEmailAddress(u, "new@example.org", true);
+    expect((await purgeEmailData()).unconfirmedAddresses).toBe(0);
+    expect(await db.emailSettings.count({ where: { userId: u.id } })).toBe(1);
   });
 });
 

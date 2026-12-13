@@ -140,7 +140,8 @@ export async function setEmailAddress(user: { id: string; deletedAt?: Date | nul
     await tx.emailSettings.upsert({
       where: { userId: user.id },
       create: { userId: user.id, emailEnc: toEnc, emailHash: hash, consentVersion: PRIVACY_NOTICE_VERSION },
-      update: { emailEnc: toEnc, emailHash: hash, verifiedAt: null, consentVersion: PRIVACY_NOTICE_VERSION },
+      // createdAt restarts so the 7-day clean-up of unconfirmed addresses counts from this address.
+      update: { emailEnc: toEnc, emailHash: hash, verifiedAt: null, consentVersion: PRIVACY_NOTICE_VERSION, createdAt: now },
     });
     // A changed address must not receive mail queued for the old one.
     await tx.emailOutbox.deleteMany({ where: { userId: user.id, status: "queued" } });
@@ -169,11 +170,18 @@ export async function confirmEmail(token: string, now = new Date()) {
   const s = await db.emailSettings.findFirst({ where: { verifyTokenHash: sha256(token) } });
   if (!s) return { ok: false as const, reason: "invalid" as const };
   if (!s.verifySentAt || now.getTime() - s.verifySentAt.getTime() > VERIFY_TTL_MS) return { ok: false as const, reason: "expired" as const };
-  await db.$transaction(async (tx) => {
-    await tx.emailSettings.update({ where: { userId: s.userId }, data: { verifiedAt: now, verifyTokenHash: null, digestCursor: now } });
+  // Conditional on the same token and address, so a link for an address that was replaced meanwhile
+  // can't confirm the new one.
+  const done = await db.$transaction(async (tx) => {
+    const r = await tx.emailSettings.updateMany({
+      where: { userId: s.userId, verifyTokenHash: s.verifyTokenHash, emailHash: s.emailHash, verifiedAt: null },
+      data: { verifiedAt: now, verifyTokenHash: null, digestCursor: now },
+    });
+    if (r.count !== 1) return false;
     await audit(s.userId, "account.email.confirm", `user:${s.userId}`, {}, tx);
+    return true;
   });
-  return { ok: true as const };
+  return done ? { ok: true as const } : { ok: false as const, reason: "invalid" as const };
 }
 
 export async function updateEmailPreferences(userId: string, prefs: { frequency: string; categories: string[] }) {
@@ -282,8 +290,11 @@ export async function sendEmailDigests(now = new Date()) {
  * Send queued emails. Runs right after an action that queued some (scheduleEmailDispatch) and from the
  * daily cron, which also retries failures. Each row is claimed before sending so two runs never send it twice.
  */
-export async function dispatchEmail(sender: EmailSender | null = emailSender(), limit = 100) {
-  if (!sender) return { sent: 0, failed: 0 };
+export async function dispatchEmail(sender: EmailSender | null = emailSender(), limit = 100, opts: { intervalMs?: number } = {}) {
+  if (!sender) return { sent: 0, failed: 0, more: false };
+  // Space sends out to stay under provider rate limits (Resend's default is a few requests a second).
+  const interval = opts.intervalMs ?? (sender.name === "console" ? 0 : Number(process.env.EMAIL_MIN_INTERVAL_MS ?? 500));
+  let rateLimited = false, last = 0;
   const due = await db.emailOutbox.findMany({ where: { status: "queued", attempts: { lt: MAX_ATTEMPTS } }, orderBy: { createdAt: "asc" }, take: limit, select: { id: true } });
   let sent = 0, failed = 0;
   for (const { id } of due) {
@@ -303,6 +314,9 @@ export async function dispatchEmail(sender: EmailSender | null = emailSender(), 
       headers["List-Unsubscribe"] = `<${links.oneClick}>`;
       headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
     }
+    const wait = last + interval - Date.now();
+    if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+    last = Date.now();
     const r = await sender.send({ to, subject: row.subject, text: row.text, html: row.html, headers, idempotencyKey: `gazette-${row.id}` });
     if (r.ok) {
       await db.emailOutbox.update({ where: { id }, data: { status: "sent", sentAt: new Date(), providerId: r.providerId ?? null, error: null } });
@@ -311,10 +325,25 @@ export async function dispatchEmail(sender: EmailSender | null = emailSender(), 
       const again = r.retry !== false && row.attempts < MAX_ATTEMPTS;
       await db.emailOutbox.update({ where: { id }, data: { status: again ? "queued" : "failed", error: r.error?.slice(0, 200) ?? "Failed" } });
       failed++;
-      if (r.error?.startsWith("429")) break; // rate limited: leave the rest for the next run
+      if (r.error?.startsWith("429")) { rateLimited = true; break; } // leave the rest for the next run
     }
   }
-  return { sent, failed };
+  return { sent, failed, more: due.length === limit && !rateLimited };
+}
+
+/**
+ * For the daily cron: send batch after batch until the queue is empty, the provider rate-limits us,
+ * or the time budget (kept under the serverless function limit) runs out. Whatever is left goes out
+ * with the next dispatch.
+ */
+export async function drainEmail(sender: EmailSender | null = emailSender(), budgetMs = 240_000, opts: { intervalMs?: number; batch?: number } = {}) {
+  const until = Date.now() + budgetMs;
+  let sent = 0, failed = 0, batches = 0, more = true;
+  while (more && Date.now() < until) {
+    const r = await dispatchEmail(sender, opts.batch ?? 100, opts);
+    sent += r.sent; failed += r.failed; batches++; more = r.more;
+  }
+  return { sent, failed, batches, more };
 }
 
 /**

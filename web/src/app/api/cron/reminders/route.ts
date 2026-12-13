@@ -2,9 +2,11 @@ import { safeEqual } from "@/lib/crypto";
 import { sendClosingReminders } from "@/lib/services/notifications";
 import { purgeStaleIdentityData } from "@/lib/services/account";
 import { dispatchSms, purgeChannelData } from "@/lib/services/phone";
-import { dispatchEmail, purgeEmailData, sendEmailDigests } from "@/lib/services/email";
+import { drainEmail, purgeEmailData, sendEmailDigests } from "@/lib/services/email";
 
 export const dynamic = "force-dynamic";
+// Room to drain the email queue (digests) in one run; drainEmail stops itself after 240 s.
+export const maxDuration = 300;
 
 /**
  * Daily "public input closes soon" reminders, email digests and sending, and stale data clean-up, called by Vercel Cron (see vercel.json).
@@ -23,7 +25,7 @@ export async function GET(req: Request) {
   const channels = await purgeChannelData();
   // Email: daily/weekly digests, then everything queued (closing reminders, digests, retries).
   const digests = await sendEmailDigests();
-  const email = await dispatchEmail();
+  const email = await drainEmail();
   const emailPurged = await purgeEmailData();
   return Response.json({ sent, purged, sms, channels, digests, email, emailPurged });
 }
