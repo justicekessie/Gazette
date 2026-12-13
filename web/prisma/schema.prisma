@@ -171,6 +171,7 @@ model Bill {
   gazettementRequests GazettementRequest[]
   fromIdea            BillIdea?
   votes               ClauseVote[]
+  smsSubscriptions    SmsSubscription[]
 }
 
 /// An MP sponsoring a bill. The lead sponsor starts a draft; co-sponsors join only once they accept.
@@ -624,4 +625,74 @@ model AuditEvent {
   @@index([createdAt])
   @@index([billId, seq])
   @@index([actorId])
+}
+
+/// A phone number that asked for SMS alerts (by USSD or SMS). Unlike sign-in, sending a text needs the
+/// number itself, so it is kept encrypted (AES-256-GCM, key derived from APP_SECRET), and only while the
+/// person wants alerts. phoneHash (the same keyed hash as User.phoneHash) is used for every lookup.
+/// Deleted when the person texts STOP, deletes their phone data, or deletes an account on that number.
+model PhoneContact {
+  id             String   @id @default(cuid())
+  phoneHash      String   @unique
+  phoneEnc       String
+  /// Privacy notice version agreed to on the phone (see src/lib/privacy.ts).
+  consentVersion String
+  consentedAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  subscriptions SmsSubscription[]
+}
+
+/// A bill a phone gets SMS alerts for (stage changes, input closing soon).
+model SmsSubscription {
+  contactId String
+  contact   PhoneContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  billId    String
+  bill      Bill         @relation(fields: [billId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+  /// Set once the "votes close soon" text has been queued, so it goes out once per bill.
+  closingReminderAt DateTime?
+
+  @@id([contactId, billId])
+  @@index([billId])
+}
+
+/// Outgoing texts, written inside the transaction that caused them and sent afterwards, so an alert is
+/// never lost or sent for a change that rolled back. Rows are removed a week after they are settled.
+model SmsOutbox {
+  id         String    @id @default(cuid())
+  phoneHash  String
+  /// Encrypted number, as in PhoneContact.
+  phoneEnc   String
+  body       String
+  /// alert | reply | requested
+  kind       String
+  /// queued | sending | sent | failed
+  status     String    @default("queued")
+  attempts   Int       @default(0)
+  providerId String?
+  error      String?
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  @@index([status, createdAt])
+  @@index([phoneHash])
+}
+
+/// State of one USSD session (menus are a few screens deep and each screen is a separate request).
+/// Kept for the session only; stale rows are purged daily.
+model UssdSession {
+  /// The provider's session id.
+  id        String   @id
+  provider  String
+  phoneHash String
+  /// The cumulative input string the provider sent last, to work out what was typed this time.
+  lastText  String   @default("")
+  /// JSON: { stack: Screen[], userId?: string }
+  state     String
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@index([phoneHash])
+  @@index([updatedAt])
 }

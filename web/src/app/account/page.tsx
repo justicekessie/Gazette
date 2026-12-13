@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function Account() {
   const me = await currentUser();
   if (!me) redirect("/signin?next=/account");
-  const [proposals, replies, votes, supports, follows, notifications, office] = await Promise.all([
+  const [proposals, replies, votes, supports, follows, notifications, office, smsAlerts] = await Promise.all([
     db.proposal.count({ where: { authorId: me.id, parentId: null } }),
     db.proposal.count({ where: { authorId: me.id, parentId: { not: null } } }),
     db.clauseVote.count({ where: { userId: me.id } }),
@@ -21,6 +21,7 @@ export default async function Account() {
     db.follow.count({ where: { userId: me.id } }),
     db.notification.count({ where: { userId: me.id } }),
     db.affiliation.findFirst({ where: { userId: me.id, kind: { in: ["mp", "office"] }, verifiedAt: { not: null }, revokedAt: null } }),
+    me.phoneHash ? db.smsSubscription.count({ where: { contact: { phoneHash: me.phoneHash } } }) : 0,
   ]);
   const closedByAdmin = OFFICIAL_ROLES.includes(me.role) || !!office;
   const consentCurrent = me.consentVersion === PRIVACY_NOTICE_VERSION;
@@ -36,7 +37,8 @@ export default async function Account() {
         <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
           <li>Shown publicly as <b>{publicName(me)}</b></li>
           <li>Name from your identity check: {me.fullName ?? "none"} · Region: {me.region}</li>
-          <li>Ghana Card and phone: kept only as coded fingerprints, never the numbers</li>
+          <li>Ghana Card and phone: kept only as coded fingerprints{smsAlerts ? "" : ", never the numbers"}</li>
+          {smsAlerts > 0 && <li>SMS alerts on for {smsAlerts} bill{smsAlerts === 1 ? "" : "s"}: your number is kept encrypted to send them. Text STOP to end them and delete it.</li>}
           <li>{proposals} proposals, {replies} replies, {votes} clause votes, {supports} endorsements, {follows} followed bills, {notifications} notifications</li>
           <li>Verified {me.verifiedAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</li>
         </ul>

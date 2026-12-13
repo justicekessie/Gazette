@@ -3,6 +3,8 @@ import { DomainError } from "../errors";
 import { CHALLENGE_RETENTION_MS, OFFICIAL_ROLES, PRIVACY_NOTICE_VERSION } from "../privacy";
 import { REGION_CHANGE_DAYS, REGIONS } from "../domain";
 import { audit } from "./audit";
+import { unseal } from "../crypto";
+import { deletePhoneData } from "./phone";
 
 /**
  * Data subject rights under Ghana's Data Protection Act, 2012 (Act 843): consent, access (export),
@@ -79,6 +81,7 @@ export async function exportAccountData(userId: string) {
   if (!u || u.deletedAt) throw new DomainError("Account not found.", "not_found");
   const auditEvents = await db.auditEvent.findMany({ where: { actorId: userId }, orderBy: { seq: "asc" }, select: { seq: true, action: true, target: true, data: true, createdAt: true, hash: true } });
   await audit(userId, "account.export", `user:${userId}`);
+  const phoneContact = u.phoneHash ? await db.phoneContact.findUnique({ where: { phoneHash: u.phoneHash }, include: { subscriptions: { include: { bill: { select: { slug: true, title: true } } } } } }) : null;
   const { ghanaCardHash: _c, phoneHash: _p, ...profile } = u;
   return {
     exportedAt: new Date().toISOString(),
@@ -109,7 +112,20 @@ export async function exportAccountData(userId: string) {
     appeals: u.appeals,
     signedInSessions: u.sessions,
     auditTrailOfYourActions: auditEvents,
+    smsAlerts: phoneContact
+      ? {
+          note: "To send SMS alerts we keep your number, encrypted, until you text STOP or delete your account.",
+          number: safeUnseal(phoneContact.phoneEnc),
+          consentVersion: phoneContact.consentVersion,
+          consentedAt: phoneContact.consentedAt,
+          bills: phoneContact.subscriptions.map((s) => ({ bill: s.bill.slug, title: s.bill.title, since: s.createdAt })),
+        }
+      : null,
   };
+}
+
+function safeUnseal(v: string) {
+  try { return unseal(v); } catch { return null; }
 }
 
 export async function deleteAccount(user: { id: string; role: string }, confirmation: string) {
@@ -140,6 +156,10 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
     await tx.follow.deleteMany({ where: { userId: u.id } });
     await tx.session.deleteMany({ where: { userId: u.id } });
     await tx.verificationChallenge.deleteMany({ where: { ghanaCardHash: u.ghanaCardHash } });
+    // SMS alerts and USSD sessions belong to the phone. Remove them unless someone else's live account
+    // shares this phone (family phones are common), in which case the alerts are theirs too.
+    const sharers = u.phoneHash ? await tx.user.count({ where: { phoneHash: u.phoneHash, deletedAt: null, id: { not: u.id } } }) : 0;
+    if (u.phoneHash && !sharers) await deletePhoneData(tx, u.phoneHash);
     await tx.affiliation.updateMany({ where: { userId: u.id, revokedAt: null }, data: { revokedAt: now } });
     await tx.billMember.updateMany({ where: { userId: u.id, revokedAt: null }, data: { revokedAt: now } });
     await tx.appointment.updateMany({ where: { userId: u.id, revokedAt: null }, data: { revokedAt: now } });

@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { currentUser, setSessionCookie, clearSessionCookie, demoMode, SESSION_COOKIE } from "@/lib/auth";
@@ -21,6 +22,7 @@ import { importBillVersion, importDraftBill, type DraftImportInput, type Version
 import { searchPeople } from "@/lib/queries";
 import { deleteAccount, recordConsent, setProfileVisibility, setRegion } from "@/lib/services/account";
 import { canVerifyAffiliations } from "@/lib/permissions";
+import { dispatchSms } from "@/lib/services/phone";
 
 async function requireUser() {
   const u = await currentUser();
@@ -261,7 +263,11 @@ export async function intakeBillAction(input: IntakeInput): Promise<ActionResult
 
 export async function recordStageAction(input: StageInput): Promise<ActionResult<{ stage: string }>> {
   const r = await toResult(async () => recordStage(await requireUser(), input));
-  if (r.ok) { revalidatePath("/clerk"); revalidatePath(`/bills/${input.billSlug}`); revalidatePath("/"); revalidatePath("/dashboard"); }
+  if (r.ok) {
+    revalidatePath("/clerk"); revalidatePath(`/bills/${input.billSlug}`); revalidatePath("/"); revalidatePath("/dashboard");
+    // SMS alerts queued with the step go out once the response is sent.
+    after(() => dispatchSms().then(() => undefined, (e) => console.error("SMS dispatch failed", e)));
+  }
   return r;
 }
 
