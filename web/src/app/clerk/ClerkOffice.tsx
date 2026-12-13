@@ -6,7 +6,7 @@ import type { ClerkOffice } from "@/lib/queries";
 import { BILL_TYPE_LABEL, GAZETTE_NOTICE_DAYS, HOUSE_STAGES, stageLabel } from "@/lib/domain";
 import { parseBillText } from "@/lib/billtext";
 import { fmtDate } from "@/lib/text";
-import { intakeBillAction, recordStageAction, revokeAffiliationAction, searchPeopleAction, setInputWindowAction, verifyAffiliationAction } from "@/app/actions";
+import { intakeBillAction, recordStageAction, revokeAffiliationAction, resetTwoFactorAction, searchPeopleAction, setInputWindowAction, verifyAffiliationAction } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { ClauseEditor, type EditableClause } from "@/components/ClauseEditor";
@@ -193,7 +193,7 @@ function IntakeTab({ onSaved, aiReady }: { onSaved: (slug: string) => void; aiRe
   );
 }
 
-type Person = { id: string; name: string; region: string; role: string; title: string | null; holds: string[] };
+type Person = { id: string; name: string; region: string; role: string; title: string | null; holds: string[]; twoFactor: boolean };
 
 function VerifyForm({ p, onDone }: { p: Person; onDone: (m: string) => void }) {
   const [kind, setKind] = useState<"mp" | "office">("mp");
@@ -219,6 +219,30 @@ function VerifyForm({ p, onDone }: { p: Person; onDone: (m: string) => void }) {
           {office === "committee_chair" && <input aria-label="Committee" placeholder="Committee" value={detail} onChange={(e) => setDetail(e.target.value)} />}</>
       )}
       <button className="btn sm primary" disabled={pending} onClick={save}>Verify</button>
+      {error && <div className="err" role="alert" style={{ flexBasis: "100%" }}>{error}</div>}
+    </div>
+  );
+}
+
+/** For someone who lost their phone and their recovery codes. Check who they are first. */
+function ResetTwoFactor({ p, onDone }: { p: Person; onDone: (m: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  if (!p.twoFactor) return null;
+  const reset = () => start(async () => {
+    setError("");
+    const r = await resetTwoFactorAction(p.id, reason);
+    if (!r.ok) return setError(r.error);
+    onDone(`Two-factor sign-in reset for ${p.name}. They set it up again at their next sign-in.`);
+  });
+  if (!open) return <button className="btn sm" onClick={() => setOpen(true)}>Reset two-factor</button>;
+  return (
+    <div className="verify-form">
+      <input aria-label="Reason" placeholder="How you confirmed who they are, for the record" value={reason} onChange={(e) => setReason(e.target.value)} style={{ flex: 1 }} />
+      <button className="btn sm danger" disabled={pending || reason.trim().length < 5} onClick={reset}>Reset</button>
+      <button className="btn sm" onClick={() => setOpen(false)}>Cancel</button>
       {error && <div className="err" role="alert" style={{ flexBasis: "100%" }}>{error}</div>}
     </div>
   );
@@ -257,6 +281,7 @@ function AccountsTab({ affiliations, onDone }: { affiliations: ClerkOffice["affi
           <div key={p.id} className="person-row">
             <div><b>{p.name}</b> <span className="faint" style={{ fontSize: 12 }}>{p.region}{p.title ? ` · ${p.title}` : ""}{p.holds.length ? ` · holds ${p.holds.join(", ")}` : ""}</span></div>
             <VerifyForm p={p} onDone={(m) => { setPeople(null); setQ(""); onDone(m); }} />
+            <ResetTwoFactor p={p} onDone={(m) => { setPeople(null); setQ(""); onDone(m); }} />
           </div>
         )) : <div className="empty" style={{ marginTop: 10 }}>No accounts with that name.</div>)}
       </div>

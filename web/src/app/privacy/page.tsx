@@ -34,6 +34,7 @@ export default function Privacy() {
         <li><b>Records of actions</b> in our audit log, such as when you verified your account or changed your privacy settings.</li>
         <li><b>If you use Gazette by USSD or SMS:</b> the mobile network tells us your number. We look you up by its coded fingerprint only. If you ask for SMS alerts on a bill, we keep your number <b>encrypted</b>, only to send those alerts, until you text STOP or delete your data. A text you ask for (a clause, a summary, this notice) keeps your number encrypted until it is sent and for a week afterwards, then it is deleted. Menu progress in a USSD session is deleted after 30 minutes.</li>
         <li><b>Clause votes</b> and any reason you give with them, whether on the website or by USSD.</li>
+        <li><b>Two-factor sign-in,</b> if you turn it on (it is required for officials, MPs and office holders): the key your authenticator app shares with us, kept <b>encrypted</b>, and your recovery codes, kept only as coded fingerprints. Both are deleted if you turn it off or delete your account.</li>
         <li>A <b>sign-in cookie</b> that keeps you signed in. We use no advertising or tracking cookies.</li>
       </ul>
 

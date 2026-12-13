@@ -5,6 +5,7 @@ import { REGION_CHANGE_DAYS, REGIONS } from "../domain";
 import { audit } from "./audit";
 import { unseal } from "../crypto";
 import { deletePhoneData } from "./phone";
+import { clearTwoFactor } from "./two-factor";
 
 /**
  * Data subject rights under Ghana's Data Protection Act, 2012 (Act 843): consent, access (export),
@@ -74,7 +75,8 @@ export async function exportAccountData(userId: string) {
       billMemberships: { include: { bill: { select: { slug: true, title: true } } } },
       appointments: { include: { bill: { select: { slug: true, title: true } } } },
       checkRuns: { select: { id: true, clauseKey: true, engine: true, createdAt: true, bill: { select: { slug: true } } } },
-      sessions: { select: { createdAt: true, expiresAt: true } },
+      sessions: { select: { createdAt: true, expiresAt: true, mfaAt: true, mfaMethod: true } },
+      recoveryCodes: { select: { createdAt: true, usedAt: true }, orderBy: { createdAt: "asc" } },
       clauseVotes: { include: { bill: { select: { slug: true, title: true } }, clause: { select: { key: true, num: true, heading: true } } }, orderBy: { createdAt: "asc" } },
     },
   });
@@ -82,7 +84,7 @@ export async function exportAccountData(userId: string) {
   const auditEvents = await db.auditEvent.findMany({ where: { actorId: userId }, orderBy: { seq: "asc" }, select: { seq: true, action: true, target: true, data: true, createdAt: true, hash: true } });
   await audit(userId, "account.export", `user:${userId}`);
   const phoneContact = u.phoneHash ? await db.phoneContact.findUnique({ where: { phoneHash: u.phoneHash }, include: { subscriptions: { include: { bill: { select: { slug: true, title: true } } } } } }) : null;
-  const { ghanaCardHash: _c, phoneHash: _p, ...profile } = u;
+  const { ghanaCardHash: _c, phoneHash: _p, totpSecret: _t, ...profile } = u;
   return {
     exportedAt: new Date().toISOString(),
     notice: "Gazette keeps only coded fingerprints (keyed hashes) of your Ghana Card and phone numbers, never the numbers themselves, so they cannot be included here.",
@@ -111,6 +113,12 @@ export async function exportAccountData(userId: string) {
     reportsFiled: u.reports,
     appeals: u.appeals,
     signedInSessions: u.sessions,
+    twoFactorSignIn: {
+      note: "The authenticator key and the recovery codes themselves are not included: the key is kept encrypted and the codes only as coded fingerprints, and putting them in a file would weaken your account.",
+      enabled: !!u.totpEnabledAt,
+      enabledAt: u.totpEnabledAt,
+      recoveryCodes: u.recoveryCodes.map((r) => ({ createdAt: r.createdAt, usedAt: r.usedAt })),
+    },
     auditTrailOfYourActions: auditEvents,
     smsAlerts: phoneContact
       ? {
@@ -157,6 +165,7 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
     await tx.notification.deleteMany({ where: { userId: u.id } });
     await tx.follow.deleteMany({ where: { userId: u.id } });
     await tx.session.deleteMany({ where: { userId: u.id } });
+    await clearTwoFactor(tx, u.id);
     await tx.verificationChallenge.deleteMany({ where: { ghanaCardHash: u.ghanaCardHash } });
     // SMS alerts and USSD sessions belong to the phone. Remove them unless someone else's live account
     // shares this phone (family phones are common), in which case the alerts are theirs too.
