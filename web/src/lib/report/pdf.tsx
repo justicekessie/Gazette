@@ -230,8 +230,9 @@ function ReportDocument({ r }: { r: BillReport }) {
             ))}
 
             {c.amendments.map((a, i) => (
-              <View key={i} style={[s.box, { backgroundColor: C.brandSoft }]} wrap={false}>
-                <T style={[s.label, { color: C.brand }]}>{`Amendment adopted · version ${a.version} · ${a.source} · ${date(a.at)}`}</T>
+              // Not wrap={false}: a long clause's before and after wording must be able to run onto the next page.
+              <View key={i} style={[s.box, { backgroundColor: C.brandSoft }]}>
+                <T style={[s.label, { color: C.brand }]} minPresenceAhead={60}>{`Amendment adopted · version ${a.version} · ${a.source} · ${date(a.at)}`}</T>
                 <T style={[s.small, { marginBottom: 2 }]}>Before</T>
                 <T style={[s.legal, { textDecoration: "line-through", color: C.muted }]}>{a.oldText}</T>
                 <T style={[s.small, { marginBottom: 2 }]}>After</T>

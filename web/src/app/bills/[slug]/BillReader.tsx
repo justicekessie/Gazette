@@ -225,12 +225,14 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                           <div className="badges">{n > 0 && <span className="pill gold">{n} proposal{n > 1 ? "s" : ""}</span>}</div>
                           <h3 className="c-head"><span className="n">{c.num}.</span>{c.heading}</h3>
                           <div className="c-text">{subsections(asGazetted ? c.gazettedText : c.text).map((t, i) => <p key={i}>{t}</p>)}</div>
-                          {plain && c.plain && (
+                          {/* Summaries describe the working draft; next to amended gazetted text they would mislead. */}
+                          {plain && c.plain && !(asGazetted && c.text !== c.gazettedText) && (
                             <div className="plain"><Icon name="spark" size={14} /><span>
                               <span className="plain-label">Unofficial summary · not the law</span>{c.plain.text}
                               {c.plain.stale && <span className="plain-stale">Written for an earlier wording of this clause. It is being checked again.</span>}
                             </span></div>
                           )}
+                          {plain && c.plain && asGazetted && c.text !== c.gazettedText && <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>The summary describes the amended working draft, so it is hidden next to the gazetted text.</div>}
                         </article>
                       );
                     })}

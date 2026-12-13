@@ -67,6 +67,21 @@ describe("plain-language summaries", () => {
     expect((await billView(b.slug, null))!.clauses[0].plain).toBeNull();
   });
 
+  it("does not overwrite a summary someone saved while the AI was working", async () => {
+    const b = await bill();
+    const clerk = await user("clerk");
+    const slow = {
+      clauses: async (t: string, cs: { key: string; num: number; heading: string; text: string }[]) => {
+        await saveSummary(clerk, b.slug, "s1", "A person wrote this while the AI was busy.", true);
+        return fakeAI.clauses(t, cs);
+      },
+      bill: fakeAI.bill,
+    };
+    const r = await draftSummariesWithAI(clerk, b.slug, "missing", slow);
+    expect(r).toEqual({ clauses: 2, bill: true });
+    expect((await billView(b.slug, null))!.clauses[0].plain?.text).toBe("A person wrote this while the AI was busy.");
+  });
+
   it("marks a summary out of date when the clause changes, until someone checks it again", async () => {
     const b = await bill();
     const clerk = await user("clerk");
