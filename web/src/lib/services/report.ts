@@ -4,6 +4,7 @@ import { BILL_TYPE_LABEL, PROPOSAL_TYPES, REGIONS, STAGES, stageIndex, stageLabe
 import { canSeeBill, inputOpen } from "../permissions";
 import { suppressSmallGroups, MIN_GROUP } from "../small-groups";
 import { moderationStats } from "./moderation";
+import { billVoteResults } from "./clause-votes";
 import { publishedSummaries } from "./summaries";
 
 /**
@@ -52,6 +53,9 @@ export async function billReport(slug: string, viewer: User | null) {
 
   const supporters = ids.length ? await db.support.count({ where: { proposalId: { in: ids } } }) : 0;
   const summaries = publishedSummaries(bill);
+  // Clause votes come with their own small-group suppression (clause-votes.ts); used as they are.
+  const votes = await billVoteResults(bill.slug);
+  const votesFor = new Map((votes?.clauses ?? []).map((v) => [v.clauseKey, v]));
   const keyOf = new Map(bill.clauses.map((c) => [c.id, c.key]));
 
   const clauses = bill.clauses.map((c) => {
@@ -67,6 +71,7 @@ export async function billReport(slug: string, viewer: User | null) {
       text: c.text, changed: c.gazettedText != null && c.gazettedText !== c.text,
       plain: summaries.clauses.get(c.key) ?? null,
       proposals: ps.length, support: ps.reduce((s, p) => s + p.supportCount, 0), byType,
+      votes: votesFor.get(c.key) ?? null,
       top: top.map((p) => ({ type: p.type as ProposalType, status: p.status, supportCount: p.supportCount, reason: clip(p.reason), text: p.type === "amend" || p.type === "insert" ? clip(p.text) : "", reply: p.reply ? clip(p.reply, 300) : null })),
       amendments: amendments.map((v) => ({ version: v.number, source: v.source, oldText: v.oldText!, newText: v.newText!, at: v.createdAt.toISOString() })),
     };
@@ -97,6 +102,7 @@ export async function billReport(slug: string, viewer: User | null) {
       clausesWithInput: clauses.filter((c) => c.proposals > 0).length,
     },
     regions,
+    votes: votes ? { participants: votes.participants, participation: votes.participation, minGroup: votes.minGroupSize } : null,
     themes: bill.themes.slice(0, 8).map((t) => ({ label: t.label, count: t.count })),
     moderation: await moderationStats(bill.id),
     clauses,

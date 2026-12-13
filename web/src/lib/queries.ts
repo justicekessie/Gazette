@@ -2,6 +2,7 @@ import type { User } from "@prisma/client";
 import { db } from "./db";
 import { houseStagesThrough, publicName, REGIONS, stageIndex, stageLabel, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
+import { canEditSummariesFor, publishedSummaries } from "./services/summaries";
 import { billVoteResults, canReadVoteReasons, myClauseVotes } from "./services/clause-votes";
 import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
@@ -71,6 +72,7 @@ export async function billView(slug: string, user: User | null) {
     ? new Set((await db.report.findMany({ where: { reporterId: user.id, proposal: { billId: bill.id } }, select: { proposalId: true } })).map((r) => r.proposalId))
     : new Set<string>();
   const following = user ? !!(await db.follow.findUnique({ where: { userId_billId: { userId: user.id, billId: bill.id } } })) : false;
+  const summaries = publishedSummaries(bill);
   // Replies whose parent (or a higher ancestor) is hidden from this viewer by moderation would be cut
   // off from their thread. Send a content-free placeholder for each such ancestor instead.
   const shown = new Set(bill.proposals.map((p) => p.id));

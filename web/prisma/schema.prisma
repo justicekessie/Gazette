@@ -176,6 +176,7 @@ model Bill {
   gazetteNotice       GazetteNotice?
   gazettementRequests GazettementRequest[]
   fromIdea            BillIdea?
+  plainSummaries      PlainSummary[]
   votes               ClauseVote[]
   smsSubscriptions    SmsSubscription[]
 }
@@ -322,6 +323,7 @@ model Clause {
   proposals      Proposal[]
   changeRequests ChangeRequest[]
   decisions      Decision[]
+  plainSummary   PlainSummary?
   votes          ClauseVote[]
 
   @@unique([billId, key])

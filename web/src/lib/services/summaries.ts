@@ -1,5 +1,5 @@
 import type { Clause, PlainSummary, User } from "@prisma/client";
-import { db } from "../db";
+import { db, type Tx } from "../db";
 import { DomainError } from "../errors";
 import { sha256 } from "../crypto";
 import { canEditSummaries, canSeeBill, ensure } from "../permissions";
@@ -148,22 +148,27 @@ export async function draftSummariesWithAI(
   const max = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
   const model = OPENAI_MODEL;
   let written = 0;
+  let overviewWritten = false;
+  // The AI calls can take a while. Write each draft only if nobody saved that summary in the meantime
+  // (same updatedAt, or still absent), so a person's newer edit or approval is never overwritten.
+  const put = async (tx: Tx, existing: PlainSummary | null, clauseId: string | null, data: Record<string, unknown> & { text: string }) => {
+    if (existing) return (await tx.plainSummary.updateMany({ where: { id: existing.id, updatedAt: existing.updatedAt }, data })).count > 0;
+    return (await tx.plainSummary.createMany({ data: [{ billId: bill.id, clauseId, status: "draft", engine: "openai", sourceHash: "", ...data }], skipDuplicates: true })).count > 0;
+  };
   await db.$transaction(async (tx) => {
     for (const c of clauses) {
       const text = drafts.get(c.key);
       if (!text) continue;
       const data = { text: max(text, SUMMARY_LIMITS.clauseMax), status: "draft", engine: "openai", model, sourceHash: clauseSourceHash(c.text), editedById: user.id, approvedById: null, approvedAt: null };
-      await tx.plainSummary.upsert({ where: { clauseId: c.id }, create: { billId: bill.id, clauseId: c.id, ...data }, update: data });
-      written++;
+      if (await put(tx, c.plainSummary, c.id, data)) written++;
     }
     if (overview) {
       const data = { text: max(overview, SUMMARY_LIMITS.billMax), status: "draft", engine: "openai", model, sourceHash: billHash, editedById: user.id, approvedById: null, approvedAt: null };
-      if (billSummary) await tx.plainSummary.update({ where: { id: billSummary.id }, data });
-      else await tx.plainSummary.create({ data: { billId: bill.id, clauseId: null, ...data } });
+      overviewWritten = await put(tx, billSummary, null, data);
     }
-    await audit(user.id, "summary.ai_draft", `bill:${bill.slug}`, { billId: bill.id, clauses: written, overview: !!overview, model }, tx);
+    await audit(user.id, "summary.ai_draft", `bill:${bill.slug}`, { billId: bill.id, clauses: written, overview: overviewWritten, model }, tx);
   });
-  return { clauses: written, bill: !!overview };
+  return { clauses: written, bill: overviewWritten };
 }
 
 /* ---------- editing and approval ---------- */

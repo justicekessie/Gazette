@@ -141,7 +141,7 @@ export const ACTION_LABEL: Record<string, string> = {
 };
 
 /** Actions taken in an official capacity: what the admin log's "Official actions" filter shows. */
-export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_", "votes.review"];
+export const OFFICIAL_PREFIXES = ["bill.", "change_request.decide", "proposal.respond", "gazette", "affiliation.", "appointment.", "moderation.publish", "moderation.return", "moderation.remove", "moderation.bulk", "moderation.escalate", "moderation.appeal_", "votes.review", "summary."];
 export const isOfficialAction = (a: string) => a !== "bill.follow" && OFFICIAL_PREFIXES.some((p) => a.startsWith(p));
 
 export function publicData(raw: string): Record<string, unknown> {

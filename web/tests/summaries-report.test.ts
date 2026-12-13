@@ -67,6 +67,21 @@ describe("plain-language summaries", () => {
     expect((await billView(b.slug, null))!.clauses[0].plain).toBeNull();
   });
 
+  it("does not overwrite a summary someone saved while the AI was working", async () => {
+    const b = await bill();
+    const clerk = await user("clerk");
+    const slow = {
+      clauses: async (t: string, cs: { key: string; num: number; heading: string; text: string }[]) => {
+        await saveSummary(clerk, b.slug, "s1", "A person wrote this while the AI was busy.", true);
+        return fakeAI.clauses(t, cs);
+      },
+      bill: fakeAI.bill,
+    };
+    const r = await draftSummariesWithAI(clerk, b.slug, "missing", slow);
+    expect(r).toEqual({ clauses: 2, bill: true });
+    expect((await billView(b.slug, null))!.clauses[0].plain?.text).toBe("A person wrote this while the AI was busy.");
+  });
+
   it("marks a summary out of date when the clause changes, until someone checks it again", async () => {
     const b = await bill();
     const clerk = await user("clerk");
@@ -155,6 +170,24 @@ describe("MP bill report", () => {
     expect(r.clauses.find((c) => c.key === "s1")!.plain).toBeNull();
     expect(JSON.stringify(r)).not.toMatch(/Ama Mensah|authorId/);
 
+    const pdf = await renderReportPdf(r);
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  });
+
+  it("includes clause votes with their own small-group rules", async () => {
+    const b = await bill();
+    const s1 = await db.clause.findFirstOrThrow({ where: { billId: b.id, key: "s1" } });
+    const s2 = await db.clause.findFirstOrThrow({ where: { billId: b.id, key: "s2" } });
+    const voters = [...(await crowd(12, "Ashanti")), ...(await crowd(2, "Oti"))];
+    for (const [i, u] of voters.entries()) await db.clauseVote.create({ data: { billId: b.id, clauseId: s1.id, userId: u.id, stance: i < 9 ? "support" : "oppose" } });
+    for (const u of voters.slice(0, 3)) await db.clauseVote.create({ data: { billId: b.id, clauseId: s2.id, userId: u.id, stance: "oppose" } });
+
+    const r = (await billReport(b.slug, null))!;
+    const v1 = r.clauses.find((c) => c.key === "s1")!.votes!;
+    expect(v1).toMatchObject({ total: 14, support: 9, oppose: 5, suppressed: false });
+    expect(v1.regions.map((x) => x.region)).not.toContain("Oti");
+    expect(r.clauses.find((c) => c.key === "s2")!.votes).toMatchObject({ total: 3, suppressed: true, support: null });
+    expect(r.votes?.participants).toBe(14);
     const pdf = await renderReportPdf(r);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   });
