@@ -3,6 +3,7 @@ import { db } from "./db";
 import { houseStagesThrough, publicName, REGIONS, stageIndex, stageLabel, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
 import { billVoteResults, canReadVoteReasons, myClauseVotes } from "./services/clause-votes";
+import { canEditSummariesFor, publishedSummaries } from "./services/summaries";
 import { canDraft, canPropose, draftableBillIds, inputOpen } from "./permissions";
 import { daysBetween } from "./text";
 import { ageLevel, claimActive, duplicateClusters, priorityScore, reportBurst } from "./moderation-priority";
@@ -86,6 +87,7 @@ export async function billView(slug: string, user: User | null) {
       }
     }
   }
+  const summaries = publishedSummaries(bill);
   const [votes, myVotes, canReadReasons] = await Promise.all([
     billVoteResults(bill.slug),
     user ? myClauseVotes(user.id, bill.id) : Promise.resolve({}),

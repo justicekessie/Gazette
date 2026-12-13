@@ -743,3 +743,9 @@ body.demo{--banner-h:31px}
 .input{border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;background:#fff;font-size:13px}
 .rs-row.rs-head{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
 .rs-row.rs-head .val{font-weight:600}
+/* Plain-language summaries */
+@media (max-width:860px){.sum-grid{grid-template-columns:1fr!important}}
+.plain .plain-label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--violet);margin-bottom:2px}
+.plain .plain-stale{display:block;font-size:11px;color:var(--gold);margin-top:3px}
+.bill-plain{max-width:780px;margin:0 auto 14px;padding:12px 14px;border-radius:9px;background:var(--violet-soft);color:#2e2357;font-size:13.5px;line-height:1.5}
+.bill-plain .plain-label{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--violet);margin-bottom:4px}

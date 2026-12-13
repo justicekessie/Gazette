@@ -22,6 +22,7 @@ import { importBillVersion, importDraftBill, type DraftImportInput, type Version
 import { searchPeople } from "@/lib/queries";
 import { deleteAccount, recordConsent, setProfileVisibility, setRegion } from "@/lib/services/account";
 import { canVerifyAffiliations } from "@/lib/permissions";
+import { dispatchSms } from "@/lib/services/phone";
 import { approveSummary, draftSummariesWithAI, saveSummary, unpublishSummary, type DraftScope, type SummaryTarget } from "@/lib/services/summaries";
 
 async function requireUser() {

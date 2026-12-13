@@ -10,6 +10,7 @@ import { deletePhoneData, dispatchSms, handleInboundSms, purgeChannelData, subsc
 import { deleteAccount, exportAccountData } from "@/lib/services/account";
 import { recordStage } from "@/lib/services/clerk";
 import { sendClosingReminders } from "@/lib/services/notifications";
+import { clauseSourceHash } from "@/lib/services/summaries";
 import { bill, reset, user } from "./fixtures";
 
 beforeEach(reset);
@@ -97,7 +98,11 @@ describe("USSD helpers", () => {
 describe("USSD menu", () => {
   it("lets a new person read a clause, verify with a Ghana Card and vote, once", async () => {
     const b = await bill();
-    await db.clause.updateMany({ where: { billId: b.id, key: "s2" }, data: { plain: "Institutions may charge a fair fee for data." } });
+    const s2 = await db.clause.findFirstOrThrow({ where: { billId: b.id, key: "s2" } });
+    // Only an approved summary written for the current wording is shown; a draft one is not.
+    await db.plainSummary.create({ data: { billId: b.id, clauseId: s2.id, text: "Institutions may charge a fair fee for data.", status: "approved", engine: "human", sourceHash: clauseSourceHash(s2.text) } });
+    const s3 = await db.clause.findFirstOrThrow({ where: { billId: b.id, key: "s3" } });
+    await db.plainSummary.create({ data: { billId: b.id, clauseId: s3.id, text: "Draft summary nobody approved yet.", status: "draft", engine: "openai", sourceHash: clauseSourceHash(s3.text) } });
     const go = session();
     expect((await go()).text).toMatch(/1 Bills/);
     expect((await go("1")).text).toMatch(/1 \*Public Data Access Bill/);
@@ -115,6 +120,9 @@ describe("USSD menu", () => {
     const saved = await go("Fees shut out poor citizens");
     expect(saved.text).toMatch(/Vote saved: Oppose/);
     expect(saved.text).toMatch(/Your vote: Oppose/);
+    const next = await go("5");
+    expect(next.text).toMatch(/3\. Requests/);
+    expect(next.text).not.toMatch(/Draft summary/);
 
     const votes = await db.clauseVote.findMany();
     expect(votes).toHaveLength(1);

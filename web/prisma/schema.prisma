@@ -17,39 +17,39 @@ datasource db {
 /// A verified person. We never store a Ghana Card number or phone number in clear:
 /// only HMAC-SHA256 hashes keyed with APP_SECRET, used to enforce one person, one account.
 model User {
-  id            String   @id @default(cuid())
-  ghanaCardHash String   @unique
-  phoneHash     String
+  id              String    @id @default(cuid())
+  ghanaCardHash   String    @unique
+  phoneHash       String
   /// Region the person takes part from. Starts as the region on the identity record; the person can
   /// change it (at most once every 90 days, see REGION_CHANGE_DAYS) to where they live now. Used only
   /// for aggregate regional breakdowns, never shown next to a vote.
-  region        String
+  region          String
   regionUpdatedAt DateTime?
   /// Hourly limit on clause vote changes: when the current one-hour window started and how many
   /// changes were made in it (see countVoteChange in src/lib/services/clause-votes.ts).
   voteWindowAt    DateTime?
   voteWindowCount Int       @default(0)
   /// Real name is optional and never shown unless the user chooses "full" display.
-  fullName      String?
+  fullName        String?
   /// "region" (Verified citizen · Region), "initials" or "full"
-  displayMode   String   @default("region")
+  displayMode     String    @default("region")
   /// Global office: citizen | clerk | speaker | leader | moderator | admin. Being an MP, a CSO
   /// or an expert is a verified Affiliation, not a role. Drafting rights are per bill
   /// (Sponsorship and BillMember on drafts, Appointment on gazetted bills).
-  role          String   @default("citizen")
+  role            String    @default("citizen")
   /// Set for officials, MPs and CSO representatives, e.g. "MP · Committee on Communications".
-  title         String?
-  organisation  String?
-  verifiedAt    DateTime @default(now())
-  createdAt     DateTime @default(now())
+  title           String?
+  organisation    String?
+  verifiedAt      DateTime  @default(now())
+  createdAt       DateTime  @default(now())
   /// Version of the privacy notice the person agreed to (see src/lib/privacy.ts) and when.
-  consentVersion String?
-  consentedAt    DateTime?
+  consentVersion  String?
+  consentedAt     DateTime?
   /// Whether /people/[id] (the public contribution activity page) is shown. The person can turn it off.
-  profilePublic  Boolean   @default(true)
+  profilePublic   Boolean   @default(true)
   /// Set when the person deleted their account. The row stays, stripped of personal data, so public
   /// contributions and official records keep a stable author ("Former participant").
-  deletedAt      DateTime?
+  deletedAt       DateTime?
 
   sessions             Session[]
   proposals            Proposal[]
@@ -119,18 +119,18 @@ model Session {
 
 /// One sign-in attempt: card verified with the identity provider, OTP sent to the phone.
 model VerificationChallenge {
-  id            String    @id @default(cuid())
-  ghanaCardHash String
-  phoneHash     String
-  region        String
-  fullName      String?
+  id             String    @id @default(cuid())
+  ghanaCardHash  String
+  phoneHash      String
+  region         String
+  fullName       String?
   /// Privacy notice version agreed to on the sign-in form (required for new accounts).
   consentVersion String?
-  codeHash      String
-  attempts      Int       @default(0)
-  expiresAt     DateTime
-  completedAt   DateTime?
-  createdAt     DateTime  @default(now())
+  codeHash       String
+  attempts       Int       @default(0)
+  expiresAt      DateTime
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
 }
 
 model Bill {
@@ -176,6 +176,7 @@ model Bill {
   gazetteNotice       GazetteNotice?
   gazettementRequests GazettementRequest[]
   fromIdea            BillIdea?
+  plainSummaries      PlainSummary[]
   votes               ClauseVote[]
   smsSubscriptions    SmsSubscription[]
 }
@@ -301,19 +302,19 @@ model BillIdea {
 }
 
 model Clause {
-  id      String  @id @default(cuid())
-  billId  String
-  bill    Bill    @relation(fields: [billId], references: [id], onDelete: Cascade)
+  id               String    @id @default(cuid())
+  billId           String
+  bill             Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
   /// Stable key that survives renumbering, e.g. "s6".
-  key     String
-  num     Int
-  part    String
-  heading String
+  key              String
+  num              Int
+  part             String
+  heading          String
   /// Current text: the gazetted text plus any adopted amendments (the Committee working draft).
-  text    String
+  text             String
   /// Text as gazetted (version 1.0). Never changes after gazettement. Null on drafts.
-  gazettedText String?
-  order   Int
+  gazettedText     String?
+  order            Int
   /// Set by a moderator when voting on this clause looks coordinated. Results stay visible with a notice.
   votesFlaggedAt   DateTime?
   votesFlagNote    String?
@@ -323,6 +324,7 @@ model Clause {
   changeRequests ChangeRequest[]
   decisions      Decision[]
   votes          ClauseVote[]
+  plainSummary   PlainSummary?
 
   @@unique([billId, key])
   @@index([billId, order])
@@ -377,48 +379,48 @@ model BillVersion {
 }
 
 model Proposal {
-  id                 String    @id @default(cuid())
+  id                 String     @id @default(cuid())
   /// Set on replies: the proposal or reply this answers. Replies have type "reply" and form threads
   /// under a proposal; they share proposals' moderation, reports, appeals and upvotes (Support).
   parentId           String?
-  parent             Proposal? @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  parent             Proposal?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
   replies            Proposal[] @relation("Replies")
   billId             String
-  bill               Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  bill               Bill       @relation(fields: [billId], references: [id], onDelete: Cascade)
   clauseId           String
-  clause             Clause    @relation(fields: [clauseId], references: [id], onDelete: Cascade)
+  clause             Clause     @relation(fields: [clauseId], references: [id], onDelete: Cascade)
   authorId           String
-  author             User      @relation(fields: [authorId], references: [id])
+  author             User       @relation(fields: [authorId], references: [id])
   /// keep | amend | delete | insert, or reply (a comment in a thread, with parentId set)
   type               String
-  text               String    @default("")
+  text               String     @default("")
   reason             String
   /// under_review | adopted | partly_adopted | not_adopted | withdrawn
-  status             String    @default("under_review")
+  status             String     @default("under_review")
   reply              String?
   /// Denormalised count of Support rows, kept in step inside transactions.
-  supportCount       Int       @default(0)
+  supportCount       Int        @default(0)
   /// visible | held (awaiting review, shown only to the author) | returned (sent back to the author to fix) | removed
-  moderation         String    @default("visible")
+  moderation         String     @default("visible")
   /// JSON array of {category, reason} from automatic screening.
-  screenFlags        String    @default("[]")
+  screenFlags        String     @default("[]")
   /// spam | abuse | personal_info | off_topic | other (set on removal)
   moderationCategory String?
   moderationReason   String?
   moderatedAt        DateTime?
   moderatedById      String?
-  moderatedBy        User?     @relation("Moderator", fields: [moderatedById], references: [id])
+  moderatedBy        User?      @relation("Moderator", fields: [moderatedById], references: [id])
   /// A moderator working on this item. Claims lapse after 15 minutes so nothing gets stuck.
   claimedById        String?
-  claimedBy          User?     @relation("ModerationClaim", fields: [claimedById], references: [id], onDelete: SetNull)
+  claimedBy          User?      @relation("ModerationClaim", fields: [claimedById], references: [id], onDelete: SetNull)
   claimedAt          DateTime?
   /// Set when a moderator escalates a hard case; only an admin decides it then.
   escalatedAt        DateTime?
   escalationNote     String?
   escalatedById      String?
   /// How many times the author has resubmitted after a return.
-  resubmissions      Int       @default(0)
-  createdAt          DateTime  @default(now())
+  resubmissions      Int        @default(0)
+  createdAt          DateTime   @default(now())
 
   supports Support[]
   links    ChangeRequestProposal[]
@@ -676,11 +678,11 @@ model PhoneContact {
 
 /// A bill a phone gets SMS alerts for (stage changes, input closing soon).
 model SmsSubscription {
-  contactId String
-  contact   PhoneContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  billId    String
-  bill      Bill         @relation(fields: [billId], references: [id], onDelete: Cascade)
-  createdAt DateTime     @default(now())
+  contactId         String
+  contact           PhoneContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  billId            String
+  bill              Bill         @relation(fields: [billId], references: [id], onDelete: Cascade)
+  createdAt         DateTime     @default(now())
   /// Set once the "votes close soon" text has been queued, so it goes out once per bill.
   closingReminderAt DateTime?
 
@@ -714,16 +716,16 @@ model SmsOutbox {
 /// Kept for the session only; stale rows are purged daily.
 model UssdSession {
   /// The provider's session id.
-  id        String   @id
-  provider  String
-  phoneHash String
+  id         String   @id
+  provider   String
+  phoneHash  String
   /// "<length>:<keyed hash>" of the cumulative input the provider sent last, to work out what was typed
   /// this time and to spot retries. Never the input itself, which can hold a Ghana Card number.
-  lastDigest String  @default("")
+  lastDigest String   @default("")
   /// JSON: { stack: Screen[], userId?: string }
-  state     String
-  updatedAt DateTime @updatedAt
-  createdAt DateTime @default(now())
+  state      String
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
 
   @@index([phoneHash])
   @@index([updatedAt])

@@ -1,6 +1,6 @@
-import type { User } from "@prisma/client";
+import type { PlainSummary, User } from "@prisma/client";
 import { db } from "../db";
-import { hmac } from "../crypto";
+import { hmac, sha256 } from "../crypto";
 import { DomainError } from "../errors";
 import { REGIONS, stageLabel, VOTE_STANCES, type VoteStance } from "../domain";
 import { inputOpen } from "../permissions";
@@ -214,8 +214,9 @@ async function handle(ctx: Ctx, input: string): Promise<UssdReply | null> {
         if (!inputOpen(bill)) { st.flash = "Voting is closed for this bill."; return null; }
         needUser(ctx, { s: "reason", billId: cur.billId, clauseId: cur.clauseId, stance: VOTE_STANCES[n - 1] });
       } else if (n === 4) {
-        const c = await db.clause.findUniqueOrThrow({ where: { id: cur.clauseId } });
-        const plain = c.plain ? `In plain words: ${c.plain} ` : "";
+        const c = await db.clause.findUniqueOrThrow({ where: { id: cur.clauseId }, include: { plainSummary: true } });
+        const summary = approvedSummary(c);
+        const plain = summary ? `Unofficial summary: ${summary} ` : "";
         await enqueueSms(db, { hash: ctx.phone.hash, local: ctx.phone.local }, `${bill.title}, clause ${c.num} (${c.heading}). ${plain}Text: ${c.text}`, "requested");
         st.flash = "Sent by SMS.";
       } else if (n === 5) {
@@ -313,6 +314,16 @@ const STANCE_LABEL: Record<VoteStance, string> = { support: "Support", oppose: "
 
 /* ---------- data ---------- */
 
+/**
+ * The clause's plain-language summary, only once a sponsor or the Clerk approved it and only if it was
+ * written for the clause's current wording (a stale one could mislead on a screen with no room to say so).
+ */
+// sha256(text) is summaries.clauseSourceHash, computed here so USSD does not load the OpenAI client.
+function approvedSummary(c: { text: string; plainSummary: PlainSummary | null }) {
+  const s = c.plainSummary;
+  return s && s.status === "approved" && s.sourceHash === sha256(c.text) ? s.text : null;
+}
+
 /** Bills on the House record that are still moving: open-for-input first, then newest. */
 async function activeBills() {
   const bills = await db.bill.findMany({
@@ -391,7 +402,7 @@ async function render(ctx: Ctx): Promise<UssdReply> {
     case "clause": {
       const [bill, c] = await Promise.all([
         db.bill.findUniqueOrThrow({ where: { id: cur.billId } }),
-        db.clause.findUniqueOrThrow({ where: { id: cur.clauseId } }),
+        db.clause.findUniqueOrThrow({ where: { id: cur.clauseId }, include: { plainSummary: true } }),
       ]);
       const mine = ctx.user ? await db.clauseVote.findUnique({ where: { clauseId_userId: { clauseId: c.id, userId: ctx.user.id } } }) : null;
       const open = inputOpen(bill);
@@ -401,7 +412,8 @@ async function render(ctx: Ctx): Promise<UssdReply> {
         "0 Back",
       ];
       const status = mine ? `Your vote: ${STANCE_LABEL[mine.stance as VoteStance]}` : open ? "" : "Voting closed.";
-      return con([`${c.num}. ${c.heading}`, ...(status ? [status] : []), c.plain ?? c.text], opts);
+      const summary = approvedSummary(c);
+      return con([`${c.num}. ${c.heading}`, ...(status ? [status] : []), summary ? `In short: ${summary}` : c.text], opts);
     }
     case "reason":
       return con([`${STANCE_LABEL[cur.stance]}. Why? Type a short reason for the drafters (optional). It is not shown publicly.`], ["0 Skip"]);
