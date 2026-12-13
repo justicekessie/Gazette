@@ -10,7 +10,7 @@ export async function reset() {
   await db.appointment.deleteMany(); await db.theme.deleteMany(); await db.billVersion.deleteMany(); await db.plainSummary.deleteMany(); await db.clause.deleteMany();
   await db.billIdea.deleteMany(); await db.gazettementRequest.deleteMany(); await db.gazetteNotice.deleteMany(); await db.stageEvent.deleteMany();
   await db.billMember.deleteMany(); await db.sponsorship.deleteMany(); await db.affiliation.deleteMany();
-  await db.bill.deleteMany(); await db.session.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
+  await db.bill.deleteMany(); await db.session.deleteMany(); await db.recoveryCode.deleteMany(); await db.verificationChallenge.deleteMany(); await db.user.deleteMany();
   await db.referenceDoc.deleteMany();
 }
 

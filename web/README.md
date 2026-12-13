@@ -95,6 +95,8 @@ The app is set up for Vercel with a hosted PostgreSQL database (Neon, which Verc
    | `OPENAI_MODEL` | Optional; model for reading uploads, `gpt-5.4-mini` by default |
    | `SMS_PROVIDER`, `AT_USERNAME`, `AT_API_KEY`, `CHANNEL_WEBHOOK_SECRET` | Optional; turn on USSD and SMS (see [SMS and USSD](#sms-and-ussd)) |
    | `AT_SENDER_ID`, `USSD_CODE`, `SMS_SHORTCODE`, `PUBLIC_SITE_URL` | Optional extras for SMS and USSD |
+   | `NEXT_PUBLIC_SENTRY_DSN` | Optional; turns on error monitoring (see [Checks and error monitoring](#checks-and-error-monitoring)) |
+   | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional; upload source maps so Sentry shows readable stack traces |
 
 4. **Deploy.** The first build creates the tables.
 5. **Load the sample data once.** The simplest way: add `SEED_DEMO_DATA` = `true` in Vercel's environment variables and redeploy. The build then seeds the database if (and only if) it has no bills yet, using the server's own `APP_SECRET`. You can remove the variable afterwards; it never touches a database that already has data.
@@ -264,6 +266,17 @@ All writes go through `src/lib/services/*`, which enforce permissions and valida
 - **Every decision recorded.** Every decision needs a public reason, appears in the bill's decision log and updates the linked proposals.
 - **Sessions.** Random tokens in an HttpOnly, SameSite=Lax cookie; only their SHA-256 hash is stored in the database.
 - **Sign-in codes.** One-time codes expire after 10 minutes and lock after 5 wrong attempts.
+
+## Checks and error monitoring
+
+**Automated checks.** `.github/workflows/ci.yml` runs on every pull request and every push to `main`, against a throwaway PostgreSQL 16:
+Prisma schema validation, a check that the migrations match `schema.prisma`, the type check, the tests, `prisma migrate deploy` on an empty database, and a production build.
+To stop a failing branch reaching production, protect `main` in GitHub (**Settings → Branches → Add rule** for `main`): tick **Require status checks to pass** and pick **checks**.
+
+**Error monitoring (Sentry).** Off unless a DSN is set. To turn it on, create a Next.js project in Sentry and add `NEXT_PUBLIC_SENTRY_DSN` in Vercel (Production, and Preview if you like), then redeploy.
+Server errors, failed requests and browser errors are then reported; the browser only downloads the Sentry SDK when the DSN is set.
+Privacy: no IP addresses, cookies, headers, request bodies or user ids are sent, there is no session replay, and Ghana Card and phone numbers are stripped from messages (`src/lib/monitoring.ts`).
+Optional: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` upload source maps during the build; `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` (e.g. `0.1`) turns on performance tracing (default off).
 
 ## Before production
 

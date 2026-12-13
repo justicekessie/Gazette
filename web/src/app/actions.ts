@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { currentUser, setSessionCookie, clearSessionCookie, demoMode, SESSION_COOKIE } from "@/lib/auth";
+import { currentSession, currentUser, setSessionCookie, clearSessionCookie, demoMode, SESSION_COOKIE } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { hmac } from "@/lib/crypto";
 import { DomainError, toResult, type ActionResult } from "@/lib/errors";
@@ -21,6 +21,7 @@ import { appealRemoval, bulkModerate, claimProposal, decideAppeal, escalatePropo
 import { intakeGazettedBill, recordStage, revokeAffiliation, setInputWindow, verifyAffiliation, type AffiliationInput, type IntakeInput, type StageInput } from "@/lib/services/clerk";
 import { importBillVersion, importDraftBill, type DraftImportInput, type VersionImportInput } from "@/lib/services/imports";
 import { searchPeople } from "@/lib/queries";
+import { beginTwoFactorSetup, confirmTwoFactorSetup, disableTwoFactor, regenerateRecoveryCodes, resetTwoFactor, verifySecondFactor } from "@/lib/services/two-factor";
 import { deleteAccount, recordConsent, setProfileVisibility, setRegion } from "@/lib/services/account";
 import { canVerifyAffiliations } from "@/lib/permissions";
 import { confirmEmail, removeEmailAddress, resendVerification, setEmailAddress, unsubscribeByToken, updateEmailPreferences } from "@/lib/services/email";
@@ -37,12 +38,75 @@ export async function startSignIn(card: string, phone: string, consent = false):
   return toResult(() => startVerification(card, phone, consent === true));
 }
 
-export async function completeSignIn(challengeId: string, code: string): Promise<ActionResult<{ isNew: boolean }>> {
+export async function completeSignIn(challengeId: string, code: string): Promise<ActionResult<{ isNew: boolean; next: "verify" | "setup" | null }>> {
   return toResult(async () => {
     const r = await completeVerification(challengeId, code);
     await setSessionCookie(r.token);
-    return { isNew: r.isNew };
+    return { isNew: r.isNew, next: r.next };
   });
+}
+
+/* ---------- two-factor sign-in ---------- */
+/** The session for two-factor steps: signed in, or waiting at the given step. */
+async function sessionFor(allowed: ("verify" | "setup" | null)[]) {
+  const st = await currentSession();
+  if (!st) throw new DomainError("Your sign-in has expired. Start again.", "forbidden");
+  if (!allowed.includes(st.needs)) throw new DomainError(st.needs === "verify" ? "Enter your two-factor code first." : "Set up two-factor sign-in first.", "forbidden");
+  return st;
+}
+
+/** `proof` (a current app code or a recovery code) is needed only when moving an existing setup to a new phone. */
+export async function startTwoFactorSetup(proof?: string): Promise<ActionResult<{ key: string; uri: string; qr: string }>> {
+  const r = await toResult(async () => {
+    const st = await sessionFor(["setup", null]);
+    return beginTwoFactorSetup(st.user.id, { sessionId: st.sessionId, proof: proof === undefined ? undefined : String(proof) });
+  });
+  if (!r.ok && /Sign in again/.test(r.error)) await clearSessionCookie();
+  return r;
+}
+
+export async function finishTwoFactorSetup(code: string): Promise<ActionResult<{ recoveryCodes: string[] }>> {
+  const r = await toResult(async () => {
+    const st = await sessionFor(["setup", null]);
+    return confirmTwoFactorSetup(st.user.id, String(code), st.sessionId);
+  });
+  if (r.ok) revalidatePath("/account");
+  return r;
+}
+
+export async function submitSecondFactor(code: string): Promise<ActionResult<{ recoveryCodesLeft: number | null }>> {
+  const r = await toResult(async () => {
+    const st = await sessionFor(["verify"]);
+    const v = await verifySecondFactor(st.sessionId, String(code));
+    return { recoveryCodesLeft: v.recoveryCodesLeft };
+  });
+  if (!r.ok && /Sign in again|expired/.test(r.error)) await clearSessionCookie();
+  return r;
+}
+
+export async function newRecoveryCodes(code: string): Promise<ActionResult<{ recoveryCodes: string[] }>> {
+  const r = await toResult(async () => {
+    const st = await sessionFor([null]);
+    return regenerateRecoveryCodes(st.user.id, st.sessionId, String(code));
+  });
+  if (r.ok) revalidatePath("/account");
+  else if (/Sign in again/.test(r.error)) await clearSessionCookie();
+  return r;
+}
+
+export async function turnOffTwoFactor(code: string): Promise<ActionResult> {
+  const r = await toResult(async () => {
+    const st = await sessionFor([null]);
+    await disableTwoFactor(st.user.id, st.sessionId, String(code));
+    return undefined;
+  });
+  if (r.ok) revalidatePath("/account");
+  else if (/Sign in again/.test(r.error)) await clearSessionCookie();
+  return r;
+}
+
+export async function resetTwoFactorAction(userId: string, reason: string): Promise<ActionResult> {
+  return toResult(async () => { await resetTwoFactor(await requireUser(), String(userId), String(reason)); return undefined; });
 }
 
 export async function chooseDisplay(mode: string): Promise<ActionResult> {
@@ -133,7 +197,8 @@ export async function demoSignIn(formData: FormData) {
   }
   const user = await db.user.findUnique({ where: { ghanaCardHash: hash } });
   if (!user) redirect(`/demo?error=missing${next ? `&next=${encodeURIComponent(next)}` : ""}`);
-  await setSessionCookie(await createSession(user.id));
+  // Demo accounts skip two-factor sign-in so anyone can try the official roles (demo mode only).
+  await setSessionCookie(await createSession(user.id, { mfaMethod: "demo" }));
   const home: Record<string, string> = { clerk: "/clerk", speaker: "/dashboard", leader: "/dashboard", moderator: "/moderation" };
   redirect(next.startsWith("/") ? next : home[user.role] ?? "/");
 }

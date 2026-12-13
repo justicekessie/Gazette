@@ -1,13 +1,20 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { userForToken, SESSION_TTL_MS } from "./services/identity";
+import { sessionState, SESSION_TTL_MS } from "./services/identity";
 
 export const SESSION_COOKIE = "gz_session";
 
-export const currentUser = cache(async () => {
+/** The session behind the cookie, including one still waiting at the two-factor step. */
+export const currentSession = cache(async () => {
   const jar = await cookies();
-  return userForToken(jar.get(SESSION_COOKIE)?.value);
+  return sessionState(jar.get(SESSION_COOKIE)?.value);
+});
+
+/** The signed-in user. Null while a required two-factor step is still missing. */
+export const currentUser = cache(async () => {
+  const st = await currentSession();
+  return st && !st.needs ? st.user : null;
 });
 
 export async function setSessionCookie(token: string) {
