@@ -168,10 +168,11 @@ export async function resubmitProposal(user: User, proposalId: string, input: { 
   ensure(canPropose(user, p.bill), "Public input is closed for this bill.");
   if (p.resubmissions >= 3) throw new DomainError("You have resubmitted this proposal three times. Please write a new one instead.");
   const reason = normaliseSpace(input.reason ?? "");
-  if (reason.length < LIMITS.reasonMin) throw new DomainError("Please add a short reason (at least 10 characters).");
-  if (reason.length > LIMITS.reasonMax) throw new DomainError("Please keep the reason under 1,500 characters.");
+  const isReply = p.type === "reply";
+  if (reason.length < (isReply ? LIMITS.replyMin : LIMITS.reasonMin)) throw new DomainError(isReply ? "Write your reply first." : "Please add a short reason (at least 10 characters).");
+  if (reason.length > (isReply ? LIMITS.replyMax : LIMITS.reasonMax)) throw new DomainError(isReply ? "Please keep replies under 1,000 characters." : "Please keep the reason under 1,500 characters.");
   let text = normaliseSpace(input.text ?? "");
-  if (p.type === "keep" || p.type === "delete") text = "";
+  if (p.type === "keep" || p.type === "delete" || isReply) text = "";
   if ((p.type === "amend" || p.type === "insert") && text.length < 10) throw new DomainError("Write the wording you suggest.");
   if (text.length > LIMITS.textMax) throw new DomainError("Suggested wording is too long.");
   if (text === p.text && reason === p.reason) throw new DomainError("Change your proposal before sending it back.");

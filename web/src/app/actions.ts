@@ -9,7 +9,8 @@ import { DomainError, toResult, type ActionResult } from "@/lib/errors";
 import type { CheckFlag } from "@/lib/domain";
 import { DEMO_ACCOUNTS } from "@/lib/demo";
 import { completeVerification, createSession, endSession, setDisplayMode, startVerification } from "@/lib/services/identity";
-import { createProposal, toggleSupport, type NewProposal } from "@/lib/services/proposals";
+import { createProposal, createReply, toggleSupport, type NewProposal } from "@/lib/services/proposals";
+import { castClauseVote, clauseVoteReasons, clearClauseVote, setClauseVoteReview } from "@/lib/services/clause-votes";
 import { openChangeRequest, runChecks, type NewChangeRequest } from "@/lib/services/drafting";
 import { decideChangeRequest, type DecisionInput } from "@/lib/services/merge";
 import { appointDrafter, revokeAppointment } from "@/lib/services/appointments";
@@ -18,7 +19,7 @@ import { appealRemoval, bulkModerate, claimProposal, decideAppeal, escalatePropo
 import { intakeGazettedBill, recordStage, revokeAffiliation, setInputWindow, verifyAffiliation, type AffiliationInput, type IntakeInput, type StageInput } from "@/lib/services/clerk";
 import { importBillVersion, importDraftBill, type DraftImportInput, type VersionImportInput } from "@/lib/services/imports";
 import { searchPeople } from "@/lib/queries";
-import { deleteAccount, recordConsent, setProfileVisibility } from "@/lib/services/account";
+import { deleteAccount, recordConsent, setProfileVisibility, setRegion } from "@/lib/services/account";
 import { canVerifyAffiliations } from "@/lib/permissions";
 
 async function requireUser() {
@@ -47,6 +48,12 @@ export async function chooseDisplay(mode: string): Promise<ActionResult> {
 /* ---------- data protection (Act 843) ---------- */
 export async function setProfilePublic(visible: boolean): Promise<ActionResult> {
   const r = await toResult(async () => { await setProfileVisibility((await requireUser()).id, visible === true); return undefined; });
+  if (r.ok) revalidatePath("/account");
+  return r;
+}
+
+export async function changeRegion(region: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await setRegion((await requireUser()).id, String(region)); return undefined; });
   if (r.ok) revalidatePath("/account");
   return r;
 }
@@ -103,6 +110,38 @@ export async function submitProposal(input: NewProposal): Promise<ActionResult<{
 export async function supportProposal(proposalId: string, billSlug: string): Promise<ActionResult<{ supported: boolean; count: number }>> {
   const r = await toResult(async () => toggleSupport(await requireUser(), proposalId));
   if (r.ok) revalidatePath(`/bills/${billSlug}`);
+  return r;
+}
+
+export async function replyAction(proposalId: string, text: string, billSlug: string): Promise<ActionResult<{ id: string; held: boolean }>> {
+  const r = await toResult(async () => {
+    const p = await createReply(await requireUser(), { proposalId, text });
+    return { id: p.id, held: p.moderation === "held" };
+  });
+  if (r.ok) revalidatePath(`/bills/${billSlug}`);
+  return r;
+}
+
+/* ---------- clause voting ---------- */
+export async function voteOnClause(billSlug: string, clauseKey: string, stance: string, reason?: string): Promise<ActionResult<{ stance: string; changed: boolean }>> {
+  const r = await toResult(async () => castClauseVote(await requireUser(), { billSlug, clauseKey, stance, reason, channel: "web" }));
+  if (r.ok) revalidatePath(`/bills/${billSlug}`);
+  return r;
+}
+
+export async function withdrawClauseVote(billSlug: string, clauseKey: string): Promise<ActionResult<{ removed: boolean }>> {
+  const r = await toResult(async () => clearClauseVote(await requireUser(), { billSlug, clauseKey }));
+  if (r.ok) revalidatePath(`/bills/${billSlug}`);
+  return r;
+}
+
+export async function loadVoteReasons(billSlug: string, clauseKey: string): Promise<ActionResult<Awaited<ReturnType<typeof clauseVoteReasons>>>> {
+  return toResult(async () => clauseVoteReasons(await requireUser(), billSlug, clauseKey));
+}
+
+export async function voteReviewAction(billSlug: string, clauseKey: string, flag: boolean, note: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await setClauseVoteReview(await requireUser(), { billSlug, clauseKey, flag, note }); return undefined; });
+  if (r.ok) { revalidatePath("/moderation"); revalidatePath(`/bills/${billSlug}`); }
   return r;
 }
 

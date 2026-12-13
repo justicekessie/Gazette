@@ -65,7 +65,7 @@ export function Dashboard({ data, canAppoint }: { data: Data; canAppoint: boolea
               <div className="faint" style={{ fontSize: 11.5 }}>Built from live platform data.</div></div>
           )}
         </div>
-        <div className={`card panel ${allRegions ? "regions-all" : ""}`} id="sec-regions"><h3>Participation by region</h3><div className="muted" style={{ fontSize: 13 }}>Verified people who proposed or supported, all bills</div>
+        <div className={`card panel ${allRegions ? "regions-all" : ""}`} id="sec-regions"><h3>Participation by region</h3><div className="muted" style={{ fontSize: 13 }}>Verified people who proposed, supported or voted on clauses, all bills</div>
           <div className="bars">{data.regions.map((r, i) => (
             <div key={r.region} className={`bar-row region-row ${i >= 6 ? "more" : ""}`}><span>{r.region}</span><div className="track"><div className="fill" style={{ width: grown ? `${(r.n / maxR) * 100}%` : 0, background: "#3c8f6c" }} /></div><span className="val">{fmtNum(r.n)}</span></div>
           ))}</div>

@@ -10,6 +10,8 @@ import { Icon } from "@/components/Icon";
 import { Diff } from "@/components/Diff";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toaster";
+import { ViewsTab, VotePanel } from "./ClauseVotes";
+import { Discussion, type ThreadActions } from "./Replies";
 
 type Proposal = BillView["proposals"][number];
 const TYPE_PILL: Record<string, string> = { amend: "blue", delete: "red", insert: "green", keep: "outline" };
@@ -32,11 +34,11 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
   const toast = useToast();
   const [pending, start] = useTransition();
   const mostDiscussed = useMemo(() => {
-    const w = (k: string) => view.proposals.filter((p) => p.clauseKey === k).reduce((s, p) => s + p.supportCount, 0);
+    const w = (k: string) => view.proposals.filter((p) => p.clauseKey === k && !p.parentId).reduce((s, p) => s + p.supportCount, 0) + (view.votes.clauses.find((c) => c.clauseKey === k)?.total ?? 0);
     return [...view.clauses].sort((a, b) => w(b.key) - w(a.key))[0]?.key;
   }, [view]);
   const [sel, setSel] = useState(initialClause && view.clauses.some((c) => c.key === initialClause) ? initialClause : mostDiscussed);
-  const [tab, setTab] = useState(initialTab === "log" || initialTab === "versions" ? initialTab : "text");
+  const [tab, setTab] = useState(initialTab === "log" || initialTab === "versions" || initialTab === "views" ? initialTab : "text");
   const [plain, setPlain] = useState(false);
   const amended = view.clauses.some((c) => c.text !== c.gazettedText);
   const [asGazetted, setAsGazetted] = useState(false);
@@ -51,7 +53,14 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
 
   const clause = view.clauses.find((c) => c.key === sel) ?? view.clauses[0];
   const parts = [...new Set(view.clauses.map((c) => c.part))];
-  const forClause = (k: string) => view.proposals.filter((p) => p.clauseKey === k);
+  const forClause = (k: string) => view.proposals.filter((p) => p.clauseKey === k && !p.parentId);
+  // Replies by the item they answer, most upvoted first.
+  const tree = useMemo(() => {
+    const m = new Map<string, Proposal[]>();
+    for (const p of view.proposals) if (p.parentId) m.set(p.parentId, [...(m.get(p.parentId) ?? []), p]);
+    for (const list of m.values()) list.sort((a, b) => b.supportCount - a.supportCount || a.createdAt.localeCompare(b.createdAt));
+    return m;
+  }, [view.proposals]);
   const props = useMemo(() => {
     const ps = forClause(clause.key);
     return sort === "support" ? [...ps].sort((a, b) => b.supportCount - a.supportCount) : ps;
@@ -112,6 +121,10 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
       toast(r.data.following ? "Following: you’ll be notified about decisions and new versions" : "You no longer follow this bill", "bell");
     });
   };
+  const threadActions: ThreadActions = {
+    slug: view.slug, canAct: view.open && !isOfficial, signedIn, pending, onSupport, ago, onNeedSignIn: needSignIn,
+    onReport: setReporting, onFix: setFixing, onAppeal: setAppealing,
+  };
   const publicProps = props.filter((p) => p.moderation === "visible");
   const total = publicProps.reduce((s, p) => s + p.supportCount, 0);
   const lead = Object.entries(publicProps.reduce<Record<string, number>>((m, p) => ((m[p.type] = (m[p.type] ?? 0) + p.supportCount), m), {})).sort((a, b) => b[1] - a[1])[0];
@@ -152,7 +165,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
           </div>
         </div>
         <div className="tabs" role="tablist">
-          {([["text", "Bill text"], ["log", "Decision log"], ["versions", "Versions"]] as const).map(([k, l]) => (
+          {([["text", "Bill text"], ["views", "What people think"], ["log", "Decision log"], ["versions", "Versions"]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>
               {l}{k === "log" && <span className="pill" style={{ marginLeft: 4 }}>{view.decisions.length}</span>}
             </button>
@@ -223,6 +236,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
               </div>
             </>
           )}
+          {tab === "views" && <ViewsTab view={view} onOpenClause={(k) => { setTab("text"); select(k, { scroll: true, openSheet: true }); }} />}
           {tab === "log" && (
             <div className="paper">
               <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>Decision log</h2>
@@ -281,6 +295,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
             {view.open && isOfficial && <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>Officials can’t submit proposals in an official capacity.</div>}
           </div>
           <div className="side-body">
+            <VotePanel key={clause.key} view={view} clauseKey={clause.key} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={needSignIn} />
             <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
               <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
             <div className="row"><b style={{ fontSize: 14 }}>{props.length} proposal{props.length === 1 ? "" : "s"}</b><span className="spacer" />
@@ -306,6 +321,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                   {!p.mine && p.moderation === "visible" && (p.reported ? <span className="faint" style={{ fontSize: 11.5 }}>Reported</span>
                     : <button className="linkish" style={{ color: "var(--faint)", fontWeight: 500 }} onClick={() => (signedIn ? setReporting(p) : needSignIn())}>Report</button>)}
                   <button className={`support ${p.supported ? "on" : ""}`} aria-pressed={p.supported} disabled={pending || !view.open || isOfficial || p.moderation !== "visible"} onClick={() => onSupport(p)}><Icon name="up" size={14} /> {fmtNum(p.supportCount)}</button></div>
+                <Discussion root={p} tree={tree} a={threadActions} />
               </div>
             )) : <div className="empty">Nothing here yet.</div>}
           </div>
@@ -340,7 +356,7 @@ function ReportModal({ p, slug, onClose, onDone }: { p: Proposal; slug: string; 
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   return (
-    <Modal title="Report this proposal" eyebrow="MODERATION" onClose={onClose}
+    <Modal title={p.type === "reply" ? "Report this reply" : "Report this proposal"} eyebrow="MODERATION" onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!category || pending} onClick={() => start(async () => { const r = await reportAction(p.id, category, note, slug); if (r.ok) onDone(); else setError(r.error); })}>Send report</button></>}>
       <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Report proposals that break the community rules. Disagreeing with a proposal is not a reason to report it; support a different one or write your own.</p>
       <div className="field"><label>What is wrong?</label>

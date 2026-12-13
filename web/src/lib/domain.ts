@@ -95,6 +95,28 @@ export type Role = (typeof ROLES)[number];
 export const PROPOSAL_TYPES = ["keep", "amend", "delete", "insert"] as const;
 export type ProposalType = (typeof PROPOSAL_TYPES)[number];
 
+/** Replies are stored as proposals of this type, with parentId set. */
+export const REPLY_TYPE = "reply";
+/** How deep a reply thread can go below the proposal it starts from. */
+export const REPLY_MAX_DEPTH = 4;
+
+/** A person's view on a clause. USSD menus use the order of this list (1, 2, 3). */
+export const VOTE_STANCES = ["support", "oppose", "unsure"] as const;
+export type VoteStance = (typeof VOTE_STANCES)[number];
+export const STANCE_LABEL: Record<VoteStance, string> = { support: "Support", oppose: "Oppose", unsure: "Unsure" };
+export const VOTE_CHANNELS = ["web", "ussd", "sms"] as const;
+export type VoteChannel = (typeof VOTE_CHANNELS)[number];
+
+/**
+ * Results are shown only for groups of at least this many people, so nobody's vote can be singled out.
+ * A clause with fewer voters shows a count only; a region with fewer is folded into "other regions".
+ */
+export const MIN_GROUP_SIZE = 10;
+/** A person can change the region they take part from at most this often. */
+export const REGION_CHANGE_DAYS = 90;
+/** Plain statement shown wherever results appear. */
+export const OPINION_NOTICE = "These are the views of verified people who chose to take part. They are not a scientific poll and may not represent everyone in Ghana or in a region.";
+
 export const PROPOSAL_STATUS_LABEL: Record<string, string> = {
   under_review: "Under review",
   adopted: "Adopted",
@@ -175,6 +197,12 @@ export const LIMITS = {
   textMax: 4000,
   rationaleMin: 10,
   proposalsPerBillPerDay: 20,
+  replyMin: 2,
+  replyMax: 1000,
+  repliesPerBillPerDay: 60,
+  voteReasonMax: 280,
+  /** Votes (new or changed) one person can cast in an hour, across all bills. */
+  votesPerHour: 120,
 } as const;
 
 export function cap(s: string): string {

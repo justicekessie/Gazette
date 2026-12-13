@@ -1,6 +1,7 @@
 import { db } from "../db";
 import { DomainError } from "../errors";
 import { CHALLENGE_RETENTION_MS, OFFICIAL_ROLES, PRIVACY_NOTICE_VERSION } from "../privacy";
+import { REGION_CHANGE_DAYS, REGIONS } from "../domain";
 import { audit } from "./audit";
 
 /**
@@ -8,8 +9,8 @@ import { audit } from "./audit";
  * objection to publication (profile opt-out) and deletion.
  *
  * Deletion approach: the account is anonymised, not erased row by row. Personal data (the hashed
- * Ghana Card and phone, name, region, titles, sessions, notifications, follows, endorsements, sign-in
- * records) is removed. Proposals already published on a bill and change requests stay on the
+ * Ghana Card and phone, name, region, titles, sessions, notifications, follows, endorsements, clause
+ * votes and their reasons, sign-in records) is removed. Proposals already published on a bill and change requests stay on the
  * legislative record, because the Merge Panel's decisions and the bill's versions refer to them, but
  * they are shown as by "Former participant" and can no longer be linked to the person. Proposals that
  * were never published (held or returned by moderation) are deleted outright.
@@ -32,6 +33,27 @@ export async function setProfileVisibility(userId: string, visible: boolean) {
   });
 }
 
+/**
+ * Change the region the person takes part from (where they live now, which can differ from the identity
+ * record). Limited to once every REGION_CHANGE_DAYS so regional results cannot be skewed by hopping.
+ * The audit entry records that it changed, not the region.
+ */
+export async function setRegion(userId: string, region: string, now = new Date()) {
+  if (!(REGIONS as readonly string[]).includes(region)) throw new DomainError("Choose one of Ghana’s 16 regions.");
+  await db.$transaction(async (tx) => {
+    const u = await tx.user.findUnique({ where: { id: userId }, select: { region: true, regionUpdatedAt: true, deletedAt: true } });
+    if (!u || u.deletedAt) throw new DomainError("Account not found.", "not_found");
+    if (u.region === region) return;
+    if (u.regionUpdatedAt) {
+      const next = new Date(u.regionUpdatedAt.getTime() + REGION_CHANGE_DAYS * 24 * 3600_000);
+      if (next > now)
+        throw new DomainError(`You can change your region again from ${next.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}.`, "rate_limited");
+    }
+    await tx.user.update({ where: { id: userId }, data: { region, regionUpdatedAt: now } });
+    await audit(userId, "account.region", `user:${userId}`, {}, tx);
+  });
+}
+
 /** Everything we hold about the person, as one JSON document. */
 export async function exportAccountData(userId: string) {
   const u = await db.user.findUnique({
@@ -51,6 +73,7 @@ export async function exportAccountData(userId: string) {
       appointments: { include: { bill: { select: { slug: true, title: true } } } },
       checkRuns: { select: { id: true, clauseKey: true, engine: true, createdAt: true, bill: { select: { slug: true } } } },
       sessions: { select: { createdAt: true, expiresAt: true } },
+      clauseVotes: { include: { bill: { select: { slug: true, title: true } }, clause: { select: { key: true, num: true, heading: true } } }, orderBy: { createdAt: "asc" } },
     },
   });
   if (!u || u.deletedAt) throw new DomainError("Account not found.", "not_found");
@@ -65,9 +88,14 @@ export async function exportAccountData(userId: string) {
       id: profile.id, fullName: profile.fullName, region: profile.region, displayMode: profile.displayMode, role: profile.role,
       title: profile.title, organisation: profile.organisation, verifiedAt: profile.verifiedAt, createdAt: profile.createdAt,
       consentVersion: profile.consentVersion, consentedAt: profile.consentedAt, profilePublic: profile.profilePublic,
+      regionUpdatedAt: profile.regionUpdatedAt,
     },
     affiliations: u.affiliations,
     proposals: u.proposals,
+    clauseVotes: u.clauseVotes.map((v) => ({
+      bill: v.bill.slug, billTitle: v.bill.title, clause: v.clause.key, section: v.clause.num, heading: v.clause.heading,
+      stance: v.stance, reason: v.reason, channel: v.channel, createdAt: v.createdAt, updatedAt: v.updatedAt,
+    })),
     endorsements: u.supports.map((s) => ({ proposalId: s.proposalId, bill: s.proposal.bill.slug, createdAt: s.createdAt })),
     changeRequests: u.changeRequests,
     aiChecksRun: u.checkRuns,
@@ -103,7 +131,9 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
       await tx.support.delete({ where: { proposalId_userId: { proposalId: s.proposalId, userId: u.id } } });
       await tx.proposal.update({ where: { id: s.proposalId }, data: { supportCount: { decrement: 1 } } });
     }
-    // Proposals that never reached the public record are deleted outright.
+    // Clause votes and their reasons are opinions too: removed, so they leave every result.
+    const votes = await tx.clauseVote.deleteMany({ where: { userId: u.id } });
+    // Proposals and replies that never reached the public record are deleted outright.
     const unpublished = await tx.proposal.deleteMany({ where: { authorId: u.id, moderation: { in: ["held", "returned"] } } });
 
     await tx.notification.deleteMany({ where: { userId: u.id } });
@@ -122,6 +152,7 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
         phoneHash: "",
         fullName: null,
         region: "",
+        regionUpdatedAt: null,
         title: null,
         organisation: null,
         displayMode: "region",
@@ -132,8 +163,8 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
         deletedAt: now,
       },
     });
-    await audit(u.id, "account.delete", `user:${u.id}`, { endorsementsRemoved: supports.length, unpublishedProposalsRemoved: unpublished.count }, tx);
-    return { endorsementsRemoved: supports.length, unpublishedProposalsRemoved: unpublished.count };
+    await audit(u.id, "account.delete", `user:${u.id}`, { endorsementsRemoved: supports.length, votesRemoved: votes.count, unpublishedProposalsRemoved: unpublished.count }, tx);
+    return { endorsementsRemoved: supports.length, votesRemoved: votes.count, unpublishedProposalsRemoved: unpublished.count };
   });
 }
 
