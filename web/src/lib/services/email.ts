@@ -46,7 +46,7 @@ export function categoryOf(type: string): EmailCategory {
   switch (type) {
     case "bill_updated": return "bills";
     case "reply": return "replies";
-    case "proposal_decided": case "proposal_linked": case "cr_decided": case "moderation": case "appeal_decided": return "decisions";
+    case "proposal_decided": case "proposal_linked": case "cr_decided": case "moderation": case "appeal_decided": case "idea_adopted": return "decisions";
     case "input_closing": return "closing";
     default: return "work";
   }
