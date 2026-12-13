@@ -20,4 +20,4 @@ Thousands of proposals, replies and vote reasons on a clause become a short list
 | Vote reasons are counted but never quoted in public. In the review page only people who may read vote reasons (`canReadVoteReasons`) see them | `quotesFor`, `themeWorkspace` |
 | Publishing is on the public record (`theme.publish`, `theme.unpublish`); grouping and edits are in the internal audit log | `audit.ts` |
 
-The privacy notice (version 2026-12-13.4) says that comment text and vote reasons are sent to an AI service for grouping.
+The privacy notice (version 2026-12-13.5) says that comment text and vote reasons are sent to an AI service for grouping.
