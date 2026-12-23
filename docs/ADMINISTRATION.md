@@ -4,7 +4,17 @@
 
 At /admin, show account totals, temporary sign-in locks, two-factor adoption, publication volume and the moderation backlog. Require the existing admin role and a live second-factor session. Recheck these on the server. Reject demo sessions. Keep individual identities, private votes and credentials out of dashboard responses. Existing moderation and public record pages retain their own permissions.
 
-No account is promoted automatically. For initial access an authorised operator must independently verify the owner of a registered account before assigning the existing admin role through controlled provisioning. Revoke existing sessions on role changes. The next sign-in requires authenticator setup.
+### First administrator on Vercel
+
+Use the Production environment only. No admin URL variable is needed. Keep the existing database connection and APP_SECRET stable. Use the web root and the repository's `npm run vercel-build` command. Ensure Vercel exposes the system variable `VERCEL_ENV` and disable demo seeding on the live database.
+
+1. Set `ADMIN_EMAIL` to a private email address you control that has never been registered with Gazette. Do not use Sign Up for this address.
+2. Set `ADMIN_PASSWORD` as a sensitive variable to a unique, randomly generated temporary password of 16–128 characters. Store it securely until the first sign-in. Set `ADMIN_BOOTSTRAP_ENABLED=true`.
+3. Redeploy Production. After the build, look for `Administrator bootstrap created` in the deployment log. Preview builds and deployments without the explicit flag skip provisioning.
+4. Open `/admin`. If you see Access denied, switch accounts. Enter the administrator email and temporary password. Choose a different password of 12–128 characters, enrol an authenticator and save the recovery codes privately.
+5. Remove the temporary password and email from Vercel, set the flag to false and redeploy. The administrator persists in PostgreSQL. Test sign-in using the new password and authenticator.
+
+An existing admin or an earlier bootstrap audit event prevents repeat creation. Changing the variables cannot reset credentials. If the build reports an email collision, use a different address. Never promote a self-registered account based on email alone. For later role changes, verify ownership independently and revoke existing sessions.
 
 ## 2. Controlled support and legacy account migration
 

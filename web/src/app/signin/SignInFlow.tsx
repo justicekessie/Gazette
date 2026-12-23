@@ -25,6 +25,8 @@ export function SignInFlow({
   pendingStep?: "verify" | "setup" | null;
 }) {
   const router = useRouter();
+  const admin = !signup && next === "/admin";
+  const [replace, setReplace] = useState(false);
   const [step, setStep] = useState<Step>(pendingStep ?? 1);
   const [mfaCode, setMfaCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
@@ -44,6 +46,7 @@ export function SignInFlow({
     start(async () => {
       const response = await passwordAccess(form);
       if (!response.ok) return setError(response.error);
+      if (response.data.next === "replace") return setReplace(true);
       if (response.data.next) setStep(response.data.next);
       else done();
     });
@@ -199,13 +202,15 @@ export function SignInFlow({
       )}
       {step === 1 && (
         <>
-          <h1>{signup ? "Create your account" : "Sign in to Gazette"}</h1>
+          <h1>{admin ? "Administrator sign in" : signup ? "Create your account" : "Sign in to Gazette"}</h1>
           <p className="muted">
-            {signup
-              ? "Join the discussion on bills before Parliament."
-              : "Use your email or your NIA number and phone."}
+            {admin
+              ? "Use your administrator email and password. An authenticator is required for dashboard access."
+              : signup
+                ? "Join the discussion on bills before Parliament."
+                : "Use your email or your NIA number and phone."}
           </p>
-          {!signup && (
+          {!signup && !admin && (
             <div className="access-switch">
               {(["email", "nia"] as const).map((k) => (
                 <button
@@ -214,6 +219,7 @@ export function SignInFlow({
                   disabled={pending}
                   aria-pressed={method === k}
                   onClick={() => {
+                    setReplace(false);
                     setMethod(k);
                     setError("");
                   }}
@@ -255,7 +261,13 @@ export function SignInFlow({
                   </label>
                   <label>
                     Region
-                    <select name="region" required value={region} onChange={(e) => setRegion(e.target.value as Region | "")} autoComplete="address-level1">
+                    <select
+                      name="region"
+                      required
+                      value={region}
+                      onChange={(e) => setRegion(e.target.value as Region | "")}
+                      autoComplete="address-level1"
+                    >
                       <option value="" disabled>
                         Select region
                       </option>
@@ -267,7 +279,9 @@ export function SignInFlow({
                   <label>
                     Constituency
                     <select key={region} name="constituency" required disabled={!region} defaultValue="">
-                      <option value="" disabled>{region ? "Select constituency" : "Select a region first"}</option>
+                      <option value="" disabled>
+                        {region ? "Select constituency" : "Select a region first"}
+                      </option>
                       {region && CONSTITUENCIES[region].map((seat) => <option key={seat}>{seat}</option>)}
                     </select>
                   </label>
@@ -311,7 +325,7 @@ export function SignInFlow({
                 </label>
               )}
               <label className="wide">
-                Password
+                {replace ? "Temporary password" : "Password"}
                 <span className="password-line">
                   <input
                     name="password"
@@ -326,6 +340,23 @@ export function SignInFlow({
                   </button>
                 </span>
               </label>
+              {replace && (
+                <label className="wide">
+                  Set a new password
+                  <input
+                    type="password"
+                    name="newPassword"
+                    required
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="new-password"
+                    autoFocus
+                  />
+                  <small>
+                    Choose a different password with at least 12 characters. Use it for all future sign-ins.
+                  </small>
+                </label>
+              )}
             </div>
             {signup && (
               <>
@@ -348,16 +379,21 @@ export function SignInFlow({
               </p>
             )}
             <button className="btn primary access-submit" disabled={pending}>
-              {pending ? "Please wait…" : signup ? "Sign up" : "Sign in"}
+              {pending ? "Please wait…" : replace ? "Save password and continue" : signup ? "Sign up" : "Sign in"}
             </button>
           </form>
-          <p>
-            {signup ? "Already registered?" : "New to Gazette?"}{" "}
-            <Link href={(signup ? "/signin" : "/signup") + "?next=" + encodeURIComponent(next)}>
-              {signup ? "Sign in" : "Sign up"}
-            </Link>
-          </p>
-          {demo && !signup && <Link href={"/demo?next=" + encodeURIComponent(next)}>Explore demo accounts</Link>}
+          {!admin && (
+            <p>
+              {signup ? "Already registered?" : "New to Gazette?"}{" "}
+              <Link href={(signup ? "/signin" : "/signup") + "?next=" + encodeURIComponent(next)}>
+                {signup ? "Sign in" : "Sign up"}
+              </Link>
+            </p>
+          )}
+          {admin && <Link href="/signin">Return to regular sign in</Link>}
+          {demo && !admin && !signup && (
+            <Link href={"/demo?next=" + encodeURIComponent(next)}>Explore demo accounts</Link>
+          )}
         </>
       )}
     </div>
