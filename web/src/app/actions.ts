@@ -39,7 +39,8 @@ async function requireUser() {
 export async function passwordAccess(form: FormData) {
   return toResult(async () => {
     const input = Object.fromEntries(form);
-    const id = input.method === "signup" ? await register(input) : await authenticate(input);
+    const id = input.method === "signup" ? await register(input) : await authenticate(input, input.newPassword);
+    if (id === null) return { next: "replace" as const };
     const token = await createSession(id);
     const state = await sessionState(token);
     if (!state) throw new DomainError("Your session expired. Sign in again.");
@@ -178,10 +179,18 @@ export async function deleteMyAccount(confirmation: string): Promise<ActionResul
 }
 
 export async function signOut() {
+  return endAndRedirect("/");
+}
+
+export async function switchAdminAccount() {
+  return endAndRedirect("/admin");
+}
+
+async function endAndRedirect(destination: "/" | "/admin") {
   const jar = await cookies();
   await endSession(jar.get(SESSION_COOKIE)?.value);
   await clearSessionCookie();
-  redirect("/");
+  redirect(destination);
 }
 
 /** Demo mode only: sign in as a seeded account without NIA verification. */

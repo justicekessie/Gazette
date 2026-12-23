@@ -58,7 +58,13 @@ async function derive(value: string, salt: string) {
     active--;
   }
 }
-const loginKey = (type: string, value: string) => hmac("login:" + type + ":" + value);
+export const loginKey = (type: string, value: string) => hmac("login:" + type + ":" + value);
+
+export async function hashPassword(value: string, temporary = false) {
+  const salt = randomToken(16);
+  const digest = await derive(value, temporary ? "bootstrap:" + salt : salt);
+  return [temporary ? "bootstrap1" : "s1", salt, digest].join(":");
+}
 
 export async function register(input: unknown) {
   const parsed = registration.safeParse(input);
@@ -81,8 +87,7 @@ export async function register(input: unknown) {
   if (!CONSTITUENCIES[d.region].includes(d.constituency)) {
     throw new DomainError("Select a constituency in your chosen region.");
   }
-  const salt = randomToken(16);
-  const passwordHash = "s1:" + salt + ":" + (await derive(d.password, salt));
+  const passwordHash = await hashPassword(d.password);
   const profileEnc = seal(
     JSON.stringify({
       firstName: d.firstName,
@@ -128,7 +133,7 @@ export async function register(input: unknown) {
   }
 }
 
-export async function authenticate(input: unknown) {
+export async function authenticate(input: unknown, replacement?: unknown) {
   const invalid = new DomainError("Sign-in failed. Check your details or try again later.");
   const parsed = credentials.safeParse(input);
   if (!parsed.success) throw invalid;
@@ -138,8 +143,9 @@ export async function authenticate(input: unknown) {
     include: { user: { select: { deletedAt: true } } },
   });
   if (login?.lockedUntil && login.lockedUntil > new Date()) throw invalid;
-  const [, salt, expected] = login?.passwordHash.split(":") ?? [];
-  const hash = await derive(d.password, salt ?? randomToken(16));
+  const [scheme, salt, expected] = login?.passwordHash.split(":") ?? [];
+  const temporary = scheme === "bootstrap1";
+  const hash = await derive(d.password, temporary ? "bootstrap:" + salt : (salt ?? randomToken(16)));
   if (!login || login.user.deletedAt) throw invalid;
   const where = { userId: login.userId };
   if (!safeEqual(hash, expected) || (d.method === "nia" && !safeEqual(login.phoneKey, loginKey("phone", d.phone)))) {
@@ -151,6 +157,25 @@ export async function authenticate(input: unknown) {
       });
     throw invalid;
   }
-  await db.passwordLogin.update({ where, data: { failures: 0, lockedUntil: null } });
+  if (temporary) {
+    // The temporary password alone must never establish a session.
+    if (replacement == null) return null;
+    const parsedPassword = password.safeParse(replacement);
+    if (!parsedPassword.success || parsedPassword.data === d.password)
+      throw new DomainError("Choose a different password of 12 to 128 characters.");
+    const passwordHash = await hashPassword(parsedPassword.data);
+    await db.$transaction(async (tx) => {
+      const changed = await tx.passwordLogin.updateMany({
+        where: { ...where, passwordHash: login.passwordHash, user: { role: "admin", deletedAt: null } },
+        data: { passwordHash, failures: 0, lockedUntil: null },
+      });
+      if (!changed.count) throw invalid;
+      await tx.session.deleteMany({ where });
+      await audit(login.userId, "admin.password_replaced", "user:" + login.userId, {}, tx);
+    });
+  } else {
+    if (scheme !== "s1") throw invalid;
+    await db.passwordLogin.update({ where, data: { failures: 0, lockedUntil: null } });
+  }
   return login.userId;
 }

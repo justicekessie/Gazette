@@ -1,4 +1,5 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import { switchAdminAccount } from "@/app/actions";
 import Link from "next/link";
 import { currentSession } from "@/lib/auth";
 import { adminOverview } from "@/lib/services/admin";
@@ -9,9 +10,25 @@ export default async function Administration() {
   const session = await currentSession();
   if (!session || session.needs) redirect("/signin?next=/admin");
   const counts = await adminOverview(session.user.id, session.sessionId).catch((error) => {
-    if (error instanceof DomainError) notFound();
+    if (error instanceof DomainError) return null;
     throw error;
   });
+  if (!counts)
+    return (
+      <main className="card auth-card access">
+        <h1>Access denied</h1>
+        <p>
+          This session does not have administrator access. Sign in with an administrator account and complete two-factor
+          authentication.
+        </p>
+        <form action={switchAdminAccount}>
+          <button className="btn primary">Sign out and switch accounts</button>
+        </form>
+        <p>
+          <Link href="/">Back to Gazette</Link>
+        </p>
+      </main>
+    );
   return (
     <main className="page">
       <span className="faint">ADMINISTRATION · READ ONLY</span>
