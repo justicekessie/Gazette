@@ -47,12 +47,12 @@ export default async function Account({searchParams}:{searchParams: Promise<{wa?
         <h2 style={{ marginTop: 0 }}>What we hold</h2>
         <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
           <li>Shown publicly as <b>{publicName(me)}</b></li>
-          <li>Name from your identity check: {me.fullName ?? "none"} · Region: {me.region}</li>
-          <li>Ghana Card and phone: kept only as coded fingerprints{smsAlerts ? "" : ", never the numbers"}</li>
+          <li>Name: {me.fullName ?? "none"} · Region: {me.region}</li>
+          <li>{me.verifiedAt ? "Ghana Card and phone stored as fingerprints" : "Self-reported details · Identity not verified"}</li>
           {email.address && <li>Email notifications{email.verified ? "" : " (not yet confirmed)"}: your address is kept encrypted to send them. Remove it below or unsubscribe from any email.</li>}
           {smsAlerts > 0 && <li>SMS alerts on for {smsAlerts} bill{smsAlerts === 1 ? "" : "s"}: your number is kept encrypted to send them. Text STOP to end them and delete it.</li>}
           <li>{proposals} proposals, {replies} replies, {votes} clause votes, {supports} endorsements, {follows} followed bills, {notifications} notifications</li>
-          <li>Verified {me.verifiedAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</li>
+          <li>Joined {me.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</li>
         </ul>
       </section>
 

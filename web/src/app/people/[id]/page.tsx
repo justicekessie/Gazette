@@ -20,7 +20,7 @@ export default async function Person({ params, searchParams }: { params: Promise
   // The person can switch this page off (Act 843: objection to publication). Only they still see it.
   if (!person.profilePublic && me?.id !== person.id) notFound();
   const thisYear = new Date().getUTCFullYear();
-  const firstYear = Math.min(thisYear, person.verifiedAt.getUTCFullYear());
+  const firstYear = Math.min(thisYear, (person.verifiedAt ?? person.createdAt).getUTCFullYear());
   const years = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i);
   const year = y && /^\d{4}$/.test(y) && years.includes(Number(y)) ? Number(y) : null;
   const activity = await publicActivity(person.id, year);
@@ -28,7 +28,7 @@ export default async function Person({ params, searchParams }: { params: Promise
     <div className="page" style={{ maxWidth: 1040 }}>
       <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>CONTRIBUTION ACTIVITY</div>
       <h1 style={{ margin: "4px 0 2px" }}>{publicName(person)}{me?.id === person.id ? <span className="pill green" style={{ marginLeft: 10, verticalAlign: "middle" }}>You</span> : null}</h1>
-      <p className="muted" style={{ marginTop: 0 }}>Verified on Gazette since {person.verifiedAt.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}.
+      <p className="muted" style={{ marginTop: 0 }}>On Gazette since {(person.verifiedAt ?? person.createdAt).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}.
         {me?.id === person.id && (person.profilePublic
           ? <> This page is public. It shows the name you chose to be shown as and how many contributions you made each day. You can hide it in <Link href="/account">your account</Link>.</>
           : <> <b>This page is hidden.</b> Only you can see it. You can make it public again in <Link href="/account">your account</Link>.</>)}</p>

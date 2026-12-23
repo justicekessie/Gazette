@@ -42,6 +42,6 @@ export async function publicActivity(userId: string, year: number | null, today 
 export async function publicProfile(id: string) {
   return db.user.findFirst({
     where: { id, deletedAt: null },
-    select: { id: true, displayMode: true, fullName: true, region: true, title: true, organisation: true, role: true, verifiedAt: true, profilePublic: true },
+    select: { id: true, displayMode: true, fullName: true, region: true, title: true, organisation: true, role: true, createdAt: true, verifiedAt: true, profilePublic: true },
   });
 }

@@ -865,3 +865,20 @@ body.demo{--banner-h:31px}
 .guide small {display:block;flex-basis:100%}
 .insights {max-width:920px}
 .guide .diff {white-space:pre-wrap}
+
+.access.registration{max-width:660px;margin-block:24px}
+.access p{line-height:1.55;font-size:14px}
+.access a:not(.btn){text-decoration:underline;text-underline-offset:3px}
+.access-fields,.access-switch{display:grid;gap:16px;margin-block:20px}
+.registration .access-fields,.access-switch{grid-template-columns:repeat(2,minmax(0,1fr))}
+.access-fields label{display:block;font-size:14px;font-weight:600;min-width:0}
+.access-fields .wide{grid-column:1/-1}
+.access-fields input,.access-fields select{display:block;width:100%;min-width:0;height:44px;margin-top:6px;padding:8px 10px;border:1px solid #95aaa2;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:400}
+.access-switch{gap:4px;border-radius:10px;padding:4px;background:#649c841a}
+.access-switch button,.password-line button{background:transparent;border:0;border-radius:7px;color:inherit;padding:10px;font:inherit;cursor:pointer}
+.access-switch button[aria-pressed=true]{background:#15543e;color:white}
+.password-line{display:block;position:relative}
+.password-line input{padding-right:70px}
+.password-line button{position:absolute;right:4px;top:3px}
+.access-submit{width:100%;margin-top:18px;height:44px}
+@media(max-width:560px){.registration .access-fields{grid-template-columns:1fr}.auth-card.access{margin:16px 10px;padding:18px}.access-fields input{font-size:16px}}

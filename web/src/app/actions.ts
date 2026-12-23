@@ -1,4 +1,5 @@
 "use server";
+import { authenticate, register } from "@/lib/services/passwords";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
@@ -9,7 +10,7 @@ import { hmac } from "@/lib/crypto";
 import { DomainError, toResult, type ActionResult } from "@/lib/errors";
 import type { CheckFlag } from "@/lib/domain";
 import { DEMO_ACCOUNTS } from "@/lib/demo";
-import { completeVerification, createSession, endSession, setDisplayMode, startVerification } from "@/lib/services/identity";
+import { sessionState, createSession, endSession, setDisplayMode } from "@/lib/services/identity";
 import { createProposal, createReply, toggleSupport, type NewProposal } from "@/lib/services/proposals";
 import { castClauseVote, clauseVoteReasons, clearClauseVote, setClauseVoteReview } from "@/lib/services/clause-votes";
 import { openChangeRequest, runChecks, type NewChangeRequest } from "@/lib/services/drafting";
@@ -30,20 +31,20 @@ import { editTheme, groupThemes, publishClauseThemes, setThemeStatus, type Group
 
 async function requireUser() {
   const u = await currentUser();
-  if (!u) throw new DomainError("Please sign in with your Ghana Card first.", "forbidden");
+  if (!u) throw new DomainError("Please sign in first.", "forbidden");
   return u;
 }
 
 /* ---------- identity ---------- */
-export async function startSignIn(card: string, phone: string, consent = false): Promise<ActionResult<{ challengeId: string; devCode?: string }>> {
-  return toResult(() => startVerification(card, phone, consent === true));
-}
-
-export async function completeSignIn(challengeId: string, code: string): Promise<ActionResult<{ isNew: boolean; next: "verify" | "setup" | null }>> {
+export async function passwordAccess(form: FormData) {
   return toResult(async () => {
-    const r = await completeVerification(challengeId, code);
-    await setSessionCookie(r.token);
-    return { isNew: r.isNew, next: r.next };
+    const input = Object.fromEntries(form);
+    const id = input.method === "signup" ? await register(input) : await authenticate(input);
+    const token = await createSession(id);
+    const state = await sessionState(token);
+    if (!state) throw new DomainError("Your session expired. Sign in again.");
+    await setSessionCookie(token);
+    return { next: state.needs };
   });
 }
 

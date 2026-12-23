@@ -29,7 +29,7 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ n
   return (
     <div className="page">
       <h1>Demo accounts</h1>
-      <p className="muted">Sign in as one of the seeded accounts to try each role. This page only exists when <code>DEMO_MODE=true</code>. To try the real Ghana Card flow instead, use any well-formed card number on the sign-in page.</p>
+      <p className="muted">Sign in as one of the seeded accounts to try each role. This page only exists when <code>DEMO_MODE=true</code>. To use your own password, create an account on the sign-up page.</p>
       {error && ERRORS[error] && <div className="err" role="alert" style={{ marginBottom: 16 }}>{ERRORS[error]}</div>}
       <div className="demo-grid">
         {DEMO_ACCOUNTS.map((a) => (

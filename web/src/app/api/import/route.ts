@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     const user = await currentUser();
-    if (!user) throw new DomainError("Please sign in with your Ghana Card first.", "forbidden");
+    if (!user) throw new DomainError("Please sign in first.", "forbidden");
     const form = await req.formData().catch(() => null);
     const file = form?.get("file");
     if (!(file instanceof File)) throw new DomainError("Choose a file to upload.");

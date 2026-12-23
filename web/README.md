@@ -1,6 +1,6 @@
 # Gazette web app
 
-The working application behind the [Gazette PRD](../docs/PRD.md). Citizens verify with a Ghana Card, read gazetted bills clause by clause and propose or support changes. Appointed drafters turn proposals into change requests, checked for contradictions. The Merge Panel decides each change with a public reason, and every merge creates a new hash-chained version of the bill. Leadership gets a dashboard and appoints drafters.
+The working application behind the [Gazette PRD](../docs/PRD.md). Citizens register with an email and password, read gazetted bills clause by clause and propose or support changes. Appointed drafters turn proposals into change requests, checked for contradictions. The Merge Panel decides each change with a public reason, and every merge creates a new hash-chained version of the bill. Leadership gets a dashboard and appoints drafters.
 
 The interactive design reference is [`../prototype/index.html`](../prototype/index.html). The app uses the same design system, including the Compact / Comfortable density switch and the phone layouts.
 
@@ -56,7 +56,7 @@ Open http://localhost:3000. With `DEMO_MODE="true"`, the **Switch demo account**
 | Yaw Darko | Moderator | Moderation → publish held proposals, remove reported ones with a reason, decide appeals |
 | Office of the Speaker | Leadership | Dashboard → appoint or revoke drafters |
 
-To try the real sign-in flow instead, open **Sign in** and enter any well-formed Ghana Card number, such as `GHA-123456789-0`, and any Ghanaian mobile number. In demo mode the one-time code is shown on screen instead of being sent by SMS.
+Open **Sign up** to register with your name, birth date, region, constituency, email, Ghanaian phone and a password of 12–128 characters. A Ghana Card number is optional. Sign in with email and password, or use the registered NIA number, phone and password. Details are self-reported. Public profiles default to private. The demo account picker is separate. Passwordless web login is disabled. See [the administration plan](../docs/ADMINISTRATION.md) for administrator access and migration of legacy accounts.
 
 ## Scripts
 
@@ -237,7 +237,7 @@ src/
     dashboard/         Leadership dashboard and appointments
     moderation/        Moderation queue and appeals
     notifications/     Notification list
-    signin/ demo/      Ghana Card verification; demo accounts
+    signin/ signup/    Password access and account registration
   components/          Top bar, density switch, modal, toasts, diff, flags, icons
   lib/
     services/          Domain logic: identity, proposals, drafting, merge, appointments, versions,
@@ -256,7 +256,7 @@ All writes go through `src/lib/services/*`, which enforce permissions and valida
 
 ### What the code enforces
 
-- **One person, one account and one support.** Ghana Card and phone numbers are stored only as HMAC-SHA256 hashes keyed with `APP_SECRET`. Support has a unique key per person and proposal.
+- **One support per account and proposal.** Password registration does not establish a unique person. NIA identifiers are optional keyed fingerprints. Registration contact details are encrypted separately from verified phone and email channels.
 - **Neutral officials.** The Clerk, Speaker and admins cannot propose or add support.
 - **Scoped drafting.** Drafting rights come from per-bill appointments with an expiry. Clerks can draft on any bill.
 - **Separation of duties.** The author of a change request cannot decide it. Each request can be decided only once.

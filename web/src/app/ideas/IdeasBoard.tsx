@@ -80,7 +80,7 @@ export function IdeasBoard({ ideas, filter, signedIn, canFile, canAdopt, canMode
         </div>
         <aside className="card" style={{ padding: "14px 16px" }}>
           <h2 style={{ fontSize: 16, margin: "0 0 4px" }}>Suggest a law</h2>
-          {!signedIn ? <p className="muted" style={{ fontSize: 13.5 }}><Link href="/signin?next=/ideas">Sign in with your Ghana Card</Link> to file an idea.</p>
+          {!signedIn ? <p className="muted" style={{ fontSize: 13.5 }}><Link href="/signin?next=/ideas">Sign in</Link> to file an idea.</p>
             : !canFile ? <p className="muted" style={{ fontSize: 13.5 }}>Officials stay neutral, so they can’t file bill ideas.</p> : (
             <form onSubmit={(e) => { e.preventDefault(); file(); }}>
               <p className="faint" style={{ fontSize: 12.5, margin: "0 0 8px" }}>Your idea is public under your display name. Leave out phone numbers, emails and links.</p>
