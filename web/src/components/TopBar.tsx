@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { User } from "@prisma/client";
 import { amendmentsScope, canDecideGazettement, canModerate, canPlanBusiness, canRecordHouseSteps, canViewDashboard } from "@/lib/permissions";
@@ -49,7 +50,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
         </div>
       )}
       <header className="top">
-        <Link className="logo" href="/"><span className="logo-mark">G</span><span>Gazette<small>Citizen legislative platform</small></span></Link>
+        <Link className="logo" href="/" aria-label="Gazette home"><Image className="logo-mark" src="/gazette.png" alt="" width={36} height={36} unoptimized priority /><span>Gazette<small>Citizen legislative platform</small></span></Link>
         <NavLinks links={links} />
         <div className="top-right">
           <DensitySwitch />

@@ -7,6 +7,7 @@ import { Toaster } from "@/components/Toaster";
 import { densityScript } from "@/components/Density";
 
 export const metadata: Metadata = {
+  icons: { icon: "/gazette.png", apple: "/gazette.png" },
   title: { default: "Gazette — read the bills, shape the law", template: "%s · Gazette" },
   description: "Read bills published in the Gazette, propose changes clause by clause, and see what Parliament did with your input.",
 };
