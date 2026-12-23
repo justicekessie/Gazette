@@ -25,6 +25,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
   const speakerQueue = canDecideGazettement(user) ? await db.gazettementRequest.count({ where: { status: "submitted", committeeAdvice: { not: null } } }) : 0;
   const unread = user ? await db.notification.count({ where: { userId: user.id, readAt: null } }) : 0;
   const links = [
+    ...(user?.role === "admin" ? [{href:"/admin", label:"Admin", icon:"shield" as const, match:["/admin"]}] : []),
     { href: "/", label: "Bills", icon: "book" as const, match: ["/", "/bills"] },
     { href: "/ideas", label: "Bill ideas", icon: "bulb" as const, match: ["/ideas"] },
     ...(drafting === "all" || drafting.length ? [{ href: "/drafting", label: "Drafting Room", icon: "branch" as const, match: ["/drafting"] }] : []),
@@ -56,7 +57,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
           {user ? (
             <UserMenu initials={initials} name={user.fullName ?? "Verified citizen"} label={publicName(user)} role={user.role} profileHref={`/people/${user.id}`} />
           ) : (
-            <Link className="btn primary sm" href="/signin"><Icon name="shield" size={14} /> Sign in<span className="signin-long">&nbsp;with Ghana Card</span></Link>
+            <><Link className="btn sm" href="/signin">Sign in</Link><Link className="btn primary sm" href="/signup">Sign up</Link></>
           )}
         </div>
       </header>

@@ -87,9 +87,11 @@ export async function exportAccountData(userId: string) {
   const phoneContact = u.phoneHash ? await db.phoneContact.findUnique({ where: { phoneHash: u.phoneHash }, include: { subscriptions: { include: { bill: { select: { slug: true, title: true } } } } } }) : null;
   const { ghanaCardHash: _c, phoneHash: _p, totpSecret: _t, ...profile } = u;
   const email = await emailDataForExport(userId);
+  const login = await db.passwordLogin.findUnique({where:{userId}, select:{profileEnc:true}});
   const whatsapp = await db.whatsAppPreference.findUnique({where:{userId},select:{consentedAt:true,through:true}});
   return {
     whatsapp,
+    registration: login ? JSON.parse(unseal(login.profileEnc)) : null,
     exportedAt: new Date().toISOString(),
     notice: "Gazette keeps only coded fingerprints (keyed hashes) of your Ghana Card and phone numbers, never the numbers themselves, so they cannot be included here.",
     privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
@@ -175,6 +177,7 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
     await tx.verificationChallenge.deleteMany({ where: { ghanaCardHash: u.ghanaCardHash } });
     // SMS alerts and USSD sessions belong to the phone. Remove them unless someone else's live account
     // shares this phone (family phones are common), in which case the alerts are theirs too.
+    await tx.passwordLogin.deleteMany({where:{userId:u.id}});
     await tx.whatsAppPreference.deleteMany({where:{userId:u.id}});
     const sharers = u.phoneHash ? await tx.user.count({ where: { phoneHash: u.phoneHash, deletedAt: null, id: { not: u.id } } }) : 0;
     if (u.phoneHash && !sharers) await deletePhoneData(tx, u.phoneHash);

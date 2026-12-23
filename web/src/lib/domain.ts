@@ -221,5 +221,5 @@ export function publicName(u: { displayMode: string; fullName: string | null; re
     const label = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
     return `${label} · ${u.region}`;
   }
-  return `Verified citizen · ${u.region}`;
+  return `Participant · ${u.region}`;
 }

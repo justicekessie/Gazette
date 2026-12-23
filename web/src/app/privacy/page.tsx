@@ -26,8 +26,9 @@ export default function Privacy() {
 
       <h2>What we collect</h2>
       <ul>
-        <li><b>Identity check.</b> Your Ghana Card number and mobile number are checked with the National Identification Authority and used to send a one-time code. We keep only coded fingerprints (keyed hashes) of the two numbers, never the numbers themselves and never a card image. They let us make sure each person has one account.</li>
-        <li><b>Name and region</b> returned by the identity check. Your name is shown only if you choose to show it; by default you appear as “Verified citizen · your region”. You can change the region you take part from in your account, at most once every 90 days.</li>
+        <li><b>Password registration.</b> We store your name and region, an encrypted registration record containing your names, birth date, constituency, email and phone, a salted password hash and an optional keyed fingerprint of your NIA number. These details are self-reported. Your registration record is deleted when you close your account.</li>
+        <li><b>When identity checks are enabled.</b> Your Ghana Card number and mobile number are checked with the National Identification Authority and used to send a one-time code. We keep only coded fingerprints (keyed hashes) of the two numbers, never the numbers themselves and never a card image. They let us make sure each person has one account.</li>
+        <li><b>Name and region</b> returned by the identity check. Your name is shown only if you choose to show it; by default you appear as “Participant · your region”. You can change the region you take part from in your account, at most once every 90 days.</li>
         <li><b>What you contribute:</b> proposals, replies, endorsements and upvotes, bill ideas, change requests, reports, appeals and the bills you follow.</li>
         <li><b>Clause votes:</b> whether you support, oppose or are unsure about a clause, any short reason you add, and whether you voted on the web, by USSD or by SMS.</li>
         <li><b>Official capacities</b> you hold, such as being an MP or representing an organisation, once verified.</li>

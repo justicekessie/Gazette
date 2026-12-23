@@ -7,7 +7,7 @@ import * as gz from "@/lib/services/gazettement";
 
 async function requireUser() {
   const u = await currentUser();
-  if (!u) throw new DomainError("Please sign in with your Ghana Card first.", "forbidden");
+  if (!u) throw new DomainError("Please sign in first.", "forbidden");
   return u;
 }
 

@@ -74,7 +74,7 @@ export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; s
       </section>
       <div className="stats-strip">
         <div><b>{stats.bills}</b>bills on the platform</div>
-        <div><b>{fmtNum(stats.users)}</b>verified citizens</div>
+        <div><b>{fmtNum(stats.users)}</b>registered participants</div>
         <div><b>{fmtNum(stats.proposals)}</b>citizen proposals</div>
         <div><b>{stats.answeredPct}%</b>of proposals answered</div>
       </div>

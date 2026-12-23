@@ -50,7 +50,7 @@ export function AccountControls({ profilePublic, profileHref, consent, closedByA
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <select value={display} onChange={(e) => setDisplay(e.target.value)} aria-label="Public display">
             <option value="">Change how your name is shown…</option>
-            <option value="region">Verified citizen · your region</option>
+            <option value="region">Participant · your region</option>
             <option value="initials">First name and initial · region</option>
             <option value="full">Full name · region</option>
           </select>
@@ -87,7 +87,7 @@ export function AccountControls({ profilePublic, profileHref, consent, closedByA
         {closedByAdmin
           ? <p style={{ margin: 0 }}>Your account holds a public office or a verified MP seat, so it is closed by an administrator or the Clerk’s office. That keeps official acts attributable. Please contact them to close it.</p>
           : <>
-              <p style={{ marginTop: 0 }}>We remove your personal data: your name, region, coded Ghana Card and phone fingerprints, sessions, notifications, follows, endorsements and clause votes. Proposals that were never published are deleted. Proposals already published on a bill stay on the legislative record but are shown as by “Former participant”, and can no longer be linked to you. You can verify again later to start a new account.</p>
+              <p style={{ marginTop: 0 }}>We remove your personal data: your sign-in credentials, registration details, name, region, coded Ghana Card and phone fingerprints, sessions, notifications, follows, endorsements and clause votes. Proposals that were never published are deleted. Proposals already published on a bill stay on the legislative record but are shown as by “Former participant”, and can no longer be linked to you. You can sign up again later to start a new account.</p>
               {!askDelete
                 ? <button className="btn sm" onClick={() => setAskDelete(true)}>Delete my account…</button>
                 : <form onSubmit={(e) => { e.preventDefault(); run(() => deleteMyAccount(confirm), () => { router.push("/"); router.refresh(); }); }}>
