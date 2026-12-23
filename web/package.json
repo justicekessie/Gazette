@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource/unifrakturmaguntia": "^5.3.1",
     "@prisma/client": "6.19.3",
     "@react-pdf/renderer": "4.9.2",
     "@sentry/nextjs": "^11.27.0",
