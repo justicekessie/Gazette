@@ -35,6 +35,8 @@ export default function Privacy() {
         <li><b>If you use Gazette by USSD or SMS:</b> the mobile network tells us your number. We look you up by its coded fingerprint only. If you ask for SMS alerts on a bill, we keep your number <b>encrypted</b>, only to send those alerts, until you text STOP or delete your data. A text you ask for (a clause, a summary, this notice) keeps your number encrypted until it is sent and for a week afterwards, then it is deleted. Menu progress in a USSD session is deleted after 30 minutes.</li>
         <li><b>Clause votes</b> and any reason you give with them, whether on the website or by USSD.</li>
         <li><b>Two-factor sign-in,</b> if you turn it on (it is required for officials, MPs and office holders): the key your authenticator app shares with us, kept <b>encrypted</b>, and your recovery codes, kept only as coded fingerprints. Both are deleted if you turn it off or delete your account.</li>
+        <li><b>WhatsApp alerts.</b> If you opt in, we encrypt your registered phone number and share it and notification counts with Meta. Turn alerts off in Account to erase the saved number.</li>
+        <li><b>Bill guide.</b> When you use AI, OpenAI receives your question or proposal reason and public bill excerpts. Do not include personal details. Topic preferences are stored in this browser until cleared. Audio uses your device’s speech provider.</li>
         <li><b>If you turn on email notifications:</b> your email address, kept <b>encrypted</b>, and which notifications you want and how often. We use it only to send those notifications (and the link to confirm the address), never for marketing. It is deleted when you unsubscribe from any email, remove it in your account, or delete your account; an address that is never confirmed is deleted after 7 days. Each email we send is kept for a week, then deleted.</li>
         <li>A <b>sign-in cookie</b> that keeps you signed in. We use no advertising or tracking cookies.</li>
       </ul>
@@ -58,7 +60,7 @@ export default function Privacy() {
         <li><b>Correction:</b> change how you appear in your account, or ask us to correct anything else.</li>
         <li><b>Objection:</b> hide your public activity page at any time, and unsubscribe from emails with one click from any email.</li>
         <li><b>Deletion:</b> delete your account yourself from <Link href="/account">your account</Link>. Accounts that hold a public office are closed by an administrator so that official acts stay attributable.</li>
-        <li><b>By phone:</b> text STOP to end alerts and delete your number, DATA to see what we hold, PRIVACY for this notice. The USSD menu’s “My data & privacy” also lets you delete your account.</li>
+        <li><b>By phone:</b> text STOP to end SMS alerts and delete your number, DATA to see what we hold, PRIVACY for this notice. The USSD menu’s “My data & privacy” also lets you delete your account.</li>
         <li><b>Withdrawing consent:</b> you can stop at any time by deleting your account. This does not affect what was lawfully done before.</li>
       </ul>
 

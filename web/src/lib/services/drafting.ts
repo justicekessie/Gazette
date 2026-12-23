@@ -1,3 +1,4 @@
+import { records } from "../records";
 import type { User } from "@prisma/client";
 import { db } from "../db";
 import { DomainError } from "../errors";
@@ -21,7 +22,8 @@ async function loadForDrafting(user: User, billSlug: string, clauseKey: string) 
 export async function runChecks(user: User, billSlug: string, clauseKey: string, rawText: string, opts: { useAI?: boolean } = {}) {
   const { bill } = await loadForDrafting(user, billSlug, clauseKey);
   const text = normaliseSpace(rawText);
-  const references = await db.referenceDoc.findMany();
+  const reviewed = (await records()).acts;
+  const references = reviewed.length ? reviewed.map((r,i)=>({...r,id:String(i),isSample:false})) : await db.referenceDoc.findMany({where: process.env.NODE_ENV==="production" && process.env.DEMO_MODE!=="true" ? {isSample:false} : {}});
   const outcome = await checkProposedText(
     { billTitle: bill.title, clauses: bill.clauses, clauseKey, newText: text, references },
     opts,

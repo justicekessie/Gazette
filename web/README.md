@@ -282,8 +282,8 @@ Optional: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` upload source m
 
 | Area | Status | What's needed |
 |---|---|---|
-| NIA verification | Mock provider | A contract with NIA or an approved verification service; implement `IdentityProvider` with card lookup and liveness |
-| SMS one-time codes | Logged to console | An SMS gateway in `sendOtp` (the `PhoneGateway` used for alerts can send them) |
+| NIA verification | Mock provider | A contract with NIA or an approved verification service; connect the gateway below and verify liveness |
+| SMS one-time codes | Exposed only in mock mode | Configure the approved gateway below |
 | USSD identity | Ghana Card checked with the mock provider; phone vouched for by the network | The real provider should also check with the operator that the SIM is registered to that Ghana Card |
 | Database | PostgreSQL, with migrations | Backups and point-in-time recovery on the hosted database; restrict network access |
 | Rate limiting | Per-user proposal limit only | Limits at the edge (WAF or API gateway) on sign-in and actions |
@@ -294,11 +294,39 @@ Optional: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` upload source m
 
 ## Not built yet (see PRD release plan)
 
-- WhatsApp notifications (in-app, email and SMS are built)
 - Organisation memoranda uploads
-- Ghanaian-language translations
 - AI theme clustering (themes are seeded) and the AI leadership brief
 - Voice-note proposals, and full proposals over USSD (clause votes with a reason are built)
 - Multi-clause change requests and real-time co-editing
 - Two-person approval for high-impact clauses
 - The open data API
+
+## Bill guide and parliamentary records
+
+Run `npm run db:migrate` and regenerate Prisma Client when upgrading. The new privacy notice requires renewed consent. In-flight codes from previous versions must be requested again.
+
+The home page stores one optional topic locally. Select the empty option to clear it. The bill guide reads current English text through browser speech synthesis. Local answers and impact screening use keyword matching. They can miss provisions. Readers can review the source and open the proposal editor directly.
+
+With `OPENAI_API_KEY`, signed-in users can ask questions about gazetted bills and improve a proposal reason. The guide uses `OPENAI_MODEL` with Chat Completions JSON output. It shares the entered text and selected public excerpts with OpenAI. Only results with matching quotes appear. This checks attribution, not legal reasoning. Review provider retention, add a shared edge rate limit and set spending caps before launch. The in-process limiter is per instance.
+
+### Reviewed data
+
+The server reads a JSON snapshot from `GAZETTE_RECORDS_FILE`. Set `GAZETTE_RECORDS_SHA256` to the SHA-256 hex digest of the reviewed UTF-8 file. Deploy both together. An incorrect digest or invalid schema blocks reading the snapshot. Leave both unset for an empty library. Keep the file outside the public directory.
+
+Use the Clerk's existing import workflow for bill text. After independent review against the official source, prepare a snapshot following `src/lib/records.ts`. Each array is optional. All entries need an HTTPS `source`, a public `reviewer` and an ISO calendar `date`. Except for acts, include the existing bill's `slug` and exact `version` string.
+
+| Array | Additional fields |
+| --- | --- |
+| publications | title and reference for the official publication |
+| translations | language as displayed in the reader, clause key, exact original text and reviewed summary |
+| votes | division, member, constituency and vote (For, Against, Abstained or Absent) |
+| opinions | clause key, constituency, centroid lat and lon, integer support, oppose and unsure counts |
+| acts | citation, title and text |
+
+Use only consented, deduplicated aggregate counts. Check suppression across releases and totals before publishing. Do not include identifiers or infer a constituency from a user's region. The source review establishes provenance. The checksum only detects changes. The library supplies drafting checks when loaded. The record page is at `/insights`.
+
+### Identity and alerts
+
+For live use, turn off demo mode and set `IDENTITY_PROVIDER=gateway`, `IDENTITY_GATEWAY_URL` (HTTPS origin) and `IDENTITY_GATEWAY_TOKEN` (server-only bearer token). This adapter requires an approved provider bridge. POST /verify receives pin and phone in local format. The bridge must conduct a fresh, transaction-bound liveness check, card lookup and SIM match, and return boolean verified, liveness and simMatch, a valid region and optional fullName. POST /otp receives phone and code and must return boolean accepted. Block logging of request bodies and complete provider certification before enabling the bridge.
+
+For optional WhatsApp digests configure `WHATSAPP_TOKEN`, `WHATSAPP_NUMBER_ID`, `WHATSAPP_API_VERSION` (vN.N) and `WHATSAPP_TEMPLATE` for an approved en_US template with three body counts in order of closing reminders, bill updates and proposal decisions. Users opt in with the registered number in Account. The existing reminders cron and CLI send digests. Schedule one runner. Monitor failures and the 500-account batch ceiling. API acceptance does not confirm handset delivery. A worker interruption during dispatch may lose a digest and retries after ambiguous network errors may duplicate one. In-app alerts remain available.

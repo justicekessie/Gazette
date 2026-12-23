@@ -17,6 +17,10 @@ function matchesFilter(b: HomeBill, f: F) {
 const PASSED = stageIndex("passed");
 
 export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; stats: { users: number; proposals: number; bills: number; answeredPct: number }; drafts?: ConsultationDraft[] }) {
+  const [interest,setInterest]=useState("");
+  const [left,setLeft]=useState(bills[0]?.slug??"");
+  const [right,setRight]=useState(bills[1]?.slug??"");
+  useEffect(()=>{try{setInterest(localStorage.getItem("gazette-topic")??"")}catch{}},[]);
   const [q, setQ] = useState("");
   const [f, setF] = useState<F>("all");
   const input = useRef<HTMLInputElement>(null);
@@ -73,6 +77,26 @@ export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; s
         <div><b>{fmtNum(stats.users)}</b>verified citizens</div>
         <div><b>{fmtNum(stats.proposals)}</b>citizen proposals</div>
         <div><b>{stats.answeredPct}%</b>of proposals answered</div>
+      </div>
+      <div className="guide">
+        <div className="guide-row"><strong>For you</strong>
+          <select aria-label="Preferred topic" value={interest} onChange={e=>{setInterest(e.target.value);try{localStorage.setItem("gazette-topic",e.target.value)}catch{}}}>
+            <option value="">Choose a topic on this device</option>
+            {[...new Set(bills.flatMap(b=>b.tags))].map(t=><option key={t}>{t}</option>)}
+          </select>
+          <Link href="/insights">Parliamentary record ↗</Link>
+        </div>
+        {interest&&bills.filter(b=>b.tags.includes(interest)).sort((a,b)=>Number(b.open)-Number(a.open)||a.daysLeft-b.daysLeft).slice(0,3).map(b=><p key={b.slug}><Link href={"/bills/"+b.slug}>{b.title}</Link> · {b.open?b.daysLeft+" days left":"Input closed"}</p>)}
+        {bills.length>1&&<details><summary>Compare two bills</summary>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:16}}>
+          {[left,right].map((slug,i)=>{
+            const b=bills.find(x=>x.slug===slug);
+            return b&&<section key={i}><select aria-label={"Bill "+(i+1)} value={slug} onChange={e=>(i?setRight:setLeft)(e.target.value)}>{bills.map(x=><option key={x.slug} value={x.slug}>{x.title}</option>)}</select>
+              <p>v{b.version} · {STAGES[b.stage]} · {b.clauses.length} clauses</p><p>{b.summary}</p>
+              {b.clauses.map(c=><details key={c.key}><summary>{c.num}. {c.heading}</summary>{c.text}</details>)}
+            </section>
+          })}</div>
+        </details>}
       </div>
       <div className="grid-head"><h2>{f === "all" ? "Recently gazetted" : FILTERS.find(([k]) => k === f)![1]}</h2></div>
       <div className="bill-grid">

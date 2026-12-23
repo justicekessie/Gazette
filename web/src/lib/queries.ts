@@ -47,6 +47,7 @@ export async function platformStats() {
   return { users, proposals, bills, answeredPct: proposals ? Math.round((answered / proposals) * 100) : 0 };
 }
 
+import { records } from "./records";
 export async function billView(slug: string, user: User | null) {
   const bill = await db.bill.findUnique({
     where: { slug },
@@ -125,6 +126,8 @@ export async function billView(slug: string, user: User | null) {
     canEditSummaries: await canEditSummariesFor(user, bill.slug),
     canManageThemes,
     themes: Object.fromEntries(themes.byClause),
+    translations: bill.track==="gazetted" ? (await records()).translations.filter(t=>t.slug===slug && t.version===bill.currentVersion && bill.clauses.some(c=>c.key===t.key&&c.text===t.original)) : [],
+    aiAvailable: !!user && !!process.env.OPENAI_API_KEY && bill.track==="gazetted",
     plainSummary: summaries.bill,
     clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: summaries.clauses.get(c.key) ?? null })),
     notice: bill.gazetteNotice ? { number: bill.gazetteNotice.number, documentUrl: bill.gazetteNotice.documentUrl } : null,

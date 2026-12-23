@@ -1,3 +1,4 @@
+import { deliverWhatsApp } from "@/lib/services/whatsapp";
 import { safeEqual } from "@/lib/crypto";
 import { sendClosingReminders } from "@/lib/services/notifications";
 import { purgeStaleIdentityData } from "@/lib/services/account";
@@ -17,15 +18,17 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization") ?? "";
   if (!secret || !safeEqual(auth, `Bearer ${secret}`)) return new Response("Unauthorized", { status: 401 });
+
   const sent = await sendClosingReminders();
   // Daily data minimisation (Act 843): drop old sign-in challenges and expired sessions.
   const purged = await purgeStaleIdentityData();
   // SMS: send the closing reminders just queued, retry earlier failures, drop old USSD sessions and texts.
   const sms = await dispatchSms();
   const channels = await purgeChannelData();
+  const whatsapp = await deliverWhatsApp();
   // Email: daily/weekly digests, then everything queued (closing reminders, digests, retries).
   const digests = await sendEmailDigests();
   const email = await drainEmail();
   const emailPurged = await purgeEmailData();
-  return Response.json({ sent, purged, sms, channels, digests, email, emailPurged });
+  return Response.json({ whatsapp, sent, purged, sms, channels, digests, email, emailPurged });
 }

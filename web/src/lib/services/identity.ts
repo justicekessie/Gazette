@@ -26,7 +26,10 @@ export async function startVerification(cardInput: string, phoneInput: string, c
   }
 
   const provider = identityProvider();
-  const record = await provider.lookupCard(pin);
+  if(!provider.exposesCodes && await db.verificationChallenge.count({where:{
+    createdAt:{gte:new Date(Date.now()-CHALLENGE_TTL_MS)},OR:[{ghanaCardHash:hmac(pin)},{phoneHash:hmac(phone)}]
+  }})>=5)throw new DomainError("Please wait before requesting another code.","rate_limited");
+  const record = await provider.lookupCard(pin,phone);
   if (!record) throw new DomainError("We could not verify this Ghana Card with the National Identification Authority.");
 
   const code = otpCode();
@@ -37,7 +40,7 @@ export async function startVerification(cardInput: string, phoneInput: string, c
       region: record.region,
       fullName: record.fullName,
       consentVersion: consent ? PRIVACY_NOTICE_VERSION : null,
-      codeHash: sha256(code),
+      codeHash: hmac(code),
       expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS),
     },
   });
@@ -50,11 +53,12 @@ export async function completeVerification(challengeId: string, code: string) {
   const ch = await db.verificationChallenge.findUnique({ where: { id: challengeId } });
   if (!ch || ch.completedAt || ch.expiresAt < new Date()) throw new DomainError("This code has expired. Start again.");
   if (ch.attempts >= MAX_ATTEMPTS) throw new DomainError("Too many attempts. Start again.", "rate_limited");
-  if (!safeEqual(ch.codeHash, sha256(code.trim()))) {
+  if (!safeEqual(ch.codeHash, hmac(code.trim()))) {
     await db.verificationChallenge.update({ where: { id: ch.id }, data: { attempts: { increment: 1 } } });
     throw new DomainError("That code is not right. Check the SMS and try again.");
   }
-  await db.verificationChallenge.update({ where: { id: ch.id }, data: { completedAt: new Date() } });
+  const claimed=await db.verificationChallenge.updateMany({where:{id:ch.id,completedAt:null,attempts:{lt:MAX_ATTEMPTS},expiresAt:{gt:new Date()}},data:{completedAt:new Date()}});
+  if(!claimed.count)throw new DomainError("This code has expired. Start again.");
 
   let user = await db.user.findUnique({ where: { ghanaCardHash: ch.ghanaCardHash } });
   const isNew = !user;

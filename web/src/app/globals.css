@@ -843,3 +843,25 @@ body.demo{--banner-h:31px}
 .biz-item:first-child{border-top:0}
 .biz-notes{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink-2)}
 .statement{white-space:pre-wrap;font-family:var(--serif);font-size:13.5px;line-height:1.55;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;max-height:520px;overflow:auto}
+
+.guide {
+  margin: 16px 0;
+  padding: 16px 18px;
+  border: 1px solid #b9d3c7;
+  border-radius: 12px;
+  background: color-mix(in srgb, #32926c 5%, transparent);
+  line-height: 1.55;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.guide-row,.guide form,.insights form {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.guide-row strong {margin-right:auto}
+.guide summary,details.guide>summary {cursor:pointer;font-weight:600;padding:8px 0}
+.guide details {border-top:1px solid #789b8940;margin-top:8px}
+.guide a,.insights a {text-decoration:underline;text-underline-offset:3px}
+.guide blockquote {margin:8px 0;padding:8px 14px;border-left:3px solid #55977a}
+.guide input,.insights select,.guide select {max-width:100%;min-width:0;padding:9px;border-radius:7px;border:1px solid #8faea1;color:inherit;background:inherit;font:inherit}
+.guide input {flex:1 1 200px}
+.guide small {display:block;flex-basis:100%}
+.insights {max-width:920px}
+.guide .diff {white-space:pre-wrap}

@@ -17,6 +17,7 @@ datasource db {
 /// A verified person. We never store a Ghana Card number or phone number in clear:
 /// only HMAC-SHA256 hashes keyed with APP_SECRET, used to enforce one person, one account.
 model User {
+  whatsapp WhatsAppPreference?
   id            String   @id @default(cuid())
   ghanaCardHash String   @unique
   phoneHash     String
@@ -946,4 +947,12 @@ model EmailOutbox {
 
   @@index([status, createdAt])
   @@index([userId])
+}
+
+model WhatsAppPreference {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phoneEnc String
+  consentedAt DateTime @default(now())
+  through DateTime @default(now())
 }

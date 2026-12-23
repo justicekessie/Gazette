@@ -61,7 +61,7 @@ export async function verifyCardByPhone(phone: PhoneId, cardInput: string, conse
   if (!consent) throw new DomainError("Please agree to the privacy notice first.");
   // NOTE for the production identity provider: also check with the network operator that this SIM is
   // registered to this Ghana Card (SIM registration links the two), so a card number alone is not enough.
-  const record = await identityProvider().lookupCard(pin);
+  const record = await identityProvider().lookupCard(pin,phone.local);
   if (!record) throw new DomainError("We could not verify this Ghana Card. Check the number.");
   const user = await db.$transaction(async (tx) => {
     const u = await tx.user.create({

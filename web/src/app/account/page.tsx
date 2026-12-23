@@ -1,3 +1,4 @@
+import { WhatsApp } from "./WhatsApp";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -14,7 +15,7 @@ import { EMAIL_CATEGORIES, emailSettingsView } from "@/lib/services/email";
 export const metadata: Metadata = { title: "Account and privacy" };
 export const dynamic = "force-dynamic";
 
-export default async function Account() {
+export default async function Account({searchParams}:{searchParams: Promise<{wa?:string}>}) {
   const session = await currentSession();
   const me = session && !session.needs ? session.user : null;
   if (!me) redirect("/signin?next=/account");
@@ -39,6 +40,7 @@ export default async function Account() {
     <div className="page" style={{ maxWidth: 760 }}>
       <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>ACCOUNT AND PRIVACY</div>
       <h1 style={{ margin: "4px 0 8px" }}>Your data</h1>
+      <WhatsApp userId={me.id} error={(await searchParams).wa==="error"}/>
       <p className="muted">Your rights under the Data Protection Act, 2012 (Act 843), in one place. Read the <Link href="/privacy">privacy notice</Link> for the details.</p>
 
       <section className="card" style={{ padding: 16, marginTop: 16 }}>

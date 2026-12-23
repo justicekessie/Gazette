@@ -1,4 +1,5 @@
 "use client";
+import { Guide, ImproveReason } from "@/components/Guide";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, useTransition } from "react";
@@ -283,7 +284,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                 <span className="spacer" />
                 <select className="select" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">{LANGS.map((l) => <option key={l}>{l}</option>)}</select>
               </div>
-              {lang !== "English" && <div className="lang-note"><Icon name="spark" size={14} /> <b>{lang}</b> translations are being prepared and will be checked by certified translators before they are published. The official text is the English version below.</div>}
+              <Guide key={view.version} view={view} lang={lang} select={key=>{setAsGazetted(false);select(key,{scroll:true})}} propose={view.canPropose ? key=>{select(key);onPropose()} : undefined}/>
               {plain && (
                 <div className="bill-plain">
                   {view.plainSummary && <>
@@ -591,6 +592,7 @@ function ProposeModal({ view, clauseKey, onClose, onDone }: { view: BillView; cl
       )}
       <div className="field"><label>Why? <span className="faint" style={{ fontWeight: 400 }}>— this helps drafters decide</span></label>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Explain the problem and who it affects…" /></div>
+        <ImproveReason view={view} clause={clauseKey} reason={reason} apply={setReason}/>
       {similar && (
         <div className="similar">
           <div className="ai-mark" style={{ color: "var(--gold)" }}><Icon name="spark" size={13} /> Similar proposal found</div>

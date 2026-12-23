@@ -4,7 +4,7 @@ import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
 /**
- * OpenAI is used only to turn an uploaded file into the bill structure. The key is read from the
+ * OpenAI is used to structure uploaded bills and for optional reader assistance. The key is read from the
  * server environment (OPENAI_API_KEY, set in Vercel); it is never sent to the browser.
  */
 export const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-5.4-mini";

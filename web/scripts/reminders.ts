@@ -1,3 +1,4 @@
+import { deliverWhatsApp } from "../src/lib/services/whatsapp";
 /**
  * Daily job: remind followers that public input on a bill closes within 3 days.
  * Safe to run repeatedly (each follower gets one reminder per bill).
@@ -8,4 +9,5 @@ import { sendClosingReminders } from "../src/lib/services/notifications";
 
 sendClosingReminders()
   .then((n) => console.log(`Sent ${n} closing reminder${n === 1 ? "" : "s"}.`))
+  .then(async()=>console.log("WhatsApp",await deliverWhatsApp()))
   .finally(() => db.$disconnect());
