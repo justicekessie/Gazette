@@ -899,19 +899,21 @@ h1,h2{font-family:var(--serif)}
 .footer-note::before{content:"";display:inline-block;width:16px;height:16px;vertical-align:middle;background:url(/gazette.png) center/contain no-repeat;margin-right:6px;mix-blend-mode:multiply}
 
 /* Account access */
-body:has(.access-page){background:#f5f8f5}
-body:has(.access-page) .footer-note{position:static;display:table;margin:0 auto 16px;text-align:center;background:none;border:none;pointer-events:auto}
-.access-page{min-height:calc(100svh - var(--top-h) - 56px);padding:36px 4vw;display:grid;place-items:center}
+body:has(.access-page){
+  background:#faf4e8 url(/ghana-skin.webp) center top / clamp(540px,72vw,1080px) auto repeat;
+}
+body:has(.access-page) .footer-note{position:static;display:table;margin:0 auto 16px;text-align:center;background:#fffdf8;border:none;pointer-events:auto}
+.access-page{min-height:calc(100svh - var(--top-h) - 56px);padding:64px 5vw;display:grid;place-items:center}
 .access-panel{
   width:100%;max-width:930px;display:grid;grid-template-columns:42% minmax(0,1fr);
-  background:white;border:1px solid #dbe6df;border-radius:22px;box-shadow:0 18px 55px #123b2910,0 3px 9px #123b2908;
+  background:white;border:1px solid #dbe6df;border-radius:22px;box-shadow:0 16px 48px #55321426,0 3px 9px #55321412;
 }
 .access-panel.join{max-width:1060px;grid-template-columns:36% minmax(0,1fr)}
 .access-brand{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   border-radius:21px 0 0 21px;color:var(--brand-ink);padding:36px 12px;
   background:repeating-radial-gradient(circle at 50% calc(50% - 44px),transparent 0 31px,#17663c0c 32px,transparent 33px),
-    linear-gradient(150deg,#fff6dc,#f2f8ef 43%,#ceeada);
+    linear-gradient(150deg,#fff4d9,#fffaf0 43%,#e5f1e7);
 }
 .access-brand img{mix-blend-mode:multiply}
 .access-brand strong{font:400 60px/1.1 var(--masthead);letter-spacing:normal;margin:16px 0 6px}
@@ -924,7 +926,7 @@ body:has(.access-page) .footer-note{position:static;display:table;margin:0 auto 
 .access-submit{font-size:15px;box-shadow:0 4px 10px #0751321c}
 .access-fields :is(input,select):focus{outline:3px solid var(--brand-soft);border-color:var(--brand)}
 @media(max-width:850px){
-  .access-page{padding:20px 12px}
+  .access-page{padding:48px 4vw 32px}
   .access-panel,.access-panel.join{display:block;max-width:620px}
   .access-brand{border-radius:21px 21px 0 0;flex-direction:row;gap:10px;padding:16px}
   .access-brand strong{font-size:38px;margin:0}
