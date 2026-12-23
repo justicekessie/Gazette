@@ -900,7 +900,7 @@ h1,h2{font-family:var(--serif)}
 
 /* Account access */
 body:has(.access-page){
-  background:linear-gradient(#faf4e866,#faf4e866),#faf4e8 url(/ghana-skin.webp) center top / 640px auto repeat;
+  background:linear-gradient(#faf4e866,#faf4e866),#faf4e8 url(/ghana-skin.webp) center top / 1800px auto repeat;
 }
 body:has(.access-page) .footer-note{position:static;display:table;margin:0 auto 16px;text-align:center;background:#fffdf8;border:none;pointer-events:auto}
 .access-page{min-height:calc(100svh - var(--top-h) - 56px);padding:64px 5vw;display:grid;place-items:center}
