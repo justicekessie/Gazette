@@ -22,6 +22,7 @@ it("runs only for an explicitly enabled production build with valid credentials"
   expect(await provisionAdmin({ ...env, VERCEL_ENV: "preview" })).toBe("disabled");
   expect(await provisionAdmin({ ...env, ADMIN_BOOTSTRAP_ENABLED: "false" })).toBe("disabled");
   await expect(provisionAdmin({ ...env, ADMIN_PASSWORD: "short" })).rejects.toThrow(/ADMIN_PASSWORD/);
+  await expect(provisionAdmin({ ...env, ADMIN_EMAIL: "" })).rejects.toThrow(/ADMIN_EMAIL/);
   expect(await db.user.count()).toBe(0);
 });
 it("refuses to promote a self-registered account", async () => {
@@ -43,6 +44,7 @@ it("creates exactly one administrator and requires password replacement before M
     "already configured",
     "created",
   ]);
+  expect(await provisionAdmin({ ...env, ADMIN_PASSWORD: undefined })).toBe("already configured");
   expect(await authenticate(input)).toBeNull();
   await expect(authenticate(input, input.password)).rejects.toThrow(/different/);
   expect(await db.session.count()).toBe(0);

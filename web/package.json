@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/with-db-env.mjs prisma generate && next build",
-    "vercel-build": "node scripts/with-db-env.mjs prisma generate && node scripts/with-db-env.mjs prisma migrate deploy && tsx prisma/seed.ts --on-deploy && next build && tsx scripts/bootstrap-admin.ts",
+    "vercel-build": "node scripts/vercel-build.mjs",
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "vitest run",
