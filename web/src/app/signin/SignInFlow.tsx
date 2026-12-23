@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -11,7 +12,22 @@ import { REGIONS, type Region } from "@/lib/domain";
 
 type Step = 1 | "verify" | "setup";
 
-export function SignInFlow({
+export function SignInFlow(props: React.ComponentProps<typeof AccessForm>) {
+  return (
+    <div className="access-page">
+      <div className={props.signup ? "access-panel join" : "access-panel"}>
+        <div className="access-brand">
+          <Image src="/gazette.png" width={132} height={132} priority unoptimized alt="" />
+          <strong>Gazette</strong>
+          <span>Read the bills. Shape the law.</span>
+        </div>
+        <AccessForm {...props} />
+      </div>
+    </div>
+  );
+}
+
+function AccessForm({
   signup = false,
   next,
   demo,
