@@ -19,6 +19,6 @@ export function businessStatement(plan: BusinessPlan, slugs: string[]) {
     });
   }
   if (!chosen.length) lines.push("", "No Bills are scheduled for this week.");
-  lines.push("", "Mr Speaker, I beg to present the Business Statement for the ensuing week.", "", "This is a draft prepared on Gazette from the public record. The Business Committee settles the final statement.");
+  lines.push("", "Mr Speaker, I beg to present the Business Statement for the ensuing week.", "", "This is a draft prepared on Ghazette from the public record. The Business Committee settles the final statement.");
   return lines.join("\n");
 }

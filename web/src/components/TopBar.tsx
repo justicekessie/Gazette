@@ -39,7 +39,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
     ...((await canPlanBusiness(user)) ? [{ href: "/business", label: "House business", icon: "calendar" as const, match: ["/business"] }] : []),
     { href: "/how", label: "How it works", icon: "info" as const, match: ["/how"] },
   ];
-  const initials = (user?.fullName ?? "Gazette Participant").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").slice(0, 2) || "GP";
+  const initials = (user?.fullName ?? "Ghazette Participant").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").slice(0, 2) || "GP";
   return (
     <>
       {demo && (
@@ -50,7 +50,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
         </div>
       )}
       <header className="top">
-        <Link className="logo" href="/" aria-label="Gazette home"><Image className="logo-mark" src="/gazette.png" alt="" width={36} height={36} unoptimized priority /><span>Gazette<small>Citizen legislative platform</small></span></Link>
+        <Link className="logo" href="/" aria-label="Ghazette home"><Image className="logo-mark" src="/gazette.png" alt="" width={36} height={36} unoptimized priority /><span>Ghazette<small>Citizen legislative platform</small></span></Link>
         <NavLinks links={links} />
         <div className="top-right">
           <DensitySwitch />

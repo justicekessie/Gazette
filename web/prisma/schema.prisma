@@ -1,4 +1,4 @@
-// Gazette data model (PostgreSQL).
+// Ghazette data model (PostgreSQL).
 // Enum-like fields are strings checked in code (see src/lib/domain.ts).
 
 generator client {

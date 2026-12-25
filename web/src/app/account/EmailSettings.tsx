@@ -59,7 +59,7 @@ export function EmailSettings({ enabled, address, verified, frequency, categorie
               </div>
               <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 10 }}>
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3 }} />
-                <span>I agree that Gazette keeps this address, encrypted, to send me the notifications I choose, as described in the <Link href="/privacy">privacy notice</Link>. I can unsubscribe from any email.</span>
+                <span>I agree that Ghazette keeps this address, encrypted, to send me the notifications I choose, as described in the <Link href="/privacy">privacy notice</Link>. I can unsubscribe from any email.</span>
               </label>
               <div className="row" style={{ gap: 8, marginTop: 10 }}>
                 <button className="btn primary sm" disabled={pending || !input.trim() || !consent}

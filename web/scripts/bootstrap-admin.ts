@@ -10,7 +10,7 @@ provisionAdmin(process.env)
       : /^P[0-9]{4}$/.test(error?.code)
         ? "Prisma " + error.code + ". Check the production database connection and migrations."
         : "Check APP_SECRET and database configuration.";
-    console.error("Error: [Gazette] Administrator provisioning failed. " + reason);
+    console.error("Error: [Ghazette] Administrator provisioning failed. " + reason);
     process.exitCode = 1;
   })
   .finally(() => db.$disconnect());

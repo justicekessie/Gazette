@@ -5,11 +5,11 @@ import { finishTwoFactorSetup, startTwoFactorSetup } from "@/app/actions";
 /** Show recovery codes once, with copy and download. */
 export function RecoveryCodes({ codes, onDone, doneLabel = "I have saved these codes" }: { codes: string[]; onDone: () => void; doneLabel?: string }) {
   const [copied, setCopied] = useState(false);
-  const text = `Gazette recovery codes\nEach code works once. Keep them somewhere safe, away from your phone.\n\n${codes.join("\n")}\n`;
+  const text = `Ghazette recovery codes\nEach code works once. Keep them somewhere safe, away from your phone.\n\n${codes.join("\n")}\n`;
   const download = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    a.download = "gazette-recovery-codes.txt";
+    a.download = "ghazette-recovery-codes.txt";
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -30,7 +30,7 @@ export function RecoveryCodes({ codes, onDone, doneLabel = "I have saved these c
 }
 
 /**
- * Add Gazette to an authenticator app: QR code (or key to type), confirm with the first code, then
+ * Add Ghazette to an authenticator app: QR code (or key to type), confirm with the first code, then
  * show the recovery codes. Used on the sign-in page (required setup) and on the account page.
  */
 export function TwoFactorSetup({ onDone, intro, footer, replace }: { onDone: () => void; intro?: ReactNode; footer?: ReactNode; replace?: { needsProof: boolean } }) {
@@ -59,7 +59,7 @@ export function TwoFactorSetup({ onDone, intro, footer, replace }: { onDone: () 
   if (!setup && replace)
     return (
       <form onSubmit={(e) => { e.preventDefault(); begin(); }}>
-        <p style={{ margin: "4px 0 12px" }}>Add Gazette to the authenticator app on your new phone. Your old phone keeps working until the new one is confirmed, and you get a fresh set of recovery codes.</p>
+        <p style={{ margin: "4px 0 12px" }}>Add Ghazette to the authenticator app on your new phone. Your old phone keeps working until the new one is confirmed, and you get a fresh set of recovery codes.</p>
         {replace.needsProof && (
           <div className="field"><label htmlFor="tf-proof">A code from your current app, or one of your recovery codes</label>
             <input id="tf-proof" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} value={proof} onChange={(e) => setProof(e.target.value)} style={{ fontFamily: "ui-monospace,Menlo,monospace" }} autoFocus /></div>
@@ -85,10 +85,10 @@ export function TwoFactorSetup({ onDone, intro, footer, replace }: { onDone: () 
     <form onSubmit={(e) => { e.preventDefault(); confirm(); }}>
       <ol style={{ paddingLeft: 18, margin: "4px 0 12px", lineHeight: 1.6 }}>
         <li>In your authenticator app, add an account and scan this code.</li>
-        <li>Enter the 6-digit code the app shows for Gazette.</li>
+        <li>Enter the 6-digit code the app shows for Ghazette.</li>
       </ol>
       <div style={{ textAlign: "center" }}>
-        <img src={setup.qr} width={220} height={220} alt="QR code to add Gazette to an authenticator app" style={{ imageRendering: "pixelated", border: "1px solid var(--line, #ddd)", borderRadius: 8 }} />
+        <img src={setup.qr} width={220} height={220} alt="QR code to add Ghazette to an authenticator app" style={{ imageRendering: "pixelated", border: "1px solid var(--line, #ddd)", borderRadius: 8 }} />
       </div>
       <details style={{ margin: "8px 0", fontSize: 13 }}>
         <summary>Can’t scan? Type this key instead</summary>

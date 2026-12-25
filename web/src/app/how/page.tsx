@@ -14,7 +14,7 @@ export default function How() {
     <div className="how">
       <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>HOW IT WORKS</div>
       <h1>Open to every citizen. Orderly enough for Parliament.</h1>
-      <p className="muted" style={{ fontSize: 16, maxWidth: 760 }}>Gazette works like modern software collaboration: anyone can raise an issue, only appointed contributors can propose edits to the text, and only the committee handling the bill can accept them. The final say stays with the House at the Consideration Stage.</p>
+      <p className="muted" style={{ fontSize: 16, maxWidth: 760 }}>Ghazette works like modern software collaboration: anyone can raise an issue, only appointed contributors can propose edits to the text, and only the committee handling the bill can accept them. The final say stays with the House at the Consideration Stage.</p>
       <div className="flow">
         {[["Gazetted", "Published before first reading"], ["Public input", "Participants propose and support"], ["Committee", "Themes grouped and briefed"], ["Drafting", "Appointed contributors open change requests"], ["Merge review", "Clerk’s panel decides, with reasons"], ["Consideration", "House votes on the recommended text"], ["Passed & assent", "Published with full history"]].map(([h, p]) => (
           <div key={h}><b>{h}</b><span className="muted">{p}</span></div>

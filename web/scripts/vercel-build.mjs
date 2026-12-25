@@ -10,11 +10,11 @@ const steps = [
 ];
 
 for (const [label, command, ...args] of steps) {
-  console.log("[Gazette] Starting " + label);
+  console.log("[Ghazette] Starting " + label);
   const result = spawnSync(command, args, { stdio: "inherit", shell: process.platform === "win32" });
   if (result.status !== 0) {
     const reason = result.error?.code ?? result.signal ?? "exit " + result.status;
-    console.error("Error: [Gazette] " + label + " failed (" + reason + "). See the preceding build output.");
+    console.error("Error: [Ghazette] " + label + " failed (" + reason + "). See the preceding build output.");
     process.exit(result.status ?? 1);
   }
 }

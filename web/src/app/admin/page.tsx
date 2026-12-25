@@ -25,14 +25,14 @@ export default async function Administration() {
           <button className="btn primary">Sign out and switch accounts</button>
         </form>
         <p>
-          <Link href="/">Back to Gazette</Link>
+          <Link href="/">Back to Ghazette</Link>
         </p>
       </main>
     );
   return (
     <main className="page">
       <span className="faint">ADMINISTRATION · READ ONLY</span>
-      <h1>Gazette overview</h1>
+      <h1>Ghazette overview</h1>
       <h2>Accounts and access</h2>
       <div className="stats-strip">
         <div>

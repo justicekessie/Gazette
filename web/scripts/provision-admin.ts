@@ -32,7 +32,7 @@ export async function provisionAdmin(env: NodeJS.ProcessEnv) {
     const admin = await tx.user.create({
       data: {
         role: "admin",
-        fullName: "Gazette Administrator",
+        fullName: "Ghazette Administrator",
         region: "Unspecified",
         profilePublic: false,
         verifiedAt: null,

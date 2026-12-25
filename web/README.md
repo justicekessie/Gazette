@@ -1,6 +1,6 @@
-# Gazette web app
+# Ghazette web app
 
-The working application behind the [Gazette PRD](../docs/PRD.md). Citizens register with an email and password, read gazetted bills clause by clause and propose or support changes. Appointed drafters turn proposals into change requests, checked for contradictions. The Merge Panel decides each change with a public reason, and every merge creates a new hash-chained version of the bill. Leadership gets a dashboard and appoints drafters.
+The working application behind the [Ghazette PRD](../docs/PRD.md). Citizens register with an email and password, read gazetted bills clause by clause and propose or support changes. Appointed drafters turn proposals into change requests, checked for contradictions. The Merge Panel decides each change with a public reason, and every merge creates a new hash-chained version of the bill. Leadership gets a dashboard and appoints drafters.
 
 The interactive design reference is [`../prototype/index.html`](../prototype/index.html). The app uses the same design system, including the Compact / Comfortable density switch and the phone layouts.
 
@@ -171,7 +171,7 @@ Emails are written to an outbox inside the transaction that caused them (`EmailO
 |---|---|
 | `EMAIL_PROVIDER` | `resend` (or `brevo`) |
 | `RESEND_API_KEY` | API key (or `BREVO_API_KEY` for Brevo) |
-| `EMAIL_FROM` | e.g. `Gazette <alerts@your-domain>`, on the verified domain |
+| `EMAIL_FROM` | e.g. `Ghazette <alerts@your-domain>`, on the verified domain |
 | `EMAIL_REPLY_TO` | Optional |
 | `PUBLIC_SITE_URL` | Optional; base URL for links (defaults to the Vercel production domain) |
 

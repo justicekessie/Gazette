@@ -1,4 +1,4 @@
-/* Gazette design system — carried over from prototype/index.html. */
+/* Ghazette design system — carried over from prototype/index.html. */
 
 :root{
   --bg:#ffffff; --surface:#f7f8f7; --surface-2:#eff2f0; --line:#e5e8e6; --line-strong:#d3d8d5;
@@ -883,7 +883,7 @@ body.demo{--banner-h:31px}
 .access-submit{width:100%;margin-top:18px;height:44px}
 @media(max-width:560px){.registration .access-fields{grid-template-columns:1fr}.auth-card.access{margin:16px 10px;padding:18px}.access-fields input{font-size:16px}}
 
-/* Gazette masthead and chapter markers */
+/* Ghazette masthead and chapter markers */
 h1,h2{font-family:var(--serif)}
 :root{
   --gazette-stripe:linear-gradient(90deg,#da142d 33.333%,#f4bd15 33.333% 66.667%,#00754a 66.667%);

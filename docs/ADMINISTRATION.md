@@ -1,4 +1,4 @@
-# Gazette administration plan
+# Ghazette administration plan
 
 ## 1. Read-only operations dashboard (implemented)
 
@@ -8,7 +8,7 @@ At /admin, show account totals, temporary sign-in locks, two-factor adoption, pu
 
 Use the Production environment only. No admin URL variable is needed. Keep the existing database connection and APP_SECRET stable. Use the web root and the repository's `npm run vercel-build` command. Ensure Vercel exposes the system variable `VERCEL_ENV` and disable demo seeding on the live database.
 
-1. Set `ADMIN_EMAIL` to a private email address you control that has never been registered with Gazette. Do not use Sign Up for this address.
+1. Set `ADMIN_EMAIL` to a private email address you control that has never been registered with Ghazette. Do not use Sign Up for this address.
 2. Set `ADMIN_PASSWORD` as a sensitive variable to a unique, randomly generated temporary password of 16–128 characters. Store it securely until the first sign-in. Set `ADMIN_BOOTSTRAP_ENABLED=true`.
 3. Redeploy Production. After the build, look for `Administrator bootstrap created` in the deployment log. Preview builds and deployments without the explicit flag skip provisioning.
 4. Open `/admin`. If you see Access denied, switch accounts. Enter the administrator email and temporary password. Choose a different password of 12–128 characters, enrol an authenticator and save the recovery codes privately.

@@ -18,7 +18,7 @@ export function SignInFlow(props: React.ComponentProps<typeof AccessForm>) {
       <div className={props.signup ? "access-panel join" : "access-panel"}>
         <div className="access-brand">
           <Image src="/gazette.png" width={132} height={132} priority unoptimized alt="" />
-          <strong>Gazette</strong>
+          <strong>Ghazette</strong>
           <span>Read the bills. Shape the law.</span>
         </div>
         <AccessForm {...props} />
@@ -90,7 +90,7 @@ function AccessForm({
           <Icon name="check" size={32} />
         </div>
         <h1>You’re signed in</h1>
-        <p className="muted">Continue to Gazette.</p>
+        <p className="muted">Continue to Ghazette.</p>
         <Link className="btn primary" href={next} style={{ marginTop: 8 }}>
           Continue
         </Link>
@@ -129,7 +129,7 @@ function AccessForm({
             <p className="muted" style={{ margin: "4px 0 12px" }}>
               {useRecovery
                 ? "Enter one of the recovery codes you saved when you set up two-factor sign-in. Each code works once."
-                : "Open your authenticator app and enter the 6-digit code for Gazette."}
+                : "Open your authenticator app and enter the 6-digit code for Ghazette."}
             </p>
             <div className="field">
               <label htmlFor="mfa">{useRecovery ? "Recovery code" : "Authenticator code"}</label>
@@ -218,7 +218,7 @@ function AccessForm({
       )}
       {step === 1 && (
         <>
-          <h1>{admin ? "Administrator sign in" : signup ? "Create your account" : "Sign in to Gazette"}</h1>
+          <h1>{admin ? "Administrator sign in" : signup ? "Create your account" : "Sign in to Ghazette"}</h1>
           <p className="muted">
             {admin
               ? "Use your administrator email and password. An authenticator is required for dashboard access."
@@ -400,7 +400,7 @@ function AccessForm({
           </form>
           {!admin && (
             <p>
-              {signup ? "Already registered?" : "New to Gazette?"}{" "}
+              {signup ? "Already registered?" : "New to Ghazette?"}{" "}
               <Link href={(signup ? "/signin" : "/signup") + "?next=" + encodeURIComponent(next)}>
                 {signup ? "Sign in" : "Sign up"}
               </Link>

@@ -11,7 +11,7 @@ export function ConfirmEmail({ token }: { token: string }) {
   if (state === "invalid") return <p>This link is not valid any more (it may have been used already). Check <Link href="/account#email">your account</Link>.</p>;
   return (
     <>
-      <p>Press the button to start getting Gazette notifications at this address.</p>
+      <p>Press the button to start getting Ghazette notifications at this address.</p>
       <button className="btn primary" disabled={pending} onClick={() => start(async () => setState(await confirmEmailAction(token)))}>Confirm my email</button>
     </>
   );

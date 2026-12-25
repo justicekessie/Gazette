@@ -83,7 +83,7 @@ export function verifyTotp(secretB32: string, code: string, opts: { now?: number
 }
 
 /** The otpauth:// link that authenticator apps read from the QR code. */
-export function otpauthUri(secretB32: string, account: string, issuer = "Gazette"): string {
+export function otpauthUri(secretB32: string, account: string, issuer = "Ghazette"): string {
   const label = encodeURIComponent(`${issuer}:${account}`);
   const q = new URLSearchParams({ secret: secretB32, issuer, algorithm: "SHA1", digits: String(TOTP_DIGITS), period: String(TOTP_PERIOD_S) });
   return `otpauth://totp/${label}?${q.toString()}`;

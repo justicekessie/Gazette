@@ -119,7 +119,7 @@ export function Guide({
         ))}
       <details>
         <summary>
-          {view.aiAvailable ? "Ask Gazette AI" : "Find answers in the bill"} · How could this affect me?
+          {view.aiAvailable ? "Ask Ghazette AI" : "Find answers in the bill"} · How could this affect me?
         </summary>
         <form
           onSubmit={(e) => {
@@ -160,7 +160,7 @@ export function Guide({
               : "Local search uses the current bill and available summaries. AI requires sign-in and provider setup."}
           </small>
           <button className="btn primary" disabled={busy || (!question.trim() && audience === "Everyone")}>
-            {busy ? "Checking…" : view.aiAvailable ? "Ask Gazette AI" : "Find clauses"}
+            {busy ? "Checking…" : view.aiAvailable ? "Ask Ghazette AI" : "Find clauses"}
           </button>
         </form>
         <div aria-live="polite">

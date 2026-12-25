@@ -151,7 +151,7 @@ export async function queueBillAlert(tx: Tx, billId: string, body: string) {
 /** The alert text when the Clerk records a step in the House. */
 export function stageAlertText(bill: { title: string; slug: string }, stage: string, occurredAt: Date) {
   const title = bill.title.length > 70 ? `${bill.title.slice(0, 67)}...` : bill.title;
-  return `Gazette: ${title} reached ${stageLabel(stage)} on ${occurredAt.toISOString().slice(0, 10)}. ${siteLink(`/bills/${bill.slug}`)} Reply STOP to end alerts.`;
+  return `Ghazette: ${title} reached ${stageLabel(stage)} on ${occurredAt.toISOString().slice(0, 10)}. ${siteLink(`/bills/${bill.slug}`)} Reply STOP to end alerts.`;
 }
 
 const MAX_ATTEMPTS = 3;
@@ -211,10 +211,10 @@ export async function handleInboundSms(msg: InboundSms) {
     if (["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(word)) {
       const r = await deletePhoneData(tx, phone.hash);
       reply = r.contact
-        ? "Gazette: alerts stopped and your number deleted from our alert list. To delete your account too, use the USSD menu or the website."
-        : "Gazette: this number gets no alerts from us.";
+        ? "Ghazette: alerts stopped and your number deleted from our alert list. To delete your account too, use the USSD menu or the website."
+        : "Ghazette: this number gets no alerts from us.";
     } else if (word === "PRIVACY") {
-      reply = `Gazette keeps a coded fingerprint of your number, your region and your votes. For alerts we keep your number, encrypted, until you text STOP. Full notice: ${siteLink("/privacy")}`;
+      reply = `Ghazette keeps a coded fingerprint of your number, your region and your votes. For alerts we keep your number, encrypted, until you text STOP. Full notice: ${siteLink("/privacy")}`;
     } else if (word === "DATA") {
       reply = await phoneDataSummary(phone.hash, tx);
     } else {
@@ -227,7 +227,7 @@ export async function handleInboundSms(msg: InboundSms) {
 
 export function helpText() {
   const code = process.env.USSD_CODE?.trim();
-  return `Gazette: read bills before Parliament and vote on clauses${code ? ` by dialling ${code}` : ""}. Text STOP to end alerts, DATA to see what we hold, PRIVACY for our notice.`;
+  return `Ghazette: read bills before Parliament and vote on clauses${code ? ` by dialling ${code}` : ""}. Text STOP to end alerts, DATA to see what we hold, PRIVACY for our notice.`;
 }
 
 /** Short summary of everything we hold for a phone, fit for one or two texts. */
@@ -242,7 +242,7 @@ export async function phoneDataSummary(hash: string, tx: Tx = db) {
     parts.push(`${accounts.length === 1 ? "1 account" : `${accounts.length} accounts`} (${accounts.map((a) => a.region).join(", ")}), ${votes} clause vote${votes === 1 ? "" : "s"}`);
   } else parts.push("No account");
   parts.push(contact ? `SMS alerts for ${contact.subscriptions.length} bill${contact.subscriptions.length === 1 ? "" : "s"}` : "No SMS alerts");
-  return `Gazette holds: ${parts.join("; ")}. Card and phone are kept only as coded fingerprints. Full download: ${siteLink("/account")}`;
+  return `Ghazette holds: ${parts.join("; ")}. Card and phone are kept only as coded fingerprints. Full download: ${siteLink("/account")}`;
 }
 
 /* ---------- housekeeping ---------- */

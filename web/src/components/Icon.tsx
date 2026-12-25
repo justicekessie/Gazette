@@ -1,4 +1,4 @@
-/** Stroke icons (24×24), drawn for Gazette. */
+/** Stroke icons (24×24), drawn for Ghazette. */
 const ICONS = {
   search: `<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>`,
   bell: `<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>`,

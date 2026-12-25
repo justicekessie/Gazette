@@ -59,7 +59,7 @@ export interface UssdReply { text: string; end: boolean }
 /** Handle one USSD request. `text` is the provider's cumulative input ("1*2*3"). */
 export async function handleUssd(provider: string, req: { sessionId: string; phone: string; text: string }): Promise<UssdReply> {
   const phone = phoneId(req.phone);
-  if (!phone) return { text: "Gazette is for Ghanaian mobile numbers.", end: true };
+  if (!phone) return { text: "Ghazette is for Ghanaian mobile numbers.", end: true };
 
   const row = await db.ussdSession.findUnique({ where: { id: req.sessionId } });
   if (row && row.phoneHash !== phone.hash) return { text: "Session error. Please dial again.", end: true };
@@ -152,7 +152,7 @@ async function handle(ctx: Ctx, input: string): Promise<UssdReply | null> {
 
   if (input === "00") { st.stack = [{ s: "home" }]; return null; }
   if (input === "0") {
-    if (cur.s === "home") return { text: "Thank you for taking part in Gazette.", end: true };
+    if (cur.s === "home") return { text: "Thank you for taking part in Ghazette.", end: true };
     pop(st);
     return null;
   }
@@ -290,7 +290,7 @@ async function handle(ctx: Ctx, input: string): Promise<UssdReply | null> {
     case "deleteConfirm":
       if (n === 1 && ctx.user) {
         await deleteAccount(ctx.user, "DELETE");
-        return { text: "Your Gazette account is deleted. Published contributions stay on the record as by Former participant.", end: true };
+        return { text: "Your Ghazette account is deleted. Published contributions stay on the record as by Former participant.", end: true };
       }
       pop(st);
       return null;
@@ -308,7 +308,7 @@ async function verifyCardByPhoneConsent(user: User) {
 }
 
 function privacySms() {
-  return `Gazette privacy: we keep coded fingerprints of your Ghana Card and phone, your region and your votes. Alert numbers are kept encrypted until you text STOP. Full notice: ${siteLink("/privacy")}`;
+  return `Ghazette privacy: we keep coded fingerprints of your Ghana Card and phone, your region and your votes. Alert numbers are kept encrypted until you text STOP. Full notice: ${siteLink("/privacy")}`;
 }
 
 const STANCE_LABEL: Record<VoteStance, string> = { support: "Support", oppose: "Oppose", unsure: "Unsure" };
@@ -369,7 +369,7 @@ async function render(ctx: Ctx): Promise<UssdReply> {
     case "home": {
       const opts = ["1 Bills & clause votes", "2 My SMS alerts", "3 My region", "4 My data & privacy"];
       if (ctx.accounts.length) opts.push("5 Use another Ghana Card");
-      return con(["Gazette: bills before Parliament"], [...opts, "0 Exit"]);
+      return con(["Ghazette: bills before Parliament"], [...opts, "0 Exit"]);
     }
     case "bills": {
       const bills = await activeBills();

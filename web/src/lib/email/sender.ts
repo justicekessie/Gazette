@@ -7,7 +7,7 @@
  *   EMAIL_PROVIDER=resend  RESEND_API_KEY=re_...      (https://resend.com)
  *   EMAIL_PROVIDER=brevo   BREVO_API_KEY=xkeysib-...  (https://brevo.com)
  *   EMAIL_PROVIDER=console                            (logs instead of sending; development only)
- *   EMAIL_FROM="Gazette <alerts@your-domain>"         (a sender on a domain verified with the provider)
+ *   EMAIL_FROM="Ghazette <alerts@your-domain>"         (a sender on a domain verified with the provider)
  *   EMAIL_REPLY_TO="help@your-domain"                 (optional)
  */
 
@@ -34,7 +34,7 @@ export interface EmailSender {
   send(msg: OutgoingEmail): Promise<EmailResult>;
 }
 
-/** "Gazette <alerts@example.org>" → { name: "Gazette", email: "alerts@example.org" }. */
+/** "Ghazette <alerts@example.org>" → { name: "Ghazette", email: "alerts@example.org" }. */
 export function parseAddress(from: string): { name?: string; email: string } {
   const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
   return m ? { name: m[1].trim() || undefined, email: m[2].trim() } : { email: from.trim() };
@@ -75,7 +75,7 @@ export class BrevoSender implements EmailSender {
     try {
       const r = await post("https://api.brevo.com/v3/smtp/email", { "api-key": this.opts.apiKey }, {
         sender: parseAddress(this.opts.from), to: [{ email: msg.to }], subject: msg.subject, textContent: msg.text, htmlContent: msg.html,
-        headers: { ...(msg.headers ?? {}), ...(msg.idempotencyKey ? { "X-Gazette-Id": msg.idempotencyKey } : {}) },
+        headers: { ...(msg.headers ?? {}), ...(msg.idempotencyKey ? { "X-Ghazette-Id": msg.idempotencyKey } : {}) },
         ...(this.opts.replyTo ? { replyTo: parseAddress(this.opts.replyTo) } : {}),
       });
       if (r.status >= 200 && r.status < 300) return { ok: true, providerId: typeof r.json?.messageId === "string" ? r.json.messageId : undefined };

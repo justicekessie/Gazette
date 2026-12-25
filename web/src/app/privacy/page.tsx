@@ -16,8 +16,8 @@ export default function Privacy() {
   return (
     <div className="page prose" style={{ maxWidth: 760 }}>
       <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>PRIVACY NOTICE · VERSION {PRIVACY_NOTICE_VERSION}</div>
-      <h1 style={{ margin: "4px 0 8px" }}>How Gazette handles your personal data</h1>
-      <p className="muted">Gazette lets people in Ghana read bills and take part in making them. This notice explains what we collect, why, and the rights you have under the Data Protection Act, 2012 (Act 843). We ask you to agree to it when you create an account, and again if it changes.</p>
+      <h1 style={{ margin: "4px 0 8px" }}>How Ghazette handles your personal data</h1>
+      <p className="muted">Ghazette lets people in Ghana read bills and take part in making them. This notice explains what we collect, why, and the rights you have under the Data Protection Act, 2012 (Act 843). We ask you to agree to it when you create an account, and again if it changes.</p>
 
       <h2>Who is responsible</h2>
       <p>The data controller is {controller}.{dpc ? ` Registered with the Data Protection Commission, number ${dpc}.` : " Registration with the Data Protection Commission will be shown here."}
@@ -33,7 +33,7 @@ export default function Privacy() {
         <li><b>Clause votes:</b> whether you support, oppose or are unsure about a clause, any short reason you add, and whether you voted on the web, by USSD or by SMS.</li>
         <li><b>Official capacities</b> you hold, such as being an MP or representing an organisation, once verified.</li>
         <li><b>Records of actions</b> in our audit log, such as when you verified your account or changed your privacy settings.</li>
-        <li><b>If you use Gazette by USSD or SMS:</b> the mobile network tells us your number. We look you up by its coded fingerprint only. If you ask for SMS alerts on a bill, we keep your number <b>encrypted</b>, only to send those alerts, until you text STOP or delete your data. A text you ask for (a clause, a summary, this notice) keeps your number encrypted until it is sent and for a week afterwards, then it is deleted. Menu progress in a USSD session is deleted after 30 minutes.</li>
+        <li><b>If you use Ghazette by USSD or SMS:</b> the mobile network tells us your number. We look you up by its coded fingerprint only. If you ask for SMS alerts on a bill, we keep your number <b>encrypted</b>, only to send those alerts, until you text STOP or delete your data. A text you ask for (a clause, a summary, this notice) keeps your number encrypted until it is sent and for a week afterwards, then it is deleted. Menu progress in a USSD session is deleted after 30 minutes.</li>
         <li><b>Clause votes</b> and any reason you give with them, whether on the website or by USSD.</li>
         <li><b>Two-factor sign-in,</b> if you turn it on (it is required for officials, MPs and office holders): the key your authenticator app shares with us, kept <b>encrypted</b>, and your recovery codes, kept only as coded fingerprints. Both are deleted if you turn it off or delete your account.</li>
         <li><b>WhatsApp alerts.</b> If you opt in, we encrypt your registered phone number and share it and notification counts with Meta. Turn alerts off in Account to erase the saved number.</li>

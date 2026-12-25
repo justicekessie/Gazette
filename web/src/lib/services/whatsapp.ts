@@ -27,7 +27,7 @@ export async function setWhatsapp(userId: string, input: string | null) {
   return true;
 }
 
-// A single approved template carries counts only. Political preferences stay in Gazette.
+// A single approved template carries counts only. Political preferences stay in Ghazette.
 export async function deliverWhatsApp(budget = 20000) {
   let sent = 0,
     failed = 0;
