@@ -2695,3 +2695,68 @@ table.vs td b{display:block;margin-bottom:6px}
 .am .dr-k-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .am .dr-checks .dr-k{display:flex;align-items:center;gap:6px;color:var(--violet,#5b3fb5)}
 .am .ws-right{align-self:stretch}
+/* ===== Committee desk (redesign) ===== */
+.cm .cm-k{display:block;font:600 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#8a7440}
+.cm-h{display:flex;align-items:baseline;gap:12px;padding-bottom:8px;margin-bottom:12px;border-bottom:1px solid var(--ink)}
+.cm-h h2{font:400 22px/1.2 var(--serif);margin:0}
+.cm-h span{margin-left:auto;font:italic 400 13.5px var(--serif);color:var(--muted)}
+.cm-business{margin-bottom:28px}
+.cm-bill{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;padding:16px 20px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--desk-ink)}
+.cm-bill h3{font:400 20px/1.25 var(--serif);margin:4px 0 12px}
+.cm-bill h3 a{color:var(--ink)}
+.cm-track{list-style:none;display:flex;margin:0;padding:0}
+.cm-track li{flex:1;position:relative;padding-top:18px;font-size:11.5px;color:var(--muted);text-align:center;min-width:0}
+.cm-track li i{position:absolute;top:0;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:1.5px solid var(--line-strong);background:var(--panel);box-sizing:border-box;z-index:1}
+.cm-track li::before{content:"";position:absolute;top:5px;left:-50%;width:100%;height:2px;background:var(--line)}
+.cm-track li:first-child::before{display:none}
+.cm-track li.done{color:var(--ink)}
+.cm-track li.done i{background:var(--brand);border-color:var(--brand)}
+.cm-track li.done::before{background:var(--brand)}
+.cm-track li.now{color:var(--ink);font-weight:600}
+.cm-track li.now i{background:var(--gilt);border-color:var(--gilt);box-shadow:0 0 0 4px var(--gilt-soft)}
+.cm-bill-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;justify-content:center;text-align:right}
+.cm-due{font:400 15px var(--serif)}
+.cm-due.late{color:var(--red);font-weight:600} .cm-due.soon{color:#9a6b00} .cm-due.ok{color:var(--brand)}
+.cm-counts{font-size:12px;color:var(--muted)}
+.cm-bill-side .btn{margin-top:4px;border-radius:2px}
+.cm-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
+.cm-grid>*{min-width:0}
+.cm-record{border:1px solid var(--desk-ink);background:var(--vellum);margin-bottom:28px}
+.cm-record-bar{display:flex;align-items:center;gap:16px;padding:8px 10px 8px 18px;background:var(--desk-ink);border-bottom:1px solid var(--gilt)}
+.cm-record-bar .cm-k{color:var(--gilt)}
+.cm-tabs{display:flex;border:1px solid #3a3f45;margin-left:auto}
+.cm-tabs button{border:0;background:none;color:#d9d4c7;font:500 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;cursor:pointer}
+.cm-tabs button:hover{color:#fff}
+.cm-tabs button.on{background:var(--gilt);color:var(--desk-ink)}
+.cm-record-body{padding:14px 20px 16px}
+.cm-record-sub{margin:0 0 4px;font:italic 400 15px var(--serif);color:var(--ink-2)}
+.cm-record .cd-grid textarea{font:400 15px/1.6 var(--serif)}
+.cm-record-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--vellum-edge)}
+.cm-record-foot .btn{margin-left:auto;border-radius:2px}
+.cm-check{display:flex;align-items:center;gap:6px;font-size:13px}
+.cm-note{font:italic 400 13px var(--serif);color:var(--muted)}
+.cm-minute{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.cm-minute-body{flex:1;min-width:0}
+.cm-minute-top{display:flex;align-items:center;gap:10px}
+.cm-quorum{margin-left:auto;font:600 10px var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border:1.5px solid currentColor;transform:rotate(-2deg)}
+.cm-quorum.yes{color:var(--brand)} .cm-quorum.no{color:var(--red)}
+.cm-agenda{margin:6px 0 4px;font:400 16.5px/1.45 var(--serif)}
+.cm-present{margin:0 0 4px;font-size:12.5px;color:var(--ink-2)}
+.cm-present span{font:600 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:8px}
+.cm-text{margin:6px 0 0;padding-left:12px;border-left:2px solid var(--gilt-soft);font:400 14.5px/1.6 var(--serif);color:var(--ink-2)}
+.cm-side{display:flex;flex-direction:column;gap:24px}
+.cm-reg .cm-h h2{font-size:18px}
+.cm-ev,.cm-ext{padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.cm-ev b,.cm-ext b{font:400 15.5px/1.3 var(--serif)}
+.cm-ev p,.cm-ext p{margin:0;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.cm-ev-top{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted)}
+.cm-tag{font:600 9.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border:1px solid currentColor}
+.cm-tag.memorandum{color:#1d4f91} .cm-tag.hearing{color:#8a6a1a}
+.cm-tag.ext-pending{color:#9a6b00} .cm-tag.ext-granted{color:var(--brand)} .cm-tag.ext-refused{color:var(--red)}
+.cm-bill-ref{font:italic 400 12.5px var(--serif);color:var(--muted)}
+.cm-decl{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.cm-decl b{font:400 15px var(--serif)}
+.cm-decl em{font:italic 400 12.5px var(--serif);color:var(--muted)}
+.cm-ext .cm-note{font-size:12.5px}
+@media (max-width:1000px){.cm-grid{grid-template-columns:1fr}.cm-bill{grid-template-columns:1fr}.cm-bill-side{align-items:flex-start;text-align:left}}
+@media (max-width:640px){.cm-record-bar{flex-wrap:wrap}.cm-tabs{margin-left:0;width:100%}.cm-tabs button{flex:1;padding:7px 4px}.cm-track li{font-size:10px}}
