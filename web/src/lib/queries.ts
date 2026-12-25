@@ -31,7 +31,9 @@ export async function homeBills() {
   const pmap = new Map(participants.map((r) => [r.billId, Number(r.n)]));
   const bills = found.sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage));
   return bills.map((b) => ({
-    slug: b.slug, title: b.title, summary: b.summary, stage: stageIndex(b.stage), tags: b.tags.split(",").filter(Boolean),
+    id: b.id, slug: b.slug, title: b.title, summary: b.summary, stage: stageIndex(b.stage), tags: b.tags.split(",").filter(Boolean),
+    sponsor: b.sponsor, committee: b.committee, urgent: b.urgent,
+    gazettedAt: b.gazettedAt?.toISOString() ?? null, firstReadingAt: b.firstReadingAt?.toISOString() ?? null, closesAt: b.inputClosesAt?.toISOString() ?? null,
     version: b.currentVersion, clauses: b.clauses, proposals: b._count.proposals, participants: pmap.get(b.id) ?? 0,
     ...windowInfo(b),
   }));

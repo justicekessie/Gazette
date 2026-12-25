@@ -221,6 +221,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
                 <><span>Sponsor <b>{view.sponsor}</b></span><span>Gazetted <b>{fmtDate(view.gazettedAt)}</b>{view.notice && <> · {view.notice.documentUrl ? <a href={view.notice.documentUrl} target="_blank" rel="noreferrer">{view.notice.number}</a> : view.notice.number}</>}</span>
                 <span>First reading <b>{view.firstReadingAt ? fmtDate(view.firstReadingAt) : "Not yet set"}</b></span><span>Version <b>v{view.version}</b></span></>
               )}
+              <span className="bill-links"><Link href={`/bills/${view.slug}/for-me`}>What it means for me</Link> · <Link href={`/compare?bill=${view.slug}`}>Compare versions</Link>{!view.draft && <> · <Link href={`/compare?bill=${view.slug}&mode=law`}>Existing law</Link></>}</span>
             </div>
             <div className="stage-mobile">Stage {view.stage + 1} of {view.stages.length} · <b>{view.stages[view.stage]}</b>{view.open ? ` · ${view.daysLeft} days left` : ""}</div>
             <div className="stepper">{view.stages.map((s, i) => <div key={s} className={`step ${i < view.stage ? "done" : i === view.stage ? "now" : ""}`}>{s}</div>)}</div>

@@ -7,16 +7,31 @@ import { Icon, type IconName } from "./Icon";
 
 type L = { href: string; label: string; icon: IconName; match: string[]; count?: number };
 
-export function NavLinks({ links }: { links: L[] }) {
+/** Pages where officials work. On these the header turns into the dark desk bar. */
+export const DESK_PATHS = ["/drafts", "/drafting", "/import", "/clerk", "/merge", "/speaker", "/dashboard", "/business", "/moderation", "/admin", "/audit"];
+export const isDeskPath = (path: string) => DESK_PATHS.some((p) => path === p || path.startsWith(p + "/"));
+
+export function Header({ children }: { children: React.ReactNode }) {
+  const desk = isDeskPath(usePathname());
+  return <header className={`top ${desk ? "desk" : ""}`}>{children}</header>;
+}
+
+export function NavLinks({ links, desks }: { links: L[]; desks: L[] }) {
   const path = usePathname();
-  const active = (l: L) => l.match.some((m) => (m === "/" ? path === "/" : path.startsWith(m)));
+  const desk = isDeskPath(path);
+  const active = (l: L) => l.match.some((m) => (m === "/" ? path === "/" : path === m || path.startsWith(m + "/") || (m !== "/bills" && path.startsWith(m))));
+  const shown = desk ? desks : links;
   return (
-    <nav className="nav" aria-label="Main">
-      {links.map((l) => (
-        <Link key={l.href} href={l.href} className={active(l) ? "on" : ""}>
-          <Icon name={l.icon} />{l.label}{l.count ? <span className="count">{l.count}</span> : null}
+    <nav className="nav" aria-label={desk ? "Desks" : "Main"}>
+      {desk && <span className="nav-label" aria-hidden>Desks</span>}
+      {shown.map((l) => (
+        <Link key={l.href} href={l.href} className={active(l) ? "on" : ""} aria-current={active(l) ? "page" : undefined}>
+          {l.label}{l.count ? <span className="count">{l.count}</span> : null}
         </Link>
       ))}
+      {desk
+        ? <Link href="/" className="nav-switch">Public site</Link>
+        : desks.length > 0 && <Link href={desks[0].href} className="nav-switch">Your desks{desks.reduce((n, d) => n + (d.count ?? 0), 0) ? <span className="count">{desks.reduce((n, d) => n + (d.count ?? 0), 0)}</span> : null}</Link>}
     </nav>
   );
 }

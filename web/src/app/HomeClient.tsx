@@ -3,29 +3,33 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ConsultationDraft, HomeBill } from "@/lib/queries";
+import type { FingerprintBar } from "@/lib/fingerprint";
 import { STAGES, stageIndex } from "@/lib/domain";
-import { fmtNum } from "@/lib/text";
+import { fmtDate, fmtNum } from "@/lib/text";
 import { Icon } from "@/components/Icon";
+import { Fingerprint, FingerprintLegend, Meter, StageRail } from "@/components/viz";
 
-const FILTERS = [["all", "All bills"], ["open", "Open for input"], ["committee", "In committee"], ["floor", "On the floor"], ["passed", "Passed"]] as const;
+const FILTERS = [["all", "All bills"], ["open", "Open for your say"], ["committee", "In committee"], ["floor", "On the floor"], ["passed", "Passed"]] as const;
 type F = (typeof FILTERS)[number][0];
+type Bill = HomeBill & { fp: FingerprintBar[] };
+type Lead = { top: { text: string; reason: string; type: string; num: number; support: number; cr: string | null } | null; openCRs: number; proposals: number; clauses: number; answeredPct: number } | null;
 
+const PASSED = stageIndex("passed");
+const FIRST = stageIndex("first_reading");
 function matchesFilter(b: HomeBill, f: F) {
   return f === "all" || (f === "open" && b.stage <= 1) || (f === "committee" && b.stage >= 2 && b.stage <= 4) || (f === "floor" && b.stage >= 5 && b.stage <= 7) || (f === "passed" && b.stage >= 8);
 }
+const RAIL = ["Gazetted", "Your say", "1st reading", "Committee", "Floor", "Passed"];
+const railIndex = (stage: number) => (stage <= 1 ? stage : stage <= 2 ? 2 : stage <= 4 ? 3 : stage <= 7 ? 4 : 5);
 
-const PASSED = stageIndex("passed");
-
-export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; stats: { users: number; proposals: number; bills: number; answeredPct: number }; drafts?: ConsultationDraft[] }) {
-  const [interest,setInterest]=useState("");
-  const [left,setLeft]=useState(bills[0]?.slug??"");
-  const [right,setRight]=useState(bills[1]?.slug??"");
-  useEffect(()=>{try{setInterest(localStorage.getItem("gazette-topic")??"")}catch{}},[]);
+export function HomeClient({ bills, stats, drafts = [], leadSlug, lead, today }: {
+  bills: Bill[]; stats: { users: number; proposals: number; bills: number; answeredPct: number }; drafts?: ConsultationDraft[];
+  leadSlug: string | null; lead: Lead; today: string;
+}) {
   const [q, setQ] = useState("");
   const [f, setF] = useState<F>("all");
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement)?.tagName)) { e.preventDefault(); input.current?.focus(); }
@@ -35,7 +39,6 @@ export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; s
   }, []);
 
   const query = q.trim().toLowerCase();
-  const list = bills.filter((b) => matchesFilter(b, f) && (!query || `${b.title} ${b.summary} ${b.tags.join(" ")}`.toLowerCase().includes(query)));
   const hits = useMemo(() => {
     if (query.length < 2) return [];
     const out: { slug: string; title: string; num: number; key: string; before: string; match: string; after: string }[] = [];
@@ -43,110 +46,157 @@ export function HomeClient({ bills, stats, drafts = [] }: { bills: HomeBill[]; s
       const src = `${c.heading} — ${c.text}`, i = src.toLowerCase().indexOf(query);
       if (i >= 0) { const s0 = Math.max(0, i - 40); out.push({ slug: b.slug, title: b.title, num: c.num, key: c.key, before: (s0 > 0 ? "…" : "") + src.slice(s0, i), match: src.slice(i, i + query.length), after: src.slice(i + query.length, i + query.length + 70) + "…" }); }
     }
-    return out.slice(0, 5);
+    return out.slice(0, 6);
   }, [bills, query]);
 
+  const L = bills.find((b) => b.slug === leadSlug) ?? null;
+  const open = bills.filter((b) => b.open);
+  const before = bills.filter((b) => b.stage >= FIRST && b.stage < PASSED);
+  const passed = bills.filter((b) => b.stage >= PASSED);
+  const list = bills.filter((b) => matchesFilter(b, f) && (!query || `${b.title} ${b.summary} ${b.tags.join(" ")}`.toLowerCase().includes(query)));
+  const date = new Date(today).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
   return (
-    <div className="home">
-      <section className="hero">
-        <h1>Every bill. Your voice.</h1>
-        <p>Read bills published in the Gazette, propose changes clause by clause, and see exactly what Parliament did with your input.</p>
-        <div className="search" role="search">
-          <span className="s-ico"><Icon name="search" size={20} /></span>
-          <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search bills"
-            placeholder="Search bills, clauses or topics — try “fees”, “water” or “mining”"
+    <div className="paper">
+      <div className="np-dateline"><span>{date}</span><span>{fmtNum(stats.users)} registered · {fmtNum(stats.proposals)} proposals · {stats.answeredPct}% answered</span></div>
+      <div className="nameplate">
+        <div className="np-name">Ghazette</div>
+        <p>Every bill before Parliament, clause by clause, open to every citizen</p>
+      </div>
+      <div className="np-sections">
+        <nav aria-label="Sections">
+          <a href="#open">Open for your say</a><a href="#house">Before the House</a><a href="#all">All bills</a>
+          <Link href="/ideas">Bill ideas</Link><Link href="/insights">Parliamentary record</Link><Link href="/compare">Compare</Link>
+          {L && <Link href={`/bills/${L.slug}/for-me`}>What it means for me</Link>}
+        </nav>
+        <div className="np-search" role="search">
+          <Icon name="search" size={15} />
+          <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search bills and clauses" placeholder="Search bills, clauses, topics"
             onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) router.push(`/bills/${hits[0].slug}?clause=${hits[0].key}`); }} />
           <kbd>/</kbd>
+          {hits.length > 0 && (
+            <div className="np-hits">
+              {hits.map((h) => (
+                <Link key={h.slug + h.key} href={`/bills/${h.slug}?clause=${h.key}`}>
+                  <b>{h.title} · Clause {h.num}</b><span>{h.before}<mark>{h.match}</mark>{h.after}</span>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
-        {hits.length > 0 && (
-          <div className="results"><div className="card" style={{ padding: 6, boxShadow: "var(--shadow)" }}>
-            {hits.map((h) => (
-              <Link key={h.slug + h.key} className="result" href={`/bills/${h.slug}?clause=${h.key}`} style={{ color: "inherit" }}>
-                <span className="r-ico"><Icon name="doc" /></span>
-                <div><b>{h.title} · Clause {h.num}</b><span className="muted" style={{ fontSize: 13 }}>{h.before}<mark>{h.match}</mark>{h.after}</span></div>
-              </Link>
-            ))}
-          </div></div>
+      </div>
+
+      {L && (
+        <section className="lead" aria-labelledby="lead-title">
+          <div className="lead-main">
+            <div className="kicker">{L.open ? `Open for your say · ${L.daysLeft} days left` : STAGES[L.stage]}</div>
+            <h1 id="lead-title"><Link href={`/bills/${L.slug}`}>{L.title}</Link></h1>
+            <p className="dek">{L.summary}</p>
+            <p className="byline">Sponsor: {L.sponsor} · {L.committee}{L.gazettedAt && <> · Gazetted {fmtDate(L.gazettedAt)}</>}</p>
+            <div className="lead-fp">
+              <Fingerprint bars={L.fp} height={150} counts axis href={(k) => `/bills/${L.slug}?clause=${k}`} />
+              <FingerprintLegend />
+            </div>
+            <div className="row" style={{ flexWrap: "wrap", marginTop: 16 }}>
+              <Link className="btn primary" href={`/bills/${L.slug}`}>Read the bill</Link>
+              <Link className="btn" href={`/bills/${L.slug}/for-me`}>What it means for me</Link>
+              <Link className="btn" href={`/compare?bill=${L.slug}&mode=law`}>Compare with existing law</Link>
+            </div>
+          </div>
+          <aside className="lead-side">
+            <h2 className="eyebrow">Where it stands</h2>
+            <StageRail stages={RAIL} current={railIndex(L.stage)} />
+            <p className="small-note">
+              {L.open && L.closesAt && <>Public input closes <b>{fmtDate(L.closesAt)}</b>. </>}
+              {L.firstReadingAt ? <>First reading {new Date(L.firstReadingAt) > new Date(today) ? "set for" : "on"} <b>{fmtDate(L.firstReadingAt)}</b>.</> : L.stage < FIRST && <>First reading no earlier than 14 clear days after the Gazette.</>}
+            </p>
+            {lead && (
+              <dl className="lead-stats">
+                <div><dd>{fmtNum(L.participants)}</dd><dt>verified people took part</dt></div>
+                <div><dd>{lead.proposals}</dd><dt>proposals on {lead.clauses} clause{lead.clauses === 1 ? "" : "s"}</dt></div>
+                <div><dd>{lead.openCRs}</dd><dt>changes being drafted</dt></div>
+                <div><dd>{lead.answeredPct}%</dd><dt>of proposals answered</dt></div>
+              </dl>
+            )}
+            {lead?.top && (
+              <figure className="quote">
+                <h2 className="eyebrow">Most supported</h2>
+                <blockquote>“{lead.top.text.length > 180 ? lead.top.text.slice(0, 180) + "…" : lead.top.text}”</blockquote>
+                <figcaption>{lead.top.type === "delete" ? "Remove" : lead.top.type === "amend" ? "Change" : lead.top.type === "insert" ? "Add to" : "Keep"} clause {lead.top.num} · {lead.top.support} supporters{lead.top.cr && <> · linked to {lead.top.cr}</>}</figcaption>
+              </figure>
+            )}
+          </aside>
+        </section>
+      )}
+
+      <section id="open" className="np-section">
+        <div className="np-head"><h2>Open for your say</h2><span>{open.length} bill{open.length === 1 ? "" : "s"} taking public input</span></div>
+        {open.length ? open.map((b) => (
+          <Link key={b.slug} href={`/bills/${b.slug}`} className="np-row">
+            <div><h3>{b.title}</h3><p>{b.summary}</p></div>
+            <Fingerprint bars={b.fp} height={26} className="mini" />
+            <div className="np-left"><b>{b.daysLeft} days left</b><Meter pct={100 - b.pct} label="Time left to take part" /></div>
+            <div className="np-people">{fmtNum(b.participants)} people</div>
+          </Link>
+        )) : <p className="muted">No bill is taking public input today. Bills open for input as soon as they are published in the Gazette.</p>}
+      </section>
+
+      <div className="np-cols" id="house">
+        <section>
+          <div className="np-head"><h2>Before the House</h2></div>
+          {before.length ? before.map((b) => (
+            <Link key={b.slug} href={`/bills/${b.slug}`} className="np-item">
+              <span className="kicker">{STAGES[b.stage]}{b.urgent && " · certified urgent"}</span>
+              <span className="serif">{b.title}</span>
+              <StageRail stages={STAGES.slice(0, PASSED + 1)} current={b.stage} labels={false} compact />
+            </Link>
+          )) : <p className="muted">No bills are before the House.</p>}
+        </section>
+        <section>
+          <div className="np-head"><h2>Drafts open for consultation</h2></div>
+          {drafts.length ? drafts.map((d) => (
+            <Link key={d.slug} href={`/bills/${d.slug}`} className="np-item">
+              <span className="kicker" style={{ color: "var(--blue)" }}>Draft by MPs · {d.daysLeft} days left</span>
+              <span className="serif">{d.title}</span>
+              <span className="muted" style={{ fontSize: 12 }}>Sponsored by {d.sponsors} · {d.proposals} proposals. Not yet before Parliament.</span>
+            </Link>
+          )) : <p className="muted">No private members’ drafts are open for consultation.</p>}
+          {passed.length > 0 && <>
+            <div className="np-head" style={{ marginTop: 22 }}><h2>Recently passed</h2></div>
+            {passed.slice(0, 3).map((b) => <Link key={b.slug} href={`/bills/${b.slug}`} className="np-item"><span className="kicker" style={{ color: "var(--muted)" }}>{STAGES[b.stage]}</span><span className="serif">{b.title}</span></Link>)}
+          </>}
+        </section>
+        {L && (
+          <aside className="promo">
+            <span className="kicker" style={{ color: "var(--gold-fill)" }}>New</span>
+            <h2>What would this bill change for you?</h2>
+            <p>Tell us a little about yourself. Nothing leaves your device. You get the clauses that matter to you in plain language, each linked to the law it comes from.</p>
+            <Link className="btn" href={`/bills/${L.slug}/for-me`}>Try it on the {L.title.replace(/, \d{4}$/, "")}</Link>
+          </aside>
         )}
-        <div className="chips">
-          {FILTERS.map(([k, l]) => <button key={k} className={`chip ${f === k ? "on" : ""}`} onClick={() => setF(k)}>{l}</button>)}
+      </div>
+
+      <section id="all" className="np-section">
+        <div className="np-head"><h2>All bills</h2>
+          <div className="chips" style={{ margin: 0 }}>{FILTERS.map(([k, l]) => <button key={k} className={`chip ${f === k ? "on" : ""}`} aria-pressed={f === k} onClick={() => setF(k)}>{l}</button>)}</div>
+        </div>
+        <div className="t-wrap">
+          <table className="dt np-table">
+            <thead><tr><th style={{ width: "40%" }}>Bill</th><th>Stage</th><th style={{ width: "22%" }}>Clauses</th><th>People</th><th>Version</th></tr></thead>
+            <tbody>
+              {list.length ? list.map((b) => (
+                <tr key={b.slug}>
+                  <td className="serif"><Link href={`/bills/${b.slug}`}>{b.title}</Link><span className="sub">{b.tags.join(" · ")}</span></td>
+                  <td>{b.open ? <span className="st amended">Open · {b.daysLeft} days left</span> : <span className="st">{STAGES[b.stage]}</span>}</td>
+                  <td><Fingerprint bars={b.fp} height={18} className="mini" /></td>
+                  <td className="num">{fmtNum(b.participants)}</td>
+                  <td className="num">v{b.version}</td>
+                </tr>
+              )) : <tr><td colSpan={5} className="muted">No bills match. Try a different filter or search.</td></tr>}
+            </tbody>
+          </table>
         </div>
       </section>
-      <div className="stats-strip">
-        <div><b>{stats.bills}</b>bills on the platform</div>
-        <div><b>{fmtNum(stats.users)}</b>registered participants</div>
-        <div><b>{fmtNum(stats.proposals)}</b>citizen proposals</div>
-        <div><b>{stats.answeredPct}%</b>of proposals answered</div>
-      </div>
-      <div className="guide">
-        <div className="guide-row"><strong>For you</strong>
-          <select aria-label="Preferred topic" value={interest} onChange={e=>{setInterest(e.target.value);try{localStorage.setItem("gazette-topic",e.target.value)}catch{}}}>
-            <option value="">Choose a topic on this device</option>
-            {[...new Set(bills.flatMap(b=>b.tags))].map(t=><option key={t}>{t}</option>)}
-          </select>
-          <Link href="/insights">Parliamentary record ↗</Link>
-        </div>
-        {interest&&bills.filter(b=>b.tags.includes(interest)).sort((a,b)=>Number(b.open)-Number(a.open)||a.daysLeft-b.daysLeft).slice(0,3).map(b=><p key={b.slug}><Link href={"/bills/"+b.slug}>{b.title}</Link> · {b.open?b.daysLeft+" days left":"Input closed"}</p>)}
-        {bills.length>1&&<details><summary>Compare two bills</summary>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:16}}>
-          {[left,right].map((slug,i)=>{
-            const b=bills.find(x=>x.slug===slug);
-            return b&&<section key={i}><select aria-label={"Bill "+(i+1)} value={slug} onChange={e=>(i?setRight:setLeft)(e.target.value)}>{bills.map(x=><option key={x.slug} value={x.slug}>{x.title}</option>)}</select>
-              <p>v{b.version} · {STAGES[b.stage]} · {b.clauses.length} clauses</p><p>{b.summary}</p>
-              {b.clauses.map(c=><details key={c.key}><summary>{c.num}. {c.heading}</summary>{c.text}</details>)}
-            </section>
-          })}</div>
-        </details>}
-      </div>
-      <div className="grid-head"><h2>{f === "all" ? "Recently gazetted" : FILTERS.find(([k]) => k === f)![1]}</h2></div>
-      <div className="bill-grid">
-        {list.length ? list.map((b) => (
-          <Link key={b.slug} href={`/bills/${b.slug}`} className="card bill-card" style={{ color: "inherit" }}>
-            <div className="row">
-              <span className={`pill ${b.open ? "green" : b.stage >= 8 ? "outline" : "blue"}`}>{b.open ? "● Open for input" : STAGES[b.stage]}</span>
-              <span className="spacer" /><span className="tag">{b.tags[0]}</span>
-            </div>
-            <div className="house-tag">{b.stage >= PASSED ? "Passed by Parliament" : "Gazetted, before Parliament"}</div>
-            <h3>{b.title}</h3>
-            <p>{b.summary}</p>
-            {b.open && (
-              <div>
-                <div className="row" style={{ fontSize: 12, marginBottom: 6 }}><b>{b.daysLeft} days left</b><span className="spacer" /><span className="muted">closes before first reading</span></div>
-                <div className="progress"><i style={{ width: `${b.pct}%` }} /></div>
-              </div>
-            )}
-            <div className="meta">
-              <span><Icon name="users" size={13} /> {fmtNum(b.participants)}</span>
-              <span><Icon name="doc" size={13} /> {b.clauses.length} clauses</span>
-              <span>v{b.version}</span>
-              <span className="spacer" />
-              <span style={{ color: "var(--brand)", fontWeight: 600 }}>Read <Icon name="arrow" size={13} /></span>
-            </div>
-          </Link>
-        )) : <div className="empty" style={{ gridColumn: "1/-1" }}>No bills match. Try a different filter or search.</div>}
-      </div>
-      {drafts.length > 0 && f === "all" && !query && (
-        <>
-          <div className="grid-head"><h2>Drafts open for consultation</h2></div>
-          <p className="muted" style={{ marginTop: -6 }}>Private members’ bills their sponsors have opened to citizens before asking the Speaker to gazette them. They are not yet before Parliament.</p>
-          <div className="bill-grid">
-            {drafts.map((d) => (
-              <Link key={d.slug} href={`/bills/${d.slug}`} className="card bill-card" style={{ color: "inherit" }}>
-                <div className="row"><span className="pill violet">Draft, not yet before Parliament</span></div>
-                <div className="draft-tag">Draft by MPs, not a law or a bill before the House yet</div>
-                <h3>{d.title}</h3>
-                <p>{d.summary}</p>
-                <div className="row" style={{ fontSize: 12 }}><b>{d.daysLeft} days left</b><span className="spacer" /><span className="muted">Sponsored by {d.sponsors}</span></div>
-                <div className="meta"><span><Icon name="doc" size={13} /> {d.proposals} proposals</span><span>v{d.version}</span><span className="spacer" /><span style={{ color: "var(--brand)", fontWeight: 600 }}>Read <Icon name="arrow" size={13} /></span></div>
-              </Link>
-            ))}
-          </div>
-        </>
-      )}
-      <div className="how-band">
-        {[["Read", "Every gazetted bill, clause by clause, with plain-language summaries."], ["Propose", "Suggest to keep, amend, delete or insert a clause — or support an existing proposal."], ["Draft", "Appointed MPs, CSOs and experts turn proposals into change requests."], ["Decide & publish", "The committee decides, and every proposal gets a public answer."]]
-          .map(([h, p], i) => <div className="card" key={h}><div className="n">{i + 1}</div><h4>{h}</h4><p>{p}</p></div>)}
-      </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@ export const audiences = {
   Farmers: "farmer farm agriculture crop land water soil",
   Workers: "employee work wage worker employment labour salary",
   Families: "family child household parent rent health housing",
+  Journalists: "journalist media press research researcher information request publish dataset record",
 };
 
 export function rankClauses<T extends { num: number; heading: string; text: string }>(
