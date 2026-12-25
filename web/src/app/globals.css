@@ -1784,3 +1784,24 @@ body.comfortable .clause .c-text{font-size:18px}
 .bill-head .head-grid{align-items:start}
 .bill-head .countdown{margin-top:-22px}
 @media (max-width:860px){.clause .c-head .n{left:-44px;width:24px}.bill-head .countdown{margin-top:0}}
+
+/* ---------- notifications ---------- */
+.notes-tabs{align-items:center}
+.notes-mark{margin-left:auto;padding-left:12px}
+.notes-list{list-style:none;margin:0;padding:0}
+.note{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);color:var(--ink);align-items:start}
+.note:hover{background:var(--surface)}
+.note-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;margin-left:3px}
+.note.unread .note-dot{background:var(--ink)}
+.note-kind{font:600 10px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tone-green .note-kind{color:var(--brand)} .tone-blue .note-kind{color:var(--blue)} .tone-gold .note-kind{color:var(--gold)} .tone-red .note-kind{color:var(--red)}
+.note-title{font:400 16px/1.35 var(--serif);margin:3px 0 0;color:var(--ink-2)}
+.note.unread .note-title{color:var(--ink)}
+.note-body{font-size:12.5px;line-height:1.5;color:var(--muted);margin:3px 0 0}
+.note time{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.note:not(.unread){opacity:.85}
+.followed{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line);color:var(--ink)}
+.followed:first-of-type{border-top:0;padding-top:2px}
+.followed .serif{font-size:15px;line-height:1.3}
+.followed:hover .serif{text-decoration:underline}
+.rec-grid > *,.tr-grid2 > *,.pv-grid > *,.ideas-grid > *{min-width:0}
