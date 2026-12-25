@@ -19,8 +19,11 @@ export function Header({ children }: { children: React.ReactNode }) {
 export function NavLinks({ links, desks }: { links: L[]; desks: L[] }) {
   const path = usePathname();
   const desk = isDeskPath(path);
-  const active = (l: L) => l.match.some((m) => (m === "/" ? path === "/" : path === m || path.startsWith(m + "/") || (m !== "/bills" && path.startsWith(m))));
+  const hits = (l: L) => l.match.filter((m) => (m === "/" ? path === "/" : path === m || path.startsWith(m + "/") || (m !== "/bills" && path.startsWith(m))));
   const shown = desk ? desks : links;
+  // Only the most specific match is active: /clerk/sittings lights "Sittings", not also "Clerk's Office".
+  const best = Math.max(0, ...shown.flatMap((l) => hits(l).map((m) => m.length)));
+  const active = (l: L) => best > 0 && hits(l).some((m) => m.length === best);
   return (
     <nav className="nav" aria-label={desk ? "Desks" : "Main"}>
       {desk && <span className="nav-label" aria-hidden>Desks</span>}

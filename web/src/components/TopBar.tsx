@@ -28,7 +28,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
   const desks = [
     ...(drafting === "all" || drafting.length ? [{ href: "/drafting", label: "Drafting Room", icon: "branch" as const, match: ["/drafting"] }] : []),
     ...(!canRecordHouseSteps(user) && (await hasDraftDesk(user)) ? [{ href: "/drafts", label: "MP's Desk", icon: "doc" as const, match: ["/drafts", "/import"], count: draftInvites }] : []),
-    ...(canRecordHouseSteps(user) ? [{ href: "/clerk", label: "Clerk's Office", icon: "doc" as const, match: ["/clerk"] }] : []),
+    ...(canRecordHouseSteps(user) ? [{ href: "/clerk", label: "Clerk's Office", icon: "doc" as const, match: ["/clerk"] }, { href: "/clerk/sittings", label: "Sittings", icon: "calendar" as const, match: ["/clerk/sittings"] }] : []),
     ...(amendDesk ? [{ href: "/merge", label: "Amendments", icon: "merge" as const, match: ["/merge"], count: openCRs }] : []),
     ...(canDecideGazettement(user) ? [{ href: "/speaker", label: "Speaker", icon: "scale" as const, match: ["/speaker"], count: speakerQueue }] : []),
     ...(canViewDashboard(user) ? [{ href: "/dashboard", label: "Leadership", icon: "chart" as const, match: ["/dashboard"] }] : []),
@@ -41,6 +41,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
     { href: "/compare", label: "Compare", icon: "merge" as const, match: ["/compare"] },
     { href: "/ideas", label: "Bill ideas", icon: "bulb" as const, match: ["/ideas"] },
     { href: "/insights", label: "Parliamentary record", icon: "chart" as const, match: ["/insights", "/record"] },
+    { href: "/sittings", label: "Order Paper", icon: "calendar" as const, match: ["/sittings"] },
     { href: "/how", label: "How it works", icon: "info" as const, match: ["/how"] },
   ];
   const initials = (user?.fullName ?? "Ghazette Participant").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").slice(0, 2) || "GP";
