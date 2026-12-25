@@ -6,6 +6,7 @@ import { DomainError, toResult } from "@/lib/errors";
 import * as sittings from "@/lib/services/sittings";
 import * as committee from "@/lib/services/committee";
 import * as speaker from "@/lib/services/speaker";
+import * as business from "@/lib/services/business-committee";
 
 async function me() {
   const u = await currentUser();
@@ -84,4 +85,18 @@ export async function giveNoticeAction(input: { kind: string; title: string; tex
 }
 export async function decideNoticeAction(id: string, admit: boolean, reason?: string) {
   return toResult(async () => { await speaker.decideNotice(await me(), id, admit, reason); refresh("/speaker", "/drafts", "/clerk/sittings", "/business"); });
+}
+
+/* ---------- the Business Committee ---------- */
+export async function saveStatementAction(weekOf: string, body: string) {
+  return toResult(async () => { await business.saveStatement(await me(), weekOf, body); refresh("/business"); });
+}
+export async function agreeStatementAction(weekOf: string) {
+  return toResult(async () => { const r = await business.agreeStatement(await me(), weekOf); refresh("/business"); return r; });
+}
+export async function publishStatementAction(weekOf: string) {
+  return toResult(async () => { await business.publishStatement(await me(), weekOf); refresh("/business", "/sittings", "/clerk/sittings"); });
+}
+export async function issueWhipAction(input: { weekOf: string; text: string }) {
+  return toResult(async () => { await business.issueWhip(await me(), input); refresh("/business", "/drafts"); });
 }

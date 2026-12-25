@@ -13,6 +13,7 @@ import { DeskHead, Needs, Panel, age, type Need } from "@/components/Desk";
 import { Fingerprint, Meter, StageRail } from "@/components/viz";
 import { DraftsHome } from "./DraftsHome";
 import { GiveNotice } from "./GiveNotice";
+import { whipsFor } from "@/lib/services/business-committee";
 import { notices as listNotices } from "@/lib/services/speaker";
 
 export const metadata: Metadata = { title: "MP's Desk" };
@@ -110,7 +111,7 @@ export default async function Drafts() {
                 <div className="mybill-row">
                   <StageRail stages={HOUSE_STAGES.map((s) => s.label)} current={stageIndex(b.stage)} labels={false} compact />
                   <Fingerprint bars={fp.get(b.id) ?? []} height={26} className="mini" />
-                  <p className="mybill-next"><b>Next:</b> {b._count.changeRequests ? `${b._count.changeRequests} change request${b._count.changeRequests === 1 ? "" : "s"} before the committee` : "Turn citizen proposals into change requests"}</p>
+                  <p className="mybill-next"><Link href={`/business/brief/${b.slug}`}>Briefing pack</Link> · <b>Next:</b> {b._count.changeRequests ? `${b._count.changeRequests} change request${b._count.changeRequests === 1 ? "" : "s"} before the committee` : "Turn citizen proposals into change requests"}</p>
                 </div>
               </article>
             ))}
@@ -136,6 +137,7 @@ export default async function Drafts() {
           <Panel title="Deadlines">
             {deadlines.length ? <ol className="when">{deadlines.map((d) => <li key={d.what}><b>{fmtDate(d.at)}</b> · {d.what}</li>)}</ol> : <p className="panel-sub">No dates coming up.</p>}
           </Panel>
+          {mp && await (async () => { const w = await whipsFor(user); return w.caucus && w.notices.length ? <Panel title={`Whip notices · ${w.caucus} caucus`} sub="From your caucus leadership. Seen only by the caucus."><div className="kv">{w.notices.slice(0, 4).map((n) => <div key={n.id}><span>{n.text}</span><b className="muted" style={{ fontWeight: 400 }}>{n.weekOf}</b></div>)}</div></Panel> : null; })()}
           {mp && <GiveNotice bills={[...draftBills.filter((b) => b.visibility === "public"), ...houseBills].map((b) => ({ slug: b.slug, title: b.title }))} mine={(await listNotices({ byId: user.id })).slice(0, 6)} />}
           <DraftsHome canStart={canStart} />
         </div>

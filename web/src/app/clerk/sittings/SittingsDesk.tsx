@@ -7,12 +7,13 @@ import { ITEM_KIND_LABEL, OUTCOME_TEXT, PAPER_KIND_LABEL } from "@/lib/sittings-
 import { HOUSE_STAGES, stageIndex, stageLabel } from "@/lib/domain";
 import { useToast } from "@/components/Toaster";
 import * as A from "@/app/desk-actions";
+import { DocPreview } from "@/components/DocEditor";
 
 type Bill = { slug: string; title: string; stage: string; authenticatedAt: string | null; assentedAt: string | null; actNumber: string | null };
 type R = { ok: true } | { ok: false; error: string } | { ok: true; data: unknown };
 const long = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export function SittingsDesk({ sittings, selectedId, bills, today, admitted = [] }: { sittings: SittingRow[]; selectedId: string | null; bills: Bill[]; today: string; admitted?: { id: string; kind: string; title: string; by: string }[] }) {
+export function SittingsDesk({ sittings, selectedId, bills, today, admitted = [], statement = null }: { sittings: SittingRow[]; selectedId: string | null; bills: Bill[]; today: string; admitted?: { id: string; kind: string; title: string; by: string }[]; statement?: { weekOf: string; body: string } | null }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -141,6 +142,12 @@ export function SittingsDesk({ sittings, selectedId, bills, today, admitted = []
       </section>
 
       <aside className="desk-col">
+        {statement && (
+          <section className="panel">
+            <h2 className="eyebrow">Business statement · week of {statement.weekOf}</h2>
+            <details><summary className="panel-sub" style={{ cursor: "pointer" }}>Agreed by the Business Committee. Read it while building the Order Papers.</summary><DocPreview body={statement.body} /></details>
+          </section>
+        )}
         {admitted.length > 0 && (
           <section className="panel">
             <h2 className="eyebrow">Admitted by the Speaker</h2>

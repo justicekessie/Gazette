@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { sittingsList } from "@/lib/services/sittings";
+import { publishedStatements } from "@/lib/services/business-committee";
+import { DocPreview } from "@/components/DocEditor";
 
 export const metadata: Metadata = { title: "Sittings of Parliament" };
 export const dynamic = "force-dynamic";
@@ -8,7 +10,7 @@ export const dynamic = "force-dynamic";
 const long = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 export default async function Sittings() {
-  const rows = await sittingsList({ publicOnly: true });
+  const [rows, statements] = await Promise.all([sittingsList({ publicOnly: true }), publishedStatements(1)]);
   const today = new Date().toISOString().slice(0, 10);
   const ahead = rows.filter((r) => r.date >= today).reverse(), past = rows.filter((r) => r.date < today);
   const Row = ({ r }: { r: (typeof rows)[number] }) => {
@@ -31,6 +33,7 @@ export default async function Sittings() {
           <p className="dek">Each sitting’s Order Paper lists the business before the House. Once the sitting is over, the Votes and Proceedings record what was done. Published by the Office of the Clerk.</p>
         </div>
       </header>
+      {statements[0] && <section className="rec-sec"><div className="np-head"><h2>Business statement</h2><span>Week beginning {new Date(statements[0].weekOf + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}</span></div><div className="panel"><DocPreview body={statements[0].body} /></div></section>}
       <section className="rec-sec"><div className="np-head"><h2>Coming up</h2><span>{ahead.length} sitting{ahead.length === 1 ? "" : "s"}</span></div>
         {ahead.length ? <div className="sitting-cards">{ahead.map((r) => <Row key={r.id} r={r} />)}</div> : <p className="rec-empty">No Order Paper has been published for a coming sitting yet.</p>}
       </section>
