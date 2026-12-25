@@ -89,11 +89,17 @@ export default async function Transparency({ searchParams }: { searchParams: Pro
             <p className="tr-appeal"><b>{fmtNum(r.appealsFiled)}</b> appeal{r.appealsFiled === 1 ? " was" : "s were"} filed this month.{appealsDecided > 0 ? <> Of the {fmtNum(appealsDecided)} decided, <b>{fmtNum(r.overturned)}</b> restored the proposal and <b>{fmtNum(r.upheld)}</b> kept the removal.</> : " None was decided yet."}</p>
             {appealsDecided > 0 && <Split parts={[{ n: r.overturned, tone: "green", label: "Restored" }, { n: r.upheld, tone: "red", label: "Removal kept" }]} />}
           </section>
+
+          <section className="rec-sec">
+            <div className="np-head"><h2>Requests from authorities</h2><span>Courts, police and other bodies asking us to remove content</span></div>
+            <p className="tr-appeal">{r.takedowns.received ? <><b>{fmtNum(r.takedowns.received)}</b> request{r.takedowns.received === 1 ? " was" : "s were"} received this month. We complied with <b>{fmtNum(r.takedowns.complied)}</b>, complied in part with <b>{fmtNum(r.takedowns.partly)}</b> and refused <b>{fmtNum(r.takedowns.refused)}</b>{r.takedowns.pending ? <>; <b>{fmtNum(r.takedowns.pending)}</b> {r.takedowns.pending === 1 ? "is" : "are"} still being considered</> : null}.</> : "No authority asked us to remove anything this month."}</p>
+          </section>
         </div>
 
         <aside className="rec-side">
           <section className="panel dark">
             <h2 className="eyebrow">The rules moderators work by</h2>
+            <p style={{ fontSize: 12.5, margin: "-4px 0 8px" }}><Link href="/rules" style={{ color: "inherit", textDecoration: "underline" }}>Read the full rules and every edition</Link></p>
             <ul className="tr-rules">
               <li>Nothing is removed by a machine. Screening only holds a proposal for a person to check.</li>
               <li>Nobody edits what you wrote. A proposal is published, sent back to fix, or removed.</li>

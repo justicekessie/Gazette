@@ -6,6 +6,10 @@ import type { ModerationQueue } from "@/lib/queries";
 import type { moderationTeam } from "@/lib/services/moderation";
 import type { VoteAlert } from "@/lib/services/clause-votes";
 import { CATEGORY_LABEL, REASON_TEMPLATES, REPORT_CATEGORIES, cap } from "@/lib/domain";
+import { createContext, useContext } from "react";
+
+/** Reply templates the moderation team has saved, offered next to the built-in ones. */
+const TeamTemplates = createContext<{ name: string; body: string }[]>([]);
 import { fmtDate } from "@/lib/text";
 import { bulkModerateAction, claimAction, decideAppealAction, escalateAction, moderateAction, voteReviewAction } from "@/app/actions";
 import { Icon } from "@/components/Icon";
@@ -129,7 +133,8 @@ function Decide({ p, isAdmin, onDone, reasonRef, catRef }: {
   if (p.mine) return <div className="faint mc-decide">You wrote this proposal, so another moderator decides it.</div>;
   if (p.escalated && !isAdmin) return <div className="faint mc-decide">Escalated to an admin. You can read it but not decide it.</div>;
   if (p.claimed && !p.claimed.mine) return <div className="faint mc-decide">{p.claimed.by} is reviewing this item. Their claim lapses after 15 minutes without a decision.</div>;
-  const templates = category ? REASON_TEMPLATES[category] ?? [] : [];
+  const team = useContext(TeamTemplates);
+  const templates = [...(category ? REASON_TEMPLATES[category] ?? [] : []), ...team.map((t) => t.body)];
   return (
     <div className="mc-decide">
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -361,7 +366,11 @@ function VoteAlertItem({ a, onDone }: { a: VoteAlert; onDone: (msg: string) => v
   );
 }
 
-export function ModerationQueueView({ data, team, votes, me, initialTab, initialFilter }: { data: ModerationQueue; team: Team; votes: VoteAlert[]; me: string; initialTab: Tab; initialFilter: Filter }) {
+export function ModerationQueueView({ teamTemplates = [], ...rest }: { data: ModerationQueue; team: Team; votes: VoteAlert[]; me: string; initialTab: Tab; initialFilter: Filter; teamTemplates?: { name: string; body: string }[] }) {
+  return <TeamTemplates.Provider value={teamTemplates}><QueueView {...rest} /></TeamTemplates.Provider>;
+}
+
+function QueueView({ data, team, votes, me, initialTab, initialFilter }: { data: ModerationQueue; team: Team; votes: VoteAlert[]; me: string; initialTab: Tab; initialFilter: Filter }) {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>(initialTab);

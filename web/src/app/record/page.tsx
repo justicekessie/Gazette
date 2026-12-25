@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AuditRows } from "@/components/AuditRows";
 import { chainHead, publicData, publicRecord, verifyAuditChain } from "@/lib/services/audit";
+import { anchors } from "@/lib/services/governance";
 import { db } from "@/lib/db";
 import { AutoSelect } from "../compare/AutoSelect";
 
@@ -15,11 +16,12 @@ export const dynamic = "force-dynamic";
 export default async function RecordPage({ searchParams }: { searchParams: Promise<{ bill?: string; before?: string; verify?: string }> }) {
   const sp = await searchParams;
   const before = sp.before && /^\d+$/.test(sp.before) ? Number(sp.before) : undefined;
-  const [rows, head, check, bills] = await Promise.all([
+  const [rows, head, check, bills, dayAnchors] = await Promise.all([
     publicRecord({ billSlug: sp.bill, before, take: 50 }),
     chainHead(),
     sp.verify ? verifyAuditChain() : Promise.resolve(null),
     db.bill.findMany({ where: { OR: [{ track: "gazetted" }, { visibility: "public" }] }, orderBy: { title: "asc" }, select: { slug: true, title: true } }),
+    anchors(7),
   ]);
   const last = rows.at(-1);
   const q = (extra: Record<string, string>) => "?" + new URLSearchParams({ ...(sp.bill ? { bill: sp.bill } : {}), ...extra }).toString();
@@ -66,6 +68,11 @@ export default async function RecordPage({ searchParams }: { searchParams: Promi
                 ? <p className="integ-ok">✓ Checked just now: all {check.count.toLocaleString("en-GB")} entries intact.</p>
                 : <p className="integ-bad">✗ Broken at entry {check.brokenAt}: {check.reason}</p>
               : head && <Link className="btn" href={q({ verify: "1" })}>Check the whole chain now</Link>}
+            {dayAnchors.length > 0 && <>
+              <p className="integ-k" style={{ marginTop: 14 }}>Daily anchors</p>
+              <p className="integ-note">The fingerprint at the end of each day. Anyone who kept a copy can check that history before it was not rewritten.</p>
+              <ul className="anchors">{dayAnchors.map((a) => <li key={a.day}><span>{a.day} · entry {a.seq.toLocaleString("en-GB")}</span><code title={a.hash}>{a.hash.slice(0, 16)}…</code><b className={a.holds ? "ok-t" : "bad-t"}>{a.holds ? "✓" : "✗ changed"}</b></li>)}</ul>
+            </>}
           </section>
           <section className="panel">
             <h2 className="eyebrow">What is recorded here</h2>

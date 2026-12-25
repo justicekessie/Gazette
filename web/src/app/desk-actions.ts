@@ -1,17 +1,27 @@
 "use server";
 /** Server actions for the House desks: sittings, committees, the Speaker, the Business Committee, moderation and administration. */
 import { revalidatePath } from "next/cache";
-import { currentUser } from "@/lib/auth";
+import { currentSession, currentUser } from "@/lib/auth";
 import { DomainError, toResult } from "@/lib/errors";
 import * as sittings from "@/lib/services/sittings";
 import * as committee from "@/lib/services/committee";
 import * as speaker from "@/lib/services/speaker";
 import * as business from "@/lib/services/business-committee";
+import * as gov from "@/lib/services/governance";
+import * as settings from "@/lib/services/settings";
+import { adminOverview } from "@/lib/services/admin";
 
 async function me() {
   const u = await currentUser();
   if (!u) throw new DomainError("Please sign in first.", "forbidden");
   return u;
+}
+/** An administrator in a session that passed two-factor authentication, as the admin page requires. */
+async function adminMe() {
+  const s = await currentSession();
+  if (!s || s.needs) throw new DomainError("Please sign in first.", "forbidden");
+  await adminOverview(s.user.id, s.sessionId);
+  return s.user;
 }
 const refresh = (...paths: string[]) => { for (const p of paths) revalidatePath(p); };
 
@@ -99,4 +109,50 @@ export async function publishStatementAction(weekOf: string) {
 }
 export async function issueWhipAction(input: { weekOf: string; text: string }) {
   return toResult(async () => { await business.issueWhip(await me(), input); refresh("/business", "/drafts"); });
+}
+
+/* ---------- moderation ---------- */
+export async function reviewDecisionAction(proposalId: string, agree: boolean, note?: string) {
+  return toResult(async () => { await gov.reviewDecision(await me(), proposalId, agree, note); refresh("/moderation/quality"); });
+}
+export async function setLanguagesAction(langs: string[]) {
+  return toResult(async () => { await gov.setLanguages(await me(), langs); refresh("/moderation"); });
+}
+export async function setSensitiveModeAction(slug: string, on: boolean, reason: string) {
+  return toResult(async () => { await gov.setSensitiveMode(await me(), slug, on, reason); refresh("/moderation", `/bills/${slug}`); });
+}
+export async function saveReplyTemplatesAction(list: settings.ReplyTemplate[]) {
+  return toResult(async () => { await settings.saveReplyTemplates(await me(), list); refresh("/moderation"); });
+}
+export async function recordTakedownAction(input: { authority: string; reference: string; target: string; receivedAt: string }) {
+  return toResult(async () => { await gov.recordTakedown(await me(), input); refresh("/moderation/quality", "/admin"); });
+}
+export async function submitDataRequestAction(input: { kind: string; detail: string; contact?: string }) {
+  return toResult(async () => { await gov.submitDataRequest(await currentUser(), input); refresh("/admin"); });
+}
+
+/* ---------- administration (two-factor session required) ---------- */
+export async function decideTakedownAction(id: string, status: "complied" | "partly" | "refused", reason: string) {
+  return toResult(async () => { await gov.decideTakedown(await adminMe(), id, status, reason); refresh("/admin", "/transparency"); });
+}
+export async function findAccountsAction(name: string) {
+  return toResult(async () => gov.findAccounts(await adminMe(), name));
+}
+export async function requestRoleChangeAction(input: { userId: string; role: string; reason: string }) {
+  return toResult(async () => { await gov.requestRoleChange(await adminMe(), input); refresh("/admin"); });
+}
+export async function decideRoleChangeAction(id: string, approve: boolean) {
+  return toResult(async () => { await gov.decideRoleChange(await adminMe(), id, approve); refresh("/admin"); });
+}
+export async function closeDataRequestAction(id: string, status: "done" | "refused", response: string) {
+  return toResult(async () => { await gov.closeDataRequest(await adminMe(), id, status, response); refresh("/admin"); });
+}
+export async function recordOpsAction(input: { kind: string; title: string; body: string; at: string }) {
+  return toResult(async () => { await gov.recordOps(await adminMe(), input); refresh("/admin"); });
+}
+export async function setMaintenanceAction(on: boolean, message: string) {
+  return toResult(async () => { await settings.setMaintenance(await adminMe(), on, message); refresh("/", "/admin"); });
+}
+export async function publishRulesAction(body: string, note: string) {
+  return toResult(async () => { await settings.publishRules(await adminMe(), body, note); refresh("/rules", "/admin"); });
 }

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { currentUser } from "@/lib/auth";
+import { DataRequestForm } from "./DataRequestForm";
 import type { Metadata } from "next";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 
@@ -21,7 +23,7 @@ const RETENTION = [
 
 const TOC = [["who", "Who is responsible"], ["collect", "What we collect"], ["why", "Why we use it"], ["public", "What is public"], ["processors", "Who else processes it"], ["retention", "How long we keep it"], ["rights", "Your rights"], ["security", "Security"]] as const;
 
-export default function Privacy() {
+export default async function Privacy() {
   const controller = process.env.PRIVACY_CONTROLLER_NAME || "the operator of this Ghazette service";
   const contact = process.env.PRIVACY_CONTACT_EMAIL;
   const dpc = process.env.DPC_REGISTRATION_NUMBER;
@@ -134,6 +136,7 @@ export default function Privacy() {
         <li><b>By phone:</b> text STOP to end SMS alerts and delete your number, DATA to see what we hold, PRIVACY for this notice. The USSD menu’s “My data & privacy” also lets you delete your account.</li>
         <li><b>Withdrawing consent:</b> you can stop at any time by deleting your account. This does not affect what was lawfully done before.</li>
       </ul>
+        <DataRequestForm signedIn={!!(await currentUser())} />
 
       </section>
       <section id="security" className="pv-sec">

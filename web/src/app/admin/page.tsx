@@ -6,6 +6,10 @@ import { adminDetails, adminOverview } from "@/lib/services/admin";
 import { fmtDate } from "@/lib/text";
 import { DeskHead, Panel } from "@/components/Desk";
 import { Meter } from "@/components/viz";
+import { db } from "@/lib/db";
+import { adminAlerts, anchors } from "@/lib/services/governance";
+import { maintenance, rulebook } from "@/lib/services/settings";
+import { Governance } from "./Governance";
 
 const ROLE: Record<string, string> = { citizen: "Citizens", clerk: "Clerk’s staff", speaker: "Speaker’s office", leader: "House leadership", moderator: "Moderators", admin: "Administrators" };
 import { DomainError } from "@/lib/errors";
@@ -35,21 +39,37 @@ export default async function Administration() {
       </main>
     );
   const d = await adminDetails();
+  const now = new Date(), ymd = (x: Date) => x.toISOString().slice(0, 10);
+  const [alerts, roleReqs, dataReqs, takedowns, ops, maint, rules, chainAnchors] = await Promise.all([
+    adminAlerts(),
+    db.roleChangeRequest.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" } }),
+    db.dataRequest.findMany({ where: { status: "open" }, orderBy: { dueAt: "asc" } }),
+    db.takedownRequest.findMany({ where: { status: "pending" }, orderBy: { receivedAt: "asc" } }),
+    db.opsLog.findMany({ orderBy: { at: "desc" }, take: 8 }),
+    maintenance(), rulebook(), anchors(7),
+  ]);
   const down = d.services.filter((x) => !x.ok).length;
   const gaps = d.mps.people - d.mps.mfa;
   return (
     <div className="desk-page">
       <DeskHead
-        kicker="Administration · read only"
+        kicker="Administration"
         title={<>{d.chain.valid ? "The audit trail is intact" : "The audit trail is broken"}{d.escalated.length ? <>; {d.escalated.length === 1 ? "one escalation waits" : `${d.escalated.length} escalations wait`} for you.</> : "."}</>}
         figures={[{ n: counts.accounts, label: "active accounts" }, { n: counts.mfa, label: "two-step sign-in" }, { n: down, label: "services off", tone: down ? "gold" : undefined }, { n: counts.held + counts.reports, label: "held or reported", tone: counts.held + counts.reports ? "gold" : undefined }]}
-        aside="This view changes nothing. Roles, bills and decisions are changed only by the desks that own them, and every change is in the audit trail."
+        aside="Bills and decisions are changed only by the desks that own them. Here: role changes (two administrators), data requests, takedowns, maintenance mode, the rules and the operations log. Every change is in the audit trail."
       />
       <div className="svc-strip">
         {d.services.map((x) => <div key={x.name} className={`svc ${x.ok ? "ok" : "off"}`}><b>{x.name}</b><span>{x.note}</span></div>)}
       </div>
+      {alerts.length > 0 && <div className="alerts">{alerts.map((a, i) => <div key={i} className={`alert ${a.tone}`}>{a.text}</div>)}</div>}
       <div className="desk-grid main-side">
         <div className="desk-col">
+          <Governance
+            roleReqs={roleReqs.map((r) => ({ id: r.id, userName: r.userName, fromRole: r.fromRole, role: r.role, reason: r.reason, mine: r.requestedById === session.user.id, at: ymd(r.createdAt) }))}
+            dataReqs={dataReqs.map((r) => ({ id: r.id, kind: r.kind, detail: r.detail, contact: r.contact, due: ymd(r.dueAt), overdue: r.dueAt < now, signedIn: !!r.userId }))}
+            takedowns={takedowns.map((t) => ({ id: t.id, authority: t.authority, reference: t.reference, target: t.target, receivedAt: ymd(t.receivedAt) }))}
+            ops={ops.map((o) => ({ id: o.id, kind: o.kind, title: o.title, body: o.body, at: ymd(o.at), by: o.byName }))}
+            maintenance={maint} rules={{ version: rules[0].version, body: rules[0].body }} />
           <Panel title="Accounts and access" sub={`${counts.registered} password accounts · ${counts.locked} temporary locks`}>
             <div className="t-wrap"><table className="dt">
               <thead><tr><th>Role</th><th>People</th><th style={{ width: "40%" }}>Two-step sign-in</th></tr></thead>
@@ -86,6 +106,9 @@ export default async function Administration() {
               <div key={p.id} className="esc"><b>{p.bill}</b><p>{p.note ?? p.reason}</p><span className="muted">{fmtDate(p.at)}</span></div>
             )) : <p className="panel-sub">Nothing escalated.</p>}
             <Link href="/moderation?filter=escalated" style={{ fontSize: 12, fontWeight: 600 }}>Open in the Moderation Room →</Link>
+          </Panel>
+          <Panel title="Daily chain anchors" sub="The chain head recorded each day and shown on the public record. Each must still match.">
+            {chainAnchors.length ? <div className="kv">{chainAnchors.map((a) => <div key={a.day}><span><span className="num">{a.day}</span> · #{a.seq} · <code>{a.hash.slice(0, 12)}…</code></span><b className={a.holds ? "ok-t" : "bad-t"}>{a.holds ? "Holds" : "Changed"}</b></div>)}</div> : <p className="panel-sub">No anchors yet. The daily job records one.</p>}
           </Panel>
           <Panel title="This week">
             <div className="kv">

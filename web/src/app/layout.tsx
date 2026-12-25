@@ -5,6 +5,7 @@ import "@fontsource-variable/newsreader";
 import "@fontsource-variable/newsreader/wght-italic.css";
 import "./globals.css";
 import { currentUser, demoMode } from "@/lib/auth";
+import { maintenance } from "@/lib/services/settings";
 import { TopBar } from "@/components/TopBar";
 import { Toaster } from "@/components/Toaster";
 import { densityScript } from "@/components/Density";
@@ -19,6 +20,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   const demo = demoMode();
+  const maint = await maintenance();
   return (
     <html lang="en">
       <head>
@@ -30,9 +32,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className={demo ? "demo" : undefined} suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: densityScript }} />
         <Toaster>
+          {maint.on && <div className="maint-banner" role="status">{maint.message}</div>}
           <TopBar user={user} demo={demo} />
           <main id="app">{children}</main>
-          <div className="footer-note"><Link href="/transparency">Moderation transparency report</Link> · <Link href="/record">Official record</Link> · <Link href="/rulings">Rulings</Link> · <Link href="/sittings">Order Paper</Link> · <Link href="/privacy">Privacy notice</Link>{demo && " · Demo · sample data · not an official service"}</div>
+          <div className="footer-note"><Link href="/transparency">Moderation transparency report</Link> · <Link href="/record">Official record</Link> · <Link href="/rulings">Rulings</Link> · <Link href="/rules">Moderation rules</Link> · <Link href="/sittings">Order Paper</Link> · <Link href="/privacy">Privacy notice</Link>{demo && " · Demo · sample data · not an official service"}</div>
         </Toaster>
       </body>
     </html>
