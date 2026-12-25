@@ -343,7 +343,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
           {tab === "views" && <ViewsTab view={view} onOpenClause={(k) => { setTab("text"); select(k, { scroll: true, openSheet: true }); }} />}
           {tab === "log" && (
             <div className="paper">
-              <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>Decision log</h2>
+              <h2 style={{ fontSize: 20, margin: "0 0 2px" }}>Decision log</h2>
               <p className="muted" style={{ margin: "0 0 12px" }}>Every proposal and change request receives a recorded decision with a reason. This log is public and permanent.</p>
               {view.decisions.length ? (
                 <table className="t"><thead><tr><th>Clause</th><th>Item</th><th>Decision</th><th>Reason</th><th>Version</th></tr></thead>
@@ -364,12 +364,12 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
             <div className="paper">
               {view.steps.length > 0 && (
                 <>
-                  <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 8px" }}>Steps in the House</h2>
+                  <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>Steps in the House</h2>
                   <table className="t" style={{ marginBottom: 22 }}><thead><tr><th>Date</th><th>Step</th><th>Record</th></tr></thead>
                     <tbody>{view.steps.map((s, i) => <tr key={i}><td>{fmtDate(s.occurredAt)}</td><td><b>{s.stage}</b></td><td className="muted">{s.reference ?? "—"}</td></tr>)}</tbody></table>
                 </>
               )}
-              <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>Version history</h2>
+              <h2 style={{ fontSize: 20, margin: "0 0 2px" }}>Version history</h2>
               <p className="muted" style={{ margin: "0 0 12px" }}>Version 1.0 is the text as gazetted and never changes. Each adopted amendment creates a new numbered version of the working draft. Every version is hash-chained to the one before it, so the record cannot be quietly altered.</p>
               {view.versions.map((v) => {
                 const c = view.clauses.find((x) => x.key === v.clauseKey);

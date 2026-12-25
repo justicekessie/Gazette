@@ -106,7 +106,7 @@ export function DraftingRoom({ view, bills, roleLabel, initialClause }: { view: 
             <span className="spacer" /><Link href={`/bills/${view.slug}?clause=${clause.key}`}>View in bill reader</Link>
           </div>
           <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>CLAUSE {clause.num}</div>
-          <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 18, margin: "0 0 8px" }}>{clause.heading}</h2>
+          <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>{clause.heading}</h2>
           <textarea className="editor" value={text} onChange={(e) => setText(e.target.value)} aria-label="Clause text" />
           <div className="row" style={{ margin: "14px 0 8px" }}><b>Changes</b><span className="faint" style={{ fontSize: 12 }}>compared with v{view.version}</span><span className="spacer" />
             <button className="btn sm ghost" disabled={!changed} onClick={() => { setText(clause.text); setCheck(null); }}>Discard changes</button></div>

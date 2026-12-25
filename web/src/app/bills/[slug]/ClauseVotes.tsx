@@ -207,7 +207,7 @@ export function ViewsTab({ view, onOpenClause }: { view: BillView; onOpenClause:
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="paper">
-      <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>What people think, clause by clause</h2>
+      <h2 style={{ fontSize: 20, margin: "0 0 2px" }}>What people think, clause by clause</h2>
       <p className="muted" style={{ margin: "0 0 6px" }}>Verified people say whether they support, oppose or are unsure about each clause. One vote per person per clause; people can change their vote while public input is open.</p>
       <p className="opinion-note" style={{ marginTop: 0 }}>{OPINION_NOTICE} Splits are shown only for groups of at least {MIN_GROUP_SIZE} people.</p>
       <table className="t views-t">
@@ -229,7 +229,7 @@ export function ViewsTab({ view, onOpenClause }: { view: BillView; onOpenClause:
         })}</tbody>
       </table>
 
-      <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "22px 0 2px" }}>Where people took part from</h2>
+      <h2 style={{ fontSize: 20, margin: "22px 0 2px" }}>Where people took part from</h2>
       <p className="muted" style={{ margin: "0 0 10px" }}>{fmtNum(v.participants)} verified {v.participants === 1 ? "person has" : "people have"} voted on this bill. Regions are where people say they live.</p>
       {v.participation.regions.length || v.participation.other ? (
         <div className="bars">

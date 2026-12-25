@@ -32,7 +32,7 @@ export default function How() {
           <p className="muted" style={{ margin: 0 }}>From any phone, on any network: read the bills before Parliament in plain language, vote support, oppose or unsure on each clause, and get an SMS when a bill moves.{sms ? ` Text STOP to ${sms} to end alerts.` : " Reply STOP to any alert to end them."}</p>
         </div>
       )}
-      <h2 style={{ fontSize: 16, margin: "24px 0 10px" }}>Roles</h2>
+      <h2 style={{ margin: "28px 0 10px" }}>Roles</h2>
       <div className="roles">
         {[["Citizen", "Reads, proposes and replies with an account. Votes and supports once verified with a Ghana Card."], ["Organisation", "Verified CSO, union or professional body."], ["Drafter", "Appointed per bill by leadership. Opens change requests."], ["Committee member", "Drafter rights on committee bills."], ["Committee chair", "Decides amendments to bills before the committee, with public reasons. The Clerk can record the committee’s decision."], ["House leadership", "Plans business for the Order Paper and follows the caucus’s drafts."], ["Speaker", "Approves gazettement, certifies urgency, refers bills. Not an editor."]].map(([h, p]) => (
           <div key={h} className="card"><h4>{h}</h4><p>{p}</p></div>

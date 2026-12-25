@@ -18,7 +18,7 @@ export function MinorityStatements({ slug, items, canFile, reportLaid }: { slug:
   const mine = items.some((i) => i.mine);
   return (
     <section style={{ marginTop: 22 }} aria-labelledby="minority-h">
-      <h3 id="minority-h" style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 17, margin: "0 0 2px" }}>Minority statements on the committee’s report</h3>
+      <h3 id="minority-h" style={{ font: "400 20px/1.25 var(--serif)", margin: "0 0 2px" }}>Minority statements on the committee’s report</h3>
       <p className="muted" style={{ margin: "0 0 10px", fontSize: 13 }}>MPs who disagree with the committee’s report can put their view on the record. Statements are published as written.</p>
       {items.length ? items.map((s) => (
         <div key={s.id} className="card minority">
