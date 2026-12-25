@@ -57,7 +57,7 @@ export function HomeClient({ bills, stats, drafts = [], leadSlug, lead, today }:
   const date = new Date(today).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="paper">
+    <div className="frontpage">
       <div className="np-dateline"><span>{date}</span><span>{fmtNum(stats.users)} registered · {fmtNum(stats.proposals)} proposals · {stats.answeredPct}% answered</span></div>
       <div className="nameplate">
         <div className="np-name">Ghazette</div>
