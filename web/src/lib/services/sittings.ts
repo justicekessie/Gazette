@@ -200,7 +200,7 @@ export async function sittingsList(opts: { publicOnly?: boolean } = {}) {
   const rows = await db.sitting.findMany({
     where: opts.publicOnly ? { orderPaperPublishedAt: { not: null } } : {},
     orderBy: { date: "desc" }, take: 120,
-    include: { items: { include: { bill: { select: { slug: true, title: true } } }, orderBy: { order: "asc" } }, papers: { include: { bill: { select: { slug: true, title: true } } } } },
+    include: { items: { include: { bill: { select: { slug: true, title: true, stage: true } } }, orderBy: { order: "asc" } }, papers: { include: { bill: { select: { slug: true, title: true } } } } },
   });
   return rows.map((s) => ({
     id: s.id, date: iso(s.date), status: s.status, meeting: s.meeting, note: s.note, hansardUrl: s.hansardUrl,
