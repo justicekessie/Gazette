@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import type { ClerkOffice } from "@/lib/queries";
 import { BILL_TYPE_LABEL, GAZETTE_NOTICE_DAYS, HOUSE_STAGES, stageLabel } from "@/lib/domain";
 import { parseBillText } from "@/lib/billtext";
@@ -9,6 +9,8 @@ import { fmtDate } from "@/lib/text";
 import { intakeBillAction, recordStageAction, revokeAffiliationAction, resetTwoFactorAction, searchPeopleAction, setInputWindowAction, verifyAffiliationAction } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
+import { WindowCalendar } from "@/components/WindowCalendar";
+import { windowProblem } from "@/lib/input-window";
 import { ClauseEditor, type EditableClause } from "@/components/ClauseEditor";
 import { FileImport, IMPORT_STASH, ImportNotes } from "@/components/FileImport";
 import type { ParsedImport } from "@/lib/import/types";
@@ -65,23 +67,24 @@ function StepModal({ bill, onClose, onDone }: { bill: Bill; onClose: () => void;
 }
 
 function WindowModal({ bill, onClose, onDone }: { bill: Bill; onClose: () => void; onDone: (m: string) => void }) {
-  const [opens, setOpens] = useState(day(bill.inputOpensAt) || day(bill.gazettedAt) || today());
+  const ctx = useMemo(() => ({ gazettedAt: day(bill.gazettedAt) || null, firstReadingAt: day(bill.firstReadingAt) || null, urgent: !!bill.urgent, currentOpens: day(bill.inputOpensAt) || null, today: today() }), [bill]);
+  const [opens, setOpens] = useState(day(bill.inputOpensAt));
   const [closes, setCloses] = useState(day(bill.inputClosesAt));
+  const problem = opens && closes ? windowProblem(opens, closes, ctx) : null;
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const save = () => start(async () => {
     setError("");
+    if (problem) return setError(problem);
     const r = await setInputWindowAction(bill.slug, opens, closes);
     if (!r.ok) return setError(r.error);
     onDone("Public input window saved.");
   });
   return (
     <Modal title="Public input window" eyebrow={bill.title} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={pending} onClick={save}>Save window</button></>}>
-      <div className="field">
-        <label htmlFor="w-open">Opens</label><input id="w-open" type="text" placeholder="YYYY-MM-DD" value={opens} onChange={(e) => setOpens(e.target.value)} />
-        <label htmlFor="w-close">Closes</label><input id="w-close" type="text" placeholder="YYYY-MM-DD" value={closes} onChange={(e) => setCloses(e.target.value)} />
-      </div>
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={pending || !opens || !closes || !!problem} onClick={save}>Save window</button></>}>
+      <WindowCalendar opens={opens} closes={closes} onChange={(o, c) => { setOpens(o); setCloses(c); setError(""); }} ctx={ctx} />
+      {problem && !error && <div className="wc-problem" role="status">{problem}</div>}
       {error && <div className="err" role="alert">{error}</div>}
     </Modal>
   );
@@ -188,9 +191,8 @@ function IntakeTab({ onSaved, aiReady }: { onSaved: (slug: string) => void; aiRe
           <div><label htmlFor="in-committee">Committee (if known)</label><input id="in-committee" type="text" value={f.committee} onChange={set("committee")} /></div>
           <div><label htmlFor="in-tags">Topics, comma-separated</label><input id="in-tags" type="text" value={f.tags} onChange={set("tags")} /></div>
           <div><label htmlFor="in-notice">Gazette notice number</label><input id="in-notice" type="text" value={f.noticeNumber} onChange={set("noticeNumber")} /></div>
-          <div><label htmlFor="in-pub">Gazette date</label><input id="in-pub" type="text" placeholder="YYYY-MM-DD" value={f.publishedAt} onChange={set("publishedAt")} /></div>
-          <div><label htmlFor="in-open">Public input opens (optional)</label><input id="in-open" type="text" placeholder="YYYY-MM-DD" value={f.inputOpensAt} onChange={set("inputOpensAt")} /></div>
-          <div><label htmlFor="in-close">Public input closes (optional)</label><input id="in-close" type="text" placeholder="YYYY-MM-DD" value={f.inputClosesAt} onChange={set("inputClosesAt")} /></div>
+          <div><label htmlFor="in-pub">Gazette date</label><input id="in-pub" type="date" max={today()} value={f.publishedAt} onChange={set("publishedAt")} /></div>
+          <div className="wide"><span className="wc-label">Public input window (optional)</span><WindowCalendar opens={f.inputOpensAt} closes={f.inputClosesAt} onChange={(o, c) => setF({ ...f, inputOpensAt: o, inputClosesAt: c })} ctx={{ gazettedAt: f.publishedAt || null }} />{(f.inputOpensAt || f.inputClosesAt) && <button type="button" className="linkish" style={{ fontSize: 12 }} onClick={() => setF({ ...f, inputOpensAt: "", inputClosesAt: "" })}>Clear the window</button>}</div>
         </div>
         <label htmlFor="in-url">Link to the Gazette PDF (optional)</label><input id="in-url" type="text" placeholder="https://" value={f.documentUrl} onChange={set("documentUrl")} />
         <label htmlFor="in-raw">Or paste the bill text</label>

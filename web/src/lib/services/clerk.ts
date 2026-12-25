@@ -5,6 +5,7 @@ import { BILL_TYPES, CAUCUSES, GAZETTE_NOTICE_DAYS, HOUSE_STAGES, OFFICES, stage
 import { canRecordHouseSteps, ensure } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
+import { windowProblem, ymd } from "../input-window";
 import { followersOf, notify } from "./notifications";
 import { recordVersion } from "./versions";
 import { queueBillAlert, stageAlertText } from "./phone";
@@ -69,8 +70,11 @@ export async function intakeGazettedBill(clerk: User, input: IntakeInput) {
   const opens = date(input.inputOpensAt, "The input window's start");
   const closes = date(input.inputClosesAt, "The input window's end");
   if (!!opens !== !!closes) throw new DomainError("Give both dates of the public input window, or neither.");
-  if (opens && closes && closes <= opens) throw new DomainError("The public input window must end after it starts.");
-  if (opens && opens < publishedAt) throw new DomainError("Public input cannot open before the bill is gazetted.");
+  if (opens && closes) {
+    // An earlier bill can be recorded with the window it had, so past dates are allowed here.
+    const problem = windowProblem(ymd(opens), ymd(closes), { gazettedAt: ymd(publishedAt) });
+    if (problem) throw new DomainError(problem.replace("The window", "The public input window"));
+  }
 
   const clauses = input.clauses
     .map((c) => ({ part: normaliseSpace(c.part) || "Part I", heading: normaliseSpace(c.heading), text: normaliseSpace(c.text) }))
@@ -174,8 +178,12 @@ export async function setInputWindow(clerk: User, billSlug: string, opensAt: str
   if (!bill || bill.track !== "gazetted") throw new DomainError("Bill not found.", "not_found");
   const opens = date(opensAt, "The window's start"), closes = date(closesAt, "The window's end");
   if (!opens || !closes) throw new DomainError("Give both dates of the window.");
-  if (closes <= opens) throw new DomainError("The window must end after it starts.");
-  if (bill.gazettedAt && opens < bill.gazettedAt) throw new DomainError("Public input cannot open before the bill is gazetted.");
+  if (bill.stage !== "gazetted" && bill.stage !== "public_input") throw new DomainError("Public input has ended for this bill: it is already before the House.");
+  const problem = windowProblem(ymd(opens), ymd(closes), {
+    gazettedAt: bill.gazettedAt ? ymd(bill.gazettedAt) : null, firstReadingAt: bill.firstReadingAt ? ymd(bill.firstReadingAt) : null,
+    urgent: bill.urgent, currentOpens: bill.inputOpensAt ? ymd(bill.inputOpensAt) : null, today: ymd(new Date()),
+  });
+  if (problem) throw new DomainError(problem);
   await db.bill.update({ where: { id: bill.id }, data: { inputOpensAt: opens, inputClosesAt: closes } });
   await audit(clerk.id, "bill.input_window", `bill:${bill.id}`, { opens: opens.toISOString(), closes: closes.toISOString() });
 }
