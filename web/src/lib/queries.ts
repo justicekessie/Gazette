@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
 import { db } from "./db";
-import { HOUSE_STAGES, houseStagesThrough, isStage, publicName, REGIONS, stageIndex, stageLabel, stagesFor, type CheckFlag, type ScreenFlag } from "./domain";
+import { HOUSE_STAGES, houseStagesThrough, isStage, publicName, REGIONS, STAGE_PUBLIC_INPUT, stageIndex, stageLabel, stagesFor, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
 import { canEditSummariesFor, publishedSummaries } from "./services/summaries";
 import { billVoteResults, canReadVoteReasons, myClauseVotes } from "./services/clause-votes";
@@ -12,10 +12,20 @@ import { ageLevel, claimActive, duplicateClusters, priorityScore, reportBurst } 
 function windowInfo(b: { track: string; stage: string; visibility?: string; inputOpensAt: Date | null; inputClosesAt: Date | null }) {
   const now = new Date();
   const open = inputOpen(b, now);
-  if (!b.inputOpensAt || !b.inputClosesAt) return { open, daysLeft: 0, pct: 0 };
+  const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const inputStage = (b.track === "gazetted" && b.stage === STAGE_PUBLIC_INPUT) || (b.track === "draft" && b.stage === "consultation");
+  // Why votes, support and proposals are not being taken, in words a citizen can act on.
+  const closedWhy = open ? null
+    : b.track === "gazetted" && b.stage === "gazetted" ? "Voting opens when the Office of the Clerk opens public input on this bill."
+    : !inputStage ? `Public input has ended. The bill is now at ${stageLabel(b.stage, b.track === "draft" ? "draft" : "gazetted")}.`
+    : b.track === "draft" && b.visibility !== "public" ? "This draft is not open to the public."
+    : !b.inputOpensAt || !b.inputClosesAt ? "Voting opens when the Office of the Clerk sets the public input window."
+    : now < b.inputOpensAt ? `Voting opens on ${day(b.inputOpensAt)}.`
+    : `Public input closed on ${day(b.inputClosesAt)}.`;
+  if (!b.inputOpensAt || !b.inputClosesAt) return { open, closedWhy, daysLeft: 0, pct: 0 };
   const total = Math.max(1, daysBetween(b.inputOpensAt, b.inputClosesAt));
   const left = Math.max(0, daysBetween(now, b.inputClosesAt));
-  return { open, daysLeft: left, pct: Math.min(100, Math.round(((total - left) / total) * 100)) };
+  return { open, closedWhy, daysLeft: left, pct: Math.min(100, Math.round(((total - left) / total) * 100)) };
 }
 
 export async function homeBills() {

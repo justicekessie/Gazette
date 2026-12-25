@@ -175,7 +175,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
     const canVote = view.open && !isOfficial;
     return (["support", "unsure", "oppose"] as VoteStance[]).map((s) => ({ key: s, label: STANCE_LABEL[s], on: mine === s, disabled: !canVote || pending, run: () => voteFromMenu(key, s) }));
   };
-  const menuVoteNote = () => (isOfficial ? "officials do not vote" : !view.open ? "voting is closed" : undefined);
+  const menuVoteNote = () => (isOfficial ? "officials do not vote in an official capacity" : !view.open ? (view.closedWhy ?? "voting is closed").replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase()) : undefined);
 
   const onPropose = () => (signedIn ? setProposing(true) : needSignIn());
   const onSupport = (p: Proposal) => {

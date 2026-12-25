@@ -2849,3 +2849,7 @@ table.vs td b{display:block;margin-bottom:6px}
 @media (max-width:1000px){.sp-grid{grid-template-columns:1fr}.sp-side{position:static}.sp-h span{max-width:none}}
 @media (max-width:640px){.sp-nav{top:0;overflow-x:auto;flex-wrap:nowrap}.sp-nav .sp-k{display:none}.sp-108{grid-template-columns:1fr}.sp-pack{padding:14px}.sp-det{padding:14px}.sp-ref-f input{min-width:0;flex:1}.sp-ref-f{width:100%}.sp-h{flex-wrap:wrap}.sp-h span{margin-left:0;text-align:left}}
 @media (max-width:640px){.sp-nav{position:static;margin-top:0}}
+.react[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.react[aria-disabled="true"]:hover .emo{transform:none}
+.react-closed{font-size:12px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px}
+.react-closed::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold-fill,#d4a017);flex:none}

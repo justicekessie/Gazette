@@ -75,7 +75,10 @@ export function ReactionBar({ view, clauseKey, signedIn, verified, isOfficial, o
   const r = view.votes.clauses.find((c) => c.clauseKey === clauseKey)!;
   const canVote = view.open && !isOfficial;
 
+  // Why this person cannot vote here, said when they try rather than leaving a button that does nothing.
+  const whyNot = isOfficial ? "Officials can’t vote in an official capacity. Use a personal citizen account to vote." : view.closedWhy ?? "Voting is closed for this bill.";
   const tap = (s: VoteStance) => {
+    if (!canVote) return toast(whyNot, "info");
     // An account that is not verified can still take back a vote stored earlier.
     if (!signedIn || (!verified && mine?.stance !== s)) return onNeedAccess();
     const before = mine;
@@ -116,8 +119,8 @@ export function ReactionBar({ view, clauseKey, signedIn, verified, isOfficial, o
           const on = mine?.stance === s;
           const n = count(s);
           return (
-            <button key={s} type="button" className={`react ${s} ${on ? "on" : ""}`} aria-pressed={on} aria-label={`${STANCE_LABEL[s]}${n !== null ? `, ${n}` : ""}`} disabled={!canVote || pending}
-              title={canVote ? (on ? `Remove your “${STANCE_LABEL[s]}”` : STANCE_LABEL[s]) : undefined}
+            <button key={s} type="button" className={`react ${s} ${on ? "on" : ""}`} aria-pressed={on} aria-label={`${STANCE_LABEL[s]}${n !== null ? `, ${n}` : ""}`} disabled={pending} aria-disabled={!canVote || undefined}
+              title={canVote ? (on ? `Remove your “${STANCE_LABEL[s]}”` : STANCE_LABEL[s]) : whyNot}
               onClick={() => tap(s)}>
               <span className="emo" aria-hidden="true">{EMOJI[s]}</span><span className="lbl">{STANCE_LABEL[s]}</span>
               {n !== null && <span className="cnt">{fmtNum(n)}</span>}
@@ -142,7 +145,7 @@ export function ReactionBar({ view, clauseKey, signedIn, verified, isOfficial, o
             <button type="button" className="btn sm ghost" disabled={pending} onClick={() => setEditing(false)}>Cancel</button></div>
         </div>
       )}
-      {showClosedNote && !canVote && <div className="faint" style={{ fontSize: 12 }}>{isOfficial ? "Officials can’t vote in an official capacity." : "Voting is closed for this bill."}</div>}
+      {!canVote && showClosedNote && <div className="react-closed">{whyNot}</div>}
     </div>
   );
 }
