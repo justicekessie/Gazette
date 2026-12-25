@@ -9,6 +9,7 @@ import { fmtDate, fmtNum, similarity, subsections } from "@/lib/text";
 import { appealAction, followBillAction, reportAction, resubmitAction, submitProposal, supportProposal, voteOnClause, withdrawClauseVote } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { Meter, StageRail } from "@/components/viz";
+import { AskGhazette } from "@/components/AskGhazette";
 import { Diff } from "@/components/Diff";
 import { Modal } from "@/components/Modal";
 import { groupingNote } from "@/lib/themes/note";
@@ -258,6 +259,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
       </div>
 
       <HeadHeight />
+      <AskGhazette slug={view.slug} version={String(view.version)} title={view.title} clause={{ key: clause.key, num: clause.num, heading: clause.heading }} aiAvailable={view.aiAvailable} onCite={(k) => { setTab("text"); setAsGazetted(false); select(k, { scroll: true }); }} />
       <div className="reader">
         <aside className="toc" data-sheet="toc" aria-label="Clauses">
           <div className="toc-head"><b>Clauses</b><span className="faint" style={{ marginLeft: 8, fontSize: 12 }}>{view.clauses.length} in {parts.length} parts</span>
