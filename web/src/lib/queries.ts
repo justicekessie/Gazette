@@ -171,7 +171,7 @@ export async function draftingView(slug: string, user: User) {
   if (!bill || !(await canDraft(user, bill.id))) return null;
   const keyOf = new Map(bill.clauses.map((c) => [c.id, c.key]));
   return {
-    slug: bill.slug, title: bill.title, version: bill.currentVersion,
+    slug: bill.slug, title: bill.title, version: bill.currentVersion, committee: bill.committee,
     clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, heading: c.heading, text: c.text })),
     proposals: bill.proposals.map((p) => ({ id: p.id, clauseKey: keyOf.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, supportCount: p.supportCount, author: publicName(p.author) })),
     changeRequests: bill.changeRequests.map((r) => ({ code: r.code, title: r.title, status: r.status, clauseKey: keyOf.get(r.clauseId)! })),

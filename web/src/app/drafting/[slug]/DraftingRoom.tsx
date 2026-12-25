@@ -69,81 +69,130 @@ export function DraftingRoom({ view, bills, roleLabel, initialClause }: { view: 
     : checkCurrent ? <Flags flags={check!.flags} engine={check!.engine} model={check!.model} />
     : <div className="faint" style={{ fontSize: 13 }}>{check ? "The text changed since the last check. Run the checks again." : "Run checks to find contradictions, broken cross-references and drafting problems. AI suggests; people decide."}</div>;
 
+  const words = normaliseSpace(rationale).length;
+  const steps = [
+    { n: 1, t: "Amend the text", d: changed ? "Changed from the gazetted version" : "Edit the clause, or use citizen wording", done: changed },
+    { n: 2, t: "Run the checks", d: checking ? "Checking…" : checkCurrent ? (check!.flags.length ? `${check!.flags.length} point${check!.flags.length === 1 ? "" : "s"} to consider` : "No problems found") : check ? "Text changed since the last check" : "Contradictions, cross-references, style", done: !!checkCurrent },
+    { n: 3, t: "Note to the committee", d: words >= 10 ? `${linked.length} proposal${linked.length === 1 ? "" : "s"} linked` : "Why the change is needed", done: words >= 10 },
+    { n: 4, t: "Open the request", d: "The committee decides in public", done: false },
+  ];
+  const ready = steps.slice(0, 3).every((x) => x.done);
+  const crFor = (key: string) => view.changeRequests.filter((r) => r.clauseKey === key);
+  const maxSup = Math.max(1, ...ps.map((x) => x.supportCount));
+
   return (
     <>
-      <div className="ws ws-draft">
-        <aside className="ws-left" data-sheet="toc" aria-label="Clauses and change requests">
+      <div className="ws ws-draft dr">
+        <aside className="ws-left dr-index" data-sheet="toc" aria-label="Clauses and change requests">
           <div className="sheet-head"><b>Clauses</b><span className="faint" style={{ marginLeft: 8, fontSize: 12 }}>{view.title.replace(/, \d{4}$/, "")}</span><button className="icon-btn sheet-x" onClick={() => setSheet(null)} aria-label="Close"><Icon name="x" /></button></div>
-          <div className="section-title">Bill</div>
-          <select className="select" style={{ width: "100%", marginBottom: 14 }} value={view.slug} onChange={(e) => router.push(`/drafting/${e.target.value}`)} aria-label="Bill">
-            {bills.map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}
-          </select>
-          <div className="section-title">Clauses</div>
-          <div className="cl-list">
+          <div className="dr-bill">
+            <span className="dr-k">The bill</span>
+            <label className="dr-bill-pick">
+              <span>{view.title}</span><Icon name="arrow" size={12} />
+              <select value={view.slug} onChange={(e) => router.push(`/drafting/${e.target.value}`)} aria-label="Change the bill">
+                {bills.map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}
+              </select>
+            </label>
+            <span className="dr-ver">Gazetted text, version {view.version}</span>
+          </div>
+          <div className="dr-k dr-k-row"><span>Clauses</span><span>Proposals</span></div>
+          <ol className="dr-clauses">
             {view.clauses.map((c) => {
               const n = view.proposals.filter((p) => p.clauseKey === c.key).length;
+              const crs = crFor(c.key);
               return (
-                <button key={c.key} className={c.key === clause.key ? "on" : ""} onClick={() => goClause(c.key)}>
-                  <span className="faint" style={{ width: 20 }}>{c.num}</span>{c.heading}
-                  {n > 0 && <span className="pill" style={{ marginLeft: "auto", height: 18 }}>{n}</span>}
-                  {c.key === clause.key && changed && <span className="edited-dot" title="Edited" />}
-                </button>
+                <li key={c.key}>
+                  <button className={c.key === clause.key ? "on" : ""} onClick={() => goClause(c.key)} aria-current={c.key === clause.key ? "true" : undefined}>
+                    <span className="dr-num">{c.num}</span>
+                    <span className="dr-head">{c.heading}{crs.some((r) => r.status === "open") && <em className="dr-cr" title="A change request is open">CR</em>}</span>
+                    {c.key === clause.key && changed && <span className="edited-dot" title="Edited" />}
+                    {n > 0 && <span className="dr-n">{n}</span>}
+                  </button>
+                </li>
               );
             })}
-          </div>
-          <div className="section-title" style={{ marginTop: 16 }}>Change requests on this bill</div>
+          </ol>
+          <div className="dr-k" style={{ marginTop: 18 }}>Change requests on this bill</div>
           {view.changeRequests.length ? view.changeRequests.map((r) => (
-            <div key={r.code} className="queue-item" style={{ cursor: "default" }}>
-              <div className="row"><span className="branch" style={{ fontSize: 11 }}>{r.code}</span><span className="spacer" /><span className={`pill ${STATUS_PILL[r.status]}`}>{CR_STATUS_LABEL[r.status]}</span></div>
-              <div className="qt">{r.title}</div>
+            <div key={r.code} className={`dr-req ${r.status}`}>
+              <div className="row"><code>{r.code}</code><span className="spacer" /><span className="dr-req-st">{CR_STATUS_LABEL[r.status]}</span></div>
+              <div className="dr-req-t">{r.title}</div>
             </div>
-          )) : <div className="faint" style={{ fontSize: 12.5, padding: "0 4px" }}>None yet.</div>}
+          )) : <p className="dr-none">None yet. The first one you open appears here.</p>}
         </aside>
 
-        <section className="ws-main">
-          <div className="ws-title"><h1>Drafting Room</h1><span className="pill violet">{roleLabel}</span></div>
-          <div className="row muted branch-row" style={{ fontSize: 12, marginBottom: 14 }}>
-            <span className="branch"><Icon name="branch" size={13} /> {branch}</span> from <span className="branch">v{view.version}</span>
-            <span className="spacer" /><Link href={`/bills/${view.slug}?clause=${clause.key}`}>View in bill reader</Link>
+        <section className="ws-main dr-main">
+          <header className="dr-top">
+            <div>
+              <span className="dr-k">Drafting Room · {roleLabel}</span>
+              <h1>{view.title}</h1>
+            </div>
+            <Link className="dr-link" href={`/bills/${view.slug}?clause=${clause.key}`}>Read it as the public does →</Link>
+          </header>
+
+          <ol className="dr-steps" aria-label="Procedure">
+            {steps.map((x, i) => {
+              const current = !x.done && steps.slice(0, i).every((y) => y.done);
+              return <li key={x.n} className={`${x.done ? "done" : ""}${current ? " now" : ""}`}><span className="dr-step-n">{x.done ? "✓" : x.n}</span><div><b>{x.t}</b><span>{x.d}</span></div></li>;
+            })}
+          </ol>
+
+          <div className="dr-clause">
+            <span className="dr-k">Clause {clause.num}</span>
+            <h2>{clause.heading}</h2>
+            <span className="dr-branch" title="The working copy this change request is drafted on"><Icon name="branch" size={12} /> Working copy <code>{branch}</code> from v{view.version}</span>
           </div>
-          <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>CLAUSE {clause.num}</div>
-          <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>{clause.heading}</h2>
-          <LegalEditor value={text} onChange={setText} base={clause.text} clauses={view.clauses.map((c) => ({ num: c.num, heading: c.heading }))} clauseNum={clause.num} label="Clause text" rows={7} />
-          <div className="row" style={{ margin: "14px 0 8px" }}><b>Changes</b><span className="faint" style={{ fontSize: 12 }}>compared with v{view.version}</span><span className="spacer" />
-            <button className="btn sm ghost" disabled={!changed} onClick={() => { setText(clause.text); setCheck(null); }}>Discard changes</button></div>
-          {changed ? <Diff from={clause.text} to={text} /> : <div className="diff"><span className="faint" style={{ fontFamily: "var(--sans)", fontSize: 13 }}>No changes yet. Edit the clause above, or use wording from a citizen proposal.</span></div>}
-          <div className="m-only" style={{ marginTop: 14 }}><div className="section-title"><span className="ai-mark"><Icon name="spark" size={13} /> AI checks</span></div><div id="flagsInline">{flagsView}</div></div>
-          <div className="field"><label htmlFor="rat">Rationale for the committee</label>
-            <textarea id="rat" value={rationale} onChange={(e) => setRationale(e.target.value)} placeholder="Why is this change needed? Which citizen proposals does it respond to?" /></div>
-          <div className="field"><label>Linked citizen proposals</label>
-            {linked.length ? linked.map((id) => { const p = view.proposals.find((x) => x.id === id)!; return (
-              <div key={id} className="linked"><span className={`pill ${TYPE_PILL[p.type]}`}>{cap(p.type)}</span><span style={{ flex: 1 }}>{p.reason}</span><span className="sup">{fmtNum(p.supportCount)} supporters</span></div>
-            ); }) : <div className="faint" style={{ fontSize: 13 }}>Link the proposals this change responds to. Their status updates automatically when the committee decides.</div>}
-          </div>
+          <LegalEditor value={text} onChange={setText} base={clause.text} clauses={view.clauses.map((c) => ({ num: c.num, heading: c.heading }))} clauseNum={clause.num} label={clause.heading} rows={7} />
+
+          <section className="dr-sec">
+            <div className="dr-sec-h"><h3>Against the gazetted text</h3><span className="faint">version {view.version}</span><span className="spacer" />
+              <button className="btn sm ghost" disabled={!changed} onClick={() => { setText(clause.text); setCheck(null); }}>Discard changes</button></div>
+            {changed ? <div className="dr-diff"><Diff from={clause.text} to={text} /></div> : <p className="dr-quiet">No changes yet. Amend the clause above, or use wording from a citizen proposal.</p>}
+          </section>
+
+          <div className="m-only" style={{ marginTop: 14 }}><div className="section-title"><span className="ai-mark"><Icon name="spark" size={13} /> Checks</span></div><div id="flagsInline">{flagsView}</div></div>
+
+          <section className="dr-memo">
+            <div className="dr-memo-h"><span className="dr-k">Note to the committee</span><span className="faint">{view.committee || "The committee"} reads this with the change</span></div>
+            <label htmlFor="rat" className="sr-only">Rationale for the committee</label>
+            <textarea id="rat" value={rationale} onChange={(e) => setRationale(e.target.value)} placeholder="Why is this change needed? Which citizen proposals does it answer?" />
+            <div className="dr-linked">
+              <span className="dr-k">Citizen proposals it answers</span>
+              {linked.length ? linked.map((id) => { const p = view.proposals.find((x) => x.id === id)!; return (
+                <div key={id} className="dr-link-row"><span className={`dr-type ${p.type}`}>{cap(p.type)}</span><span className="dr-link-t">{p.reason}</span><span className="dr-sup">{fmtNum(p.supportCount)}</span><button className="dr-unlink" aria-label="Unlink" onClick={() => setLinked(linked.filter((i) => i !== id))}><Icon name="x" size={12} /></button></div>
+              ); }) : <p className="dr-quiet">Link the proposals this change answers. Their authors are told when the committee decides.</p>}
+            </div>
+          </section>
+
           <button className="btn m-only" style={{ width: "100%", marginTop: 8, height: 42 }} onClick={() => setSheet("side")}><Icon name="users" size={15} /> Browse {ps.length} citizen proposal{ps.length === 1 ? "" : "s"} on this clause</button>
-          <div className="row ws-actions" style={{ marginTop: 20 }}><span className="spacer" />
-            <button className="btn" onClick={runChecks} disabled={checking || !changed}><Icon name="spark" size={15} /> Run AI checks</button>
+
+          <div className="dr-bar ws-actions">
+            <span className="dr-bar-msg">{ready ? <><b>Ready.</b> The committee will see the text, the checks and your note.</> : <>Still needed: {steps.slice(0, 3).filter((x) => !x.done).map((x) => x.t.toLowerCase()).join(", ")}.</>}</span>
+            <button className="btn" onClick={runChecks} disabled={checking || !changed}><Icon name="spark" size={15} /> {checkCurrent ? "Check again" : "Run checks"}</button>
             <button className="btn primary" onClick={open} disabled={submitting}>{submitting ? <span className="spinner" /> : <Icon name="merge" size={15} />} Open change request</button>
           </div>
         </section>
 
-        <aside className="ws-right" data-sheet="side" aria-label="Citizen proposals and AI checks">
+        <aside className="ws-right dr-counsel" data-sheet="side" aria-label="Citizen proposals and checks">
           <div className="sheet-head"><b>Clause {clause.num} · {clause.heading}</b><button className="icon-btn sheet-x" onClick={() => setSheet(null)} aria-label="Close"><Icon name="x" /></button></div>
-          <div className="section-title"><span className="ai-mark"><Icon name="spark" size={13} /> AI checks</span></div>
-          <div style={{ marginBottom: 16 }}>{flagsView}</div>
-          <div className="section-title">Citizen proposals on this clause</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <section className="dr-checks">
+            <div className="dr-k"><Icon name="spark" size={12} /> Checks</div>
+            {flagsView}
+          </section>
+          <div className="dr-k dr-k-row" style={{ marginTop: 20 }}><span>What citizens proposed</span><span>{ps.length}</span></div>
+          <div className="dr-props">
             {ps.length ? ps.map((p) => (
-              <div className="prop" key={p.id}>
-                <div className="row"><span className={`pill ${TYPE_PILL[p.type]}`}>{cap(p.type)}</span><span className="spacer" /><b style={{ color: "var(--brand-ink)", fontSize: 12.5 }}><Icon name="up" size={12} /> {fmtNum(p.supportCount)}</b></div>
-                {p.text && <div className="ptext">{p.text}</div>}
-                <div className="reason" style={{ fontSize: 13 }}>{p.reason}</div>
-                <div className="row"><span className="who">{p.author}</span><span className="spacer" />
+              <article className={`dr-prop${linked.includes(p.id) ? " linked" : ""}`} key={p.id}>
+                <div className="row"><span className={`dr-type ${p.type}`}>{cap(p.type)}</span><span className="spacer" /><span className="dr-sup"><Icon name="up" size={11} /> {fmtNum(p.supportCount)} supporters</span></div>
+                <span className="dr-supbar" aria-hidden><i style={{ width: `${(p.supportCount / maxSup) * 100}%` }} /></span>
+                {p.text && <blockquote>{p.text}</blockquote>}
+                <p className="dr-reason">{p.reason}</p>
+                <div className="row dr-prop-foot"><span className="who">{p.author}</span><span className="spacer" />
                   {p.text && p.type === "amend" && <button className="btn sm" onClick={() => { setText(p.text); if (!linked.includes(p.id)) setLinked([...linked, p.id]); setSheet(null); toast("Citizen wording inserted and proposal linked"); }}>Use wording</button>}
                   <button className={`btn sm ${linked.includes(p.id) ? "primary" : ""}`} onClick={() => setLinked(linked.includes(p.id) ? linked.filter((i) => i !== p.id) : [...linked, p.id])}>{linked.includes(p.id) ? <><Icon name="check" size={13} /> Linked</> : "Link"}</button>
                 </div>
-              </div>
-            )) : <div className="empty">No citizen proposals on this clause.</div>}
+              </article>
+            )) : <p className="dr-quiet">No citizen proposals on this clause.</p>}
           </div>
         </aside>
       </div>
