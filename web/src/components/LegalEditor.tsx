@@ -45,6 +45,7 @@ export function LegalEditor({ value, onChange, base, clauses = [], clauseNum, la
 
   return (
     <div className={`legal-ed${full ? " ed-full" : ""}`} role={full ? "dialog" : undefined} aria-modal={full || undefined} aria-label={full ? label : undefined}>
+      {!full && <div className="ed-cap"><span>{clauseNum ? `Clause ${clauseNum}` : "Legal text"}</span><i aria-hidden /><em>{label}</em></div>}
       {full && <div className="ed-full-head"><span className="ed-full-k">{clauseNum ? `Clause ${clauseNum}` : "Legal text"}</span><b>{label}</b><span className="spacer" /><span className="muted">Esc to leave</span><button type="button" className="btn sm primary" onClick={() => setFull(false)}>Done</button></div>}
       <div className="le-bar" role="toolbar" aria-label={`${label} tools`}>
         <button type="button" onClick={() => insert(nextMarker(value, 1))} title="Insert the next subsection">Subsection <b>{nextMarker(value, 1)}</b></button>

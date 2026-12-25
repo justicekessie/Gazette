@@ -63,6 +63,7 @@ export function DocEditor({ value, onChange, templates = [], title, readOnly, si
   };
   return (
     <div className={`doc-ed${full ? " ed-full" : ""}`} role={full ? "dialog" : undefined} aria-modal={full || undefined} aria-label={full ? title : undefined}>
+      {!full && <div className="ed-cap"><span>Document</span><i aria-hidden /><em>{title}</em></div>}
       {full && <div className="ed-full-head"><span className="ed-full-k">Document</span><b>{title}</b><span className="spacer" /><span className="muted">Esc to leave</span><button type="button" className="btn sm primary" onClick={() => setFull(false)}>Done</button></div>}
       <div className="le-bar" role="toolbar" aria-label={`${title} tools`}>
         {!readOnly && mode === "write" && <>

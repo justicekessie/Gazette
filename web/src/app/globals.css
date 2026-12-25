@@ -2421,3 +2421,64 @@ table.vs td b{display:block;margin-bottom:6px}
 .cc-mini{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border:0;border-right:1px solid var(--line);background:none;font:500 12px var(--sans);color:var(--ink-2);cursor:pointer}
 .cc-mini:last-child{border-right:0}
 .cc-mini:hover,.cc-mini:focus-visible{background:var(--surface);color:var(--ink);outline:none}
+/* ===== Editors: the chamber's writing desk ===== */
+:root{--vellum:#fbf8f0;--vellum-edge:#efe7d4;--gilt:#b8913a;--gilt-soft:rgba(184,145,58,.35);--desk-ink:#15171a}
+.legal-ed,.doc-ed{border:1px solid var(--desk-ink);border-radius:2px;background:var(--vellum);box-shadow:0 1px 0 var(--gilt-soft),0 10px 30px -18px rgba(15,18,20,.45)}
+.legal-ed:focus-within,.doc-ed:focus-within{border-color:var(--desk-ink);box-shadow:0 0 0 3px var(--gilt-soft),0 14px 36px -18px rgba(15,18,20,.5)}
+/* Caption: an engraved title line */
+.ed-cap{display:flex;align-items:center;gap:12px;padding:9px 16px 8px;background:var(--desk-ink);color:#e9e3d3;border-bottom:1px solid var(--gilt)}
+.ed-cap span{font:600 10px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--gilt)}
+.ed-cap i{flex:0 0 22px;height:1px;background:var(--gilt-soft)}
+.ed-cap em{font:italic 400 15px/1.2 var(--serif);color:#f4efe3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Toolbar: ink, with gilt hairline */
+.legal-ed .le-bar,.doc-ed .le-bar{background:#202327;border-bottom:1px solid #000;box-shadow:inset 0 -1px 0 var(--gilt-soft);padding:6px 10px;gap:2px}
+.legal-ed .le-bar button,.doc-ed .le-bar button{color:#d9d4c7;font:500 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:2px;padding:6px 10px}
+.legal-ed .le-bar button b,.doc-ed .le-bar button b{font:italic 600 13px var(--serif);letter-spacing:0;text-transform:none;color:var(--gilt)}
+.legal-ed .le-bar button:hover,.doc-ed .le-bar button:hover{background:rgba(255,255,255,.06);border-color:var(--gilt-soft);color:#fff}
+.legal-ed .le-bar select,.doc-ed .le-bar select{background-color:#2a2e33;color:#e9e3d3;border:1px solid #3a3f45;border-radius:2px;font-size:11.5px}
+.legal-ed .le-tabs,.doc-ed .le-tabs{gap:0;border:1px solid #3a3f45}
+.legal-ed .le-tabs button,.doc-ed .le-tabs button{border:0;border-radius:0}
+.legal-ed .le-tabs button.on,.doc-ed .le-tabs button.on{background:var(--gilt);color:var(--desk-ink)}
+.legal-ed .ed-expand,.doc-ed .ed-expand{color:var(--gilt)!important;border:1px solid #3a3f45!important}
+/* The page: vellum, serif, a gilt margin rule */
+.legal-ed .le-text,.doc-ed .le-text,.doc-ed .doc-text{background:var(--vellum) linear-gradient(90deg,transparent 39px,var(--gilt-soft) 39px,var(--gilt-soft) 40px,transparent 40px) no-repeat;color:#1b1d1f;font:400 17px/1.8 var(--serif)!important;padding:20px 28px 22px 58px!important;caret-color:var(--gilt)}
+.legal-ed .le-text::selection,.doc-ed .le-text::selection{background:rgba(184,145,58,.28)}
+.legal-ed .le-structure,.doc-ed .le-structure{background:var(--vellum);padding:20px 28px 22px 58px;font:400 17px/1.8 var(--serif)}
+.doc-ed .doc-preview h2{font:400 24px/1.25 var(--serif);text-align:center;margin:4px 0 14px;padding-bottom:12px;border-bottom:1px double var(--gilt)}
+.doc-ed .doc-preview h3{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#6b5a2e;margin:20px 0 6px}
+/* Status line: ink, quiet */
+.legal-ed .le-checks,.doc-ed .le-checks{background:#202327;color:#cfc9bb;border-top:1px solid var(--gilt);font-size:11.5px;padding:8px 14px}
+.legal-ed .le-checks .ok-t,.doc-ed .le-checks .ok-t{color:#8fd0aa}
+.legal-ed .le-checks .warn-t,.doc-ed .le-checks .warn-t{color:#e9c46a}
+.legal-ed .le-checks .bad-t,.doc-ed .le-checks .bad-t{color:#f0938a}
+.legal-ed .le-checks .muted,.doc-ed .le-checks .muted{color:#9a958a}
+.doc-ed .le-checks .btn{background:transparent;color:#e9e3d3;border-color:#4a4f55;border-radius:2px}
+.doc-ed .le-checks .btn.primary{background:var(--gilt);border-color:var(--gilt);color:var(--desk-ink)}
+.legal-ed .le-diff del{color:#a3271c;background:rgba(180,35,24,.08)}
+.legal-ed .le-diff ins{background:rgba(31,122,77,.1);border-bottom-color:#1f7a4d}
+/* Full screen: the desk, with the draft and its live view as two pages */
+.ed-full{background:#1a1c1f radial-gradient(ellipse at 50% 0%,#262a2e 0%,#141618 70%)!important;box-shadow:none!important;border:0!important}
+.ed-full .ed-full-head{background:transparent;border-bottom:1px solid var(--gilt-soft);padding:14px clamp(16px,4vw,48px)}
+.ed-full .ed-full-head b{font:italic 400 21px var(--serif);color:#f4efe3}
+.ed-full .ed-full-k{color:var(--gilt)}
+.ed-full .ed-full-head .btn.primary{background:var(--gilt);border-color:var(--gilt);color:var(--desk-ink);border-radius:2px}
+.ed-full .le-bar{background:transparent!important;box-shadow:none!important;border-bottom:0!important;justify-content:center;padding:10px clamp(16px,4vw,48px)!important}
+.ed-full .le-tabs{margin-left:24px}
+.ed-full .ed-split{gap:28px;padding:6px clamp(16px,4vw,48px) 22px}
+.ed-full .ed-split>.le-text,.ed-full .ed-live,.ed-full>.le-text,.ed-full>.le-structure{background-color:var(--vellum);border:0!important;border-radius:1px;box-shadow:0 0 0 1px rgba(184,145,58,.4),0 0 0 6px var(--vellum),0 0 0 7px rgba(184,145,58,.35),0 30px 60px -20px rgba(0,0,0,.7)}
+.ed-full .ed-split>.le-text{padding:44px 48px 44px 76px!important;background-image:linear-gradient(90deg,transparent 55px,var(--gilt-soft) 55px,var(--gilt-soft) 56px,transparent 56px)}
+.ed-full .ed-live{padding:44px 52px;color:#1b1d1f}
+.ed-full .ed-live-k{color:#8a7440;letter-spacing:.18em;text-align:center;border-bottom:1px double var(--gilt);padding-bottom:10px;margin-bottom:20px}
+.ed-full .doc-live .doc-preview{margin:0 auto}
+.ed-full .doc-live .doc-preview h2{font:400 26px/1.25 var(--serif);text-align:center;border-bottom:1px double var(--gilt);padding-bottom:12px}
+.ed-full .doc-live .doc-preview h3{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#6b5a2e;margin:22px 0 6px}
+.ed-full>.le-text,.ed-full>.le-structure{margin:6px auto 22px;width:min(900px,calc(100% - 32px))}
+.ed-full .le-checks{background:transparent!important;border-top:1px solid var(--gilt-soft)!important}
+@media (max-width:860px){.ed-full .ed-split{padding:6px 10px 14px}.ed-full .ed-split>.le-text{padding:28px 20px 28px 44px!important;background-image:linear-gradient(90deg,transparent 31px,var(--gilt-soft) 31px,var(--gilt-soft) 32px,transparent 32px)}}
+/* The desks: a gilt hairline under the bar and the heading */
+.top.desk{box-shadow:inset 0 -1px 0 var(--gilt-soft)}
+.desk-head{border-bottom:0;position:relative;padding-bottom:22px}
+.desk-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-top:1px solid var(--ink);border-bottom:1px solid var(--gilt)}
+.desk-head .kicker{letter-spacing:.16em}
+.legal-ed:not(.ed-full) .le-bar button{padding:6px 7px;letter-spacing:.03em}
+.legal-ed:not(.ed-full) .le-bar select{max-width:170px}
