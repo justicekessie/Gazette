@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import type { BillView } from "@/lib/queries";
-import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, MIN_GROUP_SIZE, STANCE_LABEL, VOTE_STANCES, cap, type VoteStance } from "@/lib/domain";
+import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, MIN_GROUP_SIZE, STANCE_LABEL, cap, type VoteStance } from "@/lib/domain";
 import { fmtDate, fmtNum, similarity, subsections } from "@/lib/text";
 import { appealAction, followBillAction, reportAction, resubmitAction, submitProposal, supportProposal, voteOnClause, withdrawClauseVote } from "@/app/actions";
 import { Icon } from "@/components/Icon";
@@ -16,7 +16,7 @@ import { groupingNote } from "@/lib/themes/note";
 import { useToast } from "@/components/Toaster";
 import { ReactionBar, ViewsTab, VotePanel } from "./ClauseVotes";
 import { Discussion, type ThreadActions } from "./Replies";
-import { ClauseMenu, useLongPress, type MenuSection } from "./ClauseMenu";
+import { ClauseMenu, useLongPress, type MenuClause, type MenuSection, type MenuVote } from "./ClauseMenu";
 import { MinorityStatements } from "./MinorityStatements";
 import type { MinorityStatementItem } from "@/lib/services/house";
 
@@ -149,27 +149,33 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
   const menuSections = (key: string): MenuSection[] => {
     const c = view.clauses.find((x) => x.key === key)!;
     const res = view.votes.clauses.find((x) => x.clauseKey === key);
-    const mine = view.myVotes[key]?.stance;
     const canVote = view.open && !isOfficial;
-    const EMO: Record<VoteStance, string> = { support: "👍", oppose: "👎", unsure: "🤔" };
     return [
-      VOTE_STANCES.map((s) => ({
-        key: s, emoji: EMO[s], label: STANCE_LABEL[s], on: mine === s, disabled: !canVote || pending,
-        hint: mine === s ? "tap to remove" : undefined, run: () => voteFromMenu(key, s),
-      })),
       [
-        { key: "propose", emoji: "✏️", label: "Propose a change", disabled: !canVote, run: () => { select(key, { openSheet: true }); if (signedIn) setProposing(true); else router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${key}`)}`); } },
-        { key: "discuss", emoji: "💬", label: "Proposals and discussion", hint: `${forClause(key).length}`, run: () => { setTab("text"); select(key, { openSheet: true }); setSheet("side"); } },
-        { key: "regions", emoji: "🗺️", label: "Results by region", disabled: !res || res.suppressed, hint: res?.suppressed ? `from ${MIN_GROUP_SIZE} voters` : undefined, run: () => { select(key, { openSheet: true }); setSheet("side"); setRegionsOpen(true); } },
-        ...(c.plain ? [{ key: "plain", emoji: "✨", label: "Plain-language summary", on: plain, run: () => setPlain(!plain) }] : []),
-        ...(view.canDraft ? [{ key: "draft", emoji: "🛠️", label: "Open in drafting", run: () => router.push(`/drafting/${view.slug}?clause=${key}`) }] : []),
+        { key: "propose", icon: "plus", label: "Propose a change", disabled: !canVote, run: () => { select(key, { openSheet: true }); if (signedIn) setProposing(true); else router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${key}`)}`); } },
+        { key: "discuss", icon: "users", label: "Proposals and discussion", hint: `${forClause(key).length}`, run: () => { setTab("text"); select(key, { openSheet: true }); setSheet("side"); } },
+        { key: "regions", icon: "chart", label: "Results by region", disabled: !res || res.suppressed, hint: res?.suppressed ? `from ${MIN_GROUP_SIZE} votes` : undefined, run: () => { select(key, { openSheet: true }); setSheet("side"); setRegionsOpen(true); } },
+        ...(c.plain ? [{ key: "plain", icon: "spark" as const, label: "Plain-language summary", on: plain, run: () => setPlain(!plain) }] : []),
+        ...(view.canDraft ? [{ key: "draft", icon: "branch" as const, label: "Open in the Drafting Room", run: () => router.push(`/drafting/${view.slug}?clause=${key}`) }] : []),
       ],
       [
-        { key: "link", emoji: "🔗", label: "Copy link to this clause", run: () => copy(`${window.location.origin}/bills/${view.slug}?clause=${key}`, "Link copied") },
-        { key: "text", emoji: "📋", label: "Copy clause text", run: () => copy(`${c.num}. ${c.heading}\n${asGazetted ? c.gazettedText : c.text}`, "Clause text copied") },
+        { key: "link", icon: "arrow", label: "Copy link", run: () => copy(`${window.location.origin}/bills/${view.slug}?clause=${key}`, "Link copied") },
+        { key: "text", icon: "doc", label: "Copy text", run: () => copy(`${c.num}. ${c.heading}\n${asGazetted ? c.gazettedText : c.text}`, "Clause text copied") },
       ],
     ];
   };
+  const menuClause = (key: string): MenuClause => {
+    const c = view.clauses.find((x) => x.key === key)!;
+    const res = view.votes.clauses.find((x) => x.clauseKey === key);
+    const split = res && !res.suppressed && res.support !== null ? { support: res.support, unsure: res.unsure ?? 0, oppose: res.oppose ?? 0 } : null;
+    return { num: c.num, heading: c.heading, total: res?.total ?? 0, split, note: res?.suppressed ? `${res.total} vote${res.total === 1 ? "" : "s"} so far · shares shown from ${MIN_GROUP_SIZE}` : undefined };
+  };
+  const menuVotes = (key: string): MenuVote[] => {
+    const mine = view.myVotes[key]?.stance;
+    const canVote = view.open && !isOfficial;
+    return (["support", "unsure", "oppose"] as VoteStance[]).map((s) => ({ key: s, label: STANCE_LABEL[s], on: mine === s, disabled: !canVote || pending, run: () => voteFromMenu(key, s) }));
+  };
+  const menuVoteNote = () => (isOfficial ? "officials do not vote" : !view.open ? "voting is closed" : undefined);
 
   const onPropose = () => (signedIn ? setProposing(true) : needSignIn());
   const onSupport = (p: Proposal) => {
@@ -448,7 +454,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
         <button className="btn primary" disabled={!view.open || isOfficial} onClick={onPropose}><Icon name="plus" size={16} /> Propose</button>
       </nav>
 
-      {menu && (() => { const c = view.clauses.find((x) => x.key === menu.key)!; return <ClauseMenu x={menu.x} y={menu.y} title={`Clause ${c.num} · ${c.heading}`} sections={menuSections(menu.key)} onClose={closeMenu} />; })()}
+      {menu && (() => { const c = view.clauses.find((x) => x.key === menu.key)!; return <ClauseMenu x={menu.x} y={menu.y} title={`Clause ${c.num} · ${c.heading}`} clause={menuClause(menu.key)} votes={menuVotes(menu.key)} voteNote={menuVoteNote()} sections={menuSections(menu.key)} onClose={closeMenu} />; })()}
       {proposing && (
         <ProposeModal view={view} canSupport={verified} clauseKey={clause.key} onClose={() => setProposing(false)}
           onDone={(supportedExisting, held) => {

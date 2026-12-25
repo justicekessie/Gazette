@@ -5,6 +5,7 @@
  * Rendering builds elements, never raw HTML, so nothing typed can run as code.
  */
 import { Fragment, useRef, useState } from "react";
+import { useFullScreen } from "./useFullScreen";
 
 export type DocTemplate = { name: string; body: string };
 
@@ -40,6 +41,7 @@ export function DocEditor({ value, onChange, templates = [], title, readOnly, si
   signedOff?: string | null; onSignOff?: () => void; signLabel?: string; rows?: number;
 }) {
   const [mode, setMode] = useState<"write" | "preview">(readOnly ? "preview" : "write");
+  const [full, setFull] = useFullScreen();
   const ta = useRef<HTMLTextAreaElement>(null);
   const wrapLine = (prefix: string) => {
     const el = ta.current; if (!el) return;
@@ -60,7 +62,8 @@ export function DocEditor({ value, onChange, templates = [], title, readOnly, si
     w.document.close(); w.focus(); w.print();
   };
   return (
-    <div className="doc-ed">
+    <div className={`doc-ed${full ? " ed-full" : ""}`} role={full ? "dialog" : undefined} aria-modal={full || undefined} aria-label={full ? title : undefined}>
+      {full && <div className="ed-full-head"><span className="ed-full-k">Document</span><b>{title}</b><span className="spacer" /><span className="muted">Esc to leave</span><button type="button" className="btn sm primary" onClick={() => setFull(false)}>Done</button></div>}
       <div className="le-bar" role="toolbar" aria-label={`${title} tools`}>
         {!readOnly && mode === "write" && <>
           <button type="button" onClick={() => wrapLine("# ")}>Heading</button>
@@ -77,8 +80,11 @@ export function DocEditor({ value, onChange, templates = [], title, readOnly, si
           {!readOnly && <button type="button" role="tab" aria-selected={mode === "write"} className={mode === "write" ? "on" : ""} onClick={() => setMode("write")}>Write</button>}
           <button type="button" role="tab" aria-selected={mode === "preview"} className={mode === "preview" ? "on" : ""} onClick={() => setMode("preview")}>Preview</button>
         </span>
+        {!full && <button type="button" className="ed-expand" onClick={() => setFull(true)} title="Write with the whole screen" aria-label="Full screen">⤢</button>}
       </div>
-      {mode === "write" && !readOnly
+      {full && mode === "write" && !readOnly
+        ? <div className="ed-split"><textarea ref={ta} className="le-text doc-text" aria-label={title} value={value} onChange={(e) => onChange(e.target.value)} autoFocus /><div className="ed-live doc-live"><span className="ed-live-k">As it will read</span><DocPreview body={value} /></div></div>
+        : mode === "write" && !readOnly
         ? <textarea ref={ta} className="le-text doc-text" aria-label={title} value={value} rows={rows} onChange={(e) => onChange(e.target.value)} />
         : <div id={`doc-print-${title.replace(/\W+/g, "-")}`} className="le-structure"><DocPreview body={value} /></div>}
       {mode === "write" && !readOnly && <div id={`doc-print-${title.replace(/\W+/g, "-")}`} hidden><DocPreview body={value} /></div>}

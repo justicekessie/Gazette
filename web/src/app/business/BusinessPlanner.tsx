@@ -30,7 +30,7 @@ export function BusinessPlanner({ plan, caucus, isLeader, shared, myOffice, canP
   return (
     <div className="desk-tool biz">
       <div className="biz-grid">
-      <div className="card panel" style={{ marginBottom: 16 }}>
+      <div className="card panel biz-statement" style={{ marginBottom: 16 }}>
         <div className="row" style={{ flexWrap: "wrap", gap: 8 }}><h2 className="serif" style={{ margin: 0, font: "400 22px/1.2 var(--serif)" }}>Business statement <span className="faint" style={{ font: "400 12px var(--sans)" }}>{shared ? { draft: "Draft", agreed: "Agreed by both Leaders", published: "Published" }[shared.status] : "Not started"} · week beginning {fmtDate(plan.weekOf)}</span></h2><span className="spacer" />
           <button className="btn sm" onClick={() => navigator.clipboard?.writeText(body).then(() => toast("Copied"), () => toast("Copy failed", "info"))}>Copy text</button></div>
         <p className="faint" style={{ fontSize: 12.5 }}>One shared draft for the Business Committee. Start from the bills ticked under Order Paper candidates; any edit means both Leaders agree again.</p>

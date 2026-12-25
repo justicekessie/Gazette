@@ -22,8 +22,8 @@ export function RulingDesk({ bills, recent, who }: { bills: { slug: string; titl
   ];
   const save = () => start(async () => { setError(""); const r = await recordRulingAction({ ...f, body }); if (!r.ok) return setError(r.error); toast("Ruling recorded and published", "check"); setBody(""); setF({ ...f, title: "", tags: "" }); router.refresh(); });
   return (
-    <div className="desk-grid main-side">
-      <div className="desk-col">
+    <div className="desk-wide">
+      <div>
         {error && <div className="err" role="alert">{error}</div>}
         <section className="panel">
           <h2 className="eyebrow">Record a ruling</h2>
@@ -37,8 +37,8 @@ export function RulingDesk({ bills, recent, who }: { bills: { slug: string; titl
           {pending && <p className="panel-sub">Saving…</p>}
         </section>
       </div>
-      <div className="desk-col">
-        <section className="panel">
+      <div>
+        <section className="panel" style={{ marginTop: 16 }}>
           <div className="panel-head"><h2 className="eyebrow">Recent rulings</h2><Link href="/rulings" className="panel-sub">Public register →</Link></div>
           {recent.length ? recent.map((r) => <details key={r.id} className="cs-row"><summary><b>{r.date}</b> · {r.title}</summary><DocPreview body={r.body} /></details>) : <p className="panel-sub">No rulings recorded yet.</p>}
         </section>
