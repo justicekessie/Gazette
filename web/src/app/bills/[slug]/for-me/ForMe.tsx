@@ -131,7 +131,7 @@ export function ForMe({ bill, clauses }: { bill: B; clauses: C[] }) {
               {shown.status === "amended" || shown.text !== shown.gazettedText
                 ? <><p className="panel-sub">As gazetted, with the changes made since:</p><Diff from={shown.gazettedText} to={shown.text} className="diff source-text" /></>
                 : <p className="source-text">{shown.text}</p>}
-              {shown.plain && <div className="plainwords"><b>In plain words:</b> {shown.plain}<span>Summary approved for publication by the sponsor’s team.</span></div>}
+              {shown.plain && <div className="plainwords"><b>In plain words:</b> {shown.plain}<span>Summary reviewed and approved before publication.</span></div>}
               <div className="source-actions">
                 {bill.canPropose && <Link className="btn primary" href={`/bills/${bill.slug}?clause=${shown.key}`}>Propose a change to this clause</Link>}
                 <Link className="btn" href={`/bills/${bill.slug}?clause=${shown.key}`}>Read it in the bill</Link>
