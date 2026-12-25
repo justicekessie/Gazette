@@ -200,7 +200,7 @@ export async function mergeQueue(committees: "all" | string[] = "all") {
     const others = await db.proposal.findMany({ where: { clauseId: r.clauseId, id: { notIn: r.links.map((l) => l.proposalId) }, moderation: "visible", parentId: null }, orderBy: { supportCount: "desc" }, take: 10 });
     const d = dmap.get(r.code);
     return {
-      code: r.code, title: r.title, status: r.status, billTitle: r.bill.title, billSlug: r.bill.slug, clauseNum: r.clause.num, clauseHeading: r.clause.heading,
+      code: r.code, title: r.title, status: r.status, billTitle: r.bill.title, billSlug: r.bill.slug, clauseId: r.clauseId, clauseNum: r.clause.num, clauseHeading: r.clause.heading,
       author: r.author.fullName ?? publicName(r.author), authorRole: r.author.title ?? publicName(r.author), authorId: r.authorId,
       createdAt: r.createdAt.toISOString(), oldText: r.oldText, newText: r.newText, rationale: r.rationale,
       currentText: r.clause.text, stale: r.status === "open" && r.clause.text !== r.oldText,

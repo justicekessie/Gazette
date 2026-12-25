@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { SpeakerDesk } from "@/lib/services/gazettement";
-import { DRAFT_STAGES, HOUSE_STAGES, stageLabel } from "@/lib/domain";
+import { stageLabel } from "@/lib/domain";
 import { fmtDate } from "@/lib/text";
 import { certifyUrgencyAction, decideGazettementAction, referBillAction } from "./actions";
 import { GazettementPack } from "@/components/GazettementPack";
@@ -85,21 +85,44 @@ export function SpeakerDeskView({ d }: { d: SpeakerDesk }) {
   const done = (m: string) => { toast(m, "check"); router.refresh(); };
   const waiting = d.queue.open.filter((r) => r.status === "submitted" && r.committeeAdvice).length;
   return (
-    <div className="page" style={{ maxWidth: 1040 }}>
-      <div className="row"><h1 style={{ margin: 0 }}>Speaker’s Desk</h1><span className="spacer" /><Link className="btn sm" href="/dashboard">Appointments and participation</Link></div>
-      <p className="muted">The Speaker decides and refers; the Speaker does not draft or moderate. Every decision here is recorded with its reason.</p>
-      <div className="pipeline-pair">
-        <div className="card" style={{ padding: 14 }}><b>Drafts (Track A)</b><div className="mini-pipe">{DRAFT_STAGES.map((s) => <div key={s.key}><span>{d.pipeline.drafts[s.key] ?? 0}</span>{s.label}</div>)}</div></div>
-        <div className="card" style={{ padding: 14 }}><b>Before the House (Track B)</b><div className="mini-pipe">{HOUSE_STAGES.map((s) => <div key={s.key}><span>{d.pipeline.house[s.key] ?? 0}</span>{s.label}</div>)}</div></div>
-      </div>
-      <h2>Gazettement requests {waiting > 0 && <span className="pill gold">{waiting} for your decision</span>}</h2>
-      {d.queue.open.length ? d.queue.open.map((r) => <Decision key={r.id} r={r} onDone={done} />) : <div className="empty">No requests.</div>}
-      <h2>Bills awaiting first reading</h2>
-      <p className="faint" style={{ marginTop: -6 }}>Article 106(2)(b): first reading is at least 14 days after the Gazette, unless you certify the bill urgent (Order 160). Choose the committee each bill goes to.</p>
+    <div className="desk-tool">
+      <h2 className="eyebrow">Awaiting your determination {waiting > 0 && <span className="eyebrow-n">{waiting}</span>}</h2>
+      {d.queue.open.length ? d.queue.open.map((r) => <Decision key={r.id} r={r} onDone={done} />) : <div className="need-empty">No gazettement requests are open.</div>}
+      <FirstReadings early={d.early} />
+      <h2 className="eyebrow" style={{ marginTop: 22 }}>Referral and urgency</h2>
+      <p className="panel-sub" style={{ marginTop: -4, marginBottom: 10 }}>Article 106(2)(b): first reading is at least 14 days after the Gazette, unless you certify the bill urgent (Order 160). Choose the committee each bill goes to.</p>
       {d.early.length ? (
-        <table className="t"><thead><tr><th>Bill</th><th>Earliest first reading</th><th>Referral</th><th>Urgency</th></tr></thead>
-          <tbody>{d.early.map((b) => <EarlyRow key={b.slug} b={b} onDone={done} />)}</tbody></table>
-      ) : <div className="empty">None.</div>}
+        <div className="t-wrap"><table className="t"><thead><tr><th>Bill</th><th>Earliest first reading</th><th>Referral</th><th>Urgency</th></tr></thead>
+          <tbody>{d.early.map((b) => <EarlyRow key={b.slug} b={b} onDone={done} />)}</tbody></table></div>
+      ) : <div className="need-empty">No bills are waiting for first reading.</div>}
     </div>
+  );
+}
+
+/** The next twenty sitting days (weekdays), one lane per bill: grey inside the 14-day window, green when eligible, a ring on the date set. */
+function FirstReadings({ early }: { early: Early[] }) {
+  if (!early.length) return null;
+  const days: Date[] = [];
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  while (days.length < 20) { if (d.getDay() !== 0 && d.getDay() !== 6) days.push(new Date(d)); d.setDate(d.getDate() + 1); }
+  const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  return (
+    <section className="panel fr-cal">
+      <div className="panel-head"><div><h2 className="eyebrow">First readings · next 20 sitting days</h2><p className="panel-sub">Grey: within 14 clear days of the Gazette. Green: may be read. Ring: date set.</p></div></div>
+      <div className="t-wrap">
+        <div className="fr-grid" style={{ gridTemplateColumns: `minmax(170px,1.4fr) repeat(${days.length},minmax(18px,1fr))` }}>
+          <span />
+          {days.map((x) => <span key={x.toISOString()} className={`fr-day ${x.getDay() === 1 ? "mon" : ""}`}>{x.getDay() === 1 ? <b>{x.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</b> : x.getDate()}</span>)}
+          {early.map((b) => {
+            const earliest = b.earliestFirstReading ? new Date(b.earliestFirstReading) : null;
+            const set = b.firstReadingAt ? new Date(b.firstReadingAt) : null;
+            return [
+              <span key={b.slug} className="fr-bill"><Link href={`/bills/${b.slug}`}>{b.title.replace(/, \d{4}$/, "")}</Link><span className="sub">{b.urgent ? "Certified urgent" : earliest ? `Eligible from ${fmtDate(earliest)}` : "Not gazetted"}</span></span>,
+              ...days.map((x) => <span key={b.slug + x.toISOString()} title={x.toDateString()} className={`fr-cell ${earliest && x >= earliest ? "ok" : "wait"} ${b.urgent ? "urgent" : ""} ${set && same(set, x) ? "set" : ""}`} />),
+            ];
+          })}
+        </div>
+      </div>
+    </section>
   );
 }

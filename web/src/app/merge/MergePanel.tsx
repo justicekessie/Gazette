@@ -10,6 +10,9 @@ import { Icon } from "@/components/Icon";
 import { Diff } from "@/components/Diff";
 import { Flags } from "@/components/Flags";
 import { useToast } from "@/components/Toaster";
+import { Split } from "@/components/viz";
+
+const waitDays = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
 
 const TYPE_PILL: Record<string, string> = { amend: "blue", delete: "red", insert: "green", keep: "outline" };
 const STATUS_PILL: Record<string, string> = { open: "gold", merged: "green", rejected: "red", under_review: "gold", adopted: "green", partly_adopted: "blue", not_adopted: "red" };
@@ -21,7 +24,9 @@ function worst(q: QueueItem) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function MergePanel({ queue, userId, initialCode, asClerk, committees }: { queue: QueueItem[]; userId: string; initialCode?: string; asClerk: boolean; committees: string[] }) {
+type Votes = Record<string, { support: number; oppose: number; unsure: number }>;
+
+export function MergePanel({ queue, userId, initialCode, asClerk, committees, votes = {} }: { queue: QueueItem[]; userId: string; initialCode?: string; asClerk: boolean; committees: string[]; votes?: Votes }) {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<"open" | "decided">(initialCode && queue.find((q) => q.code === initialCode)?.status !== "open" ? "decided" : "open");
@@ -66,18 +71,19 @@ export function MergePanel({ queue, userId, initialCode, asClerk, committees }: 
     <>
       <div className={`ws ws-merge ${detail ? "m-detail" : ""}`}>
         <aside className="ws-left">
-          <div className="faint" style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: ".03em" }}>COMMITTEE AMENDMENTS DESK</div>
-          <div className="faint" style={{ fontSize: 12, marginBottom: 10 }}>{asClerk ? "Office of the Clerk: you record decisions the committee has taken, with the sitting date." : `You chair the ${committees.join(" and the ")}.`}</div>
-          <div className="row" style={{ marginBottom: 12 }}><b style={{ fontSize: 15 }}>Review queue</b><span className="spacer" /><span className="faint m-only" style={{ fontSize: 12 }}>Tap a request to review</span></div>
+          <div className="row" style={{ marginBottom: 10 }}><b style={{ fontSize: 13 }}>Review queue</b><span className="spacer" /><span className="faint m-only" style={{ fontSize: 12 }}>Tap a request to review</span></div>
           <div className="sort" style={{ marginBottom: 14 }}>
             {(["open", "decided"] as const).map((t) => <button key={t} className={tab === t ? "on" : ""} style={{ flex: 1 }} onClick={() => { setTab(t); setCode(queue.find((q) => (t === "open" ? q.status === "open" : q.status !== "open"))?.code); }}>{cap(t)} · {counts[t]}</button>)}
           </div>
-          {list.length ? list.map((q) => (
-            <div key={q.code} className={`queue-item ${q.code === cr?.code ? "on" : ""}`} onClick={() => pick(q.code)} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && pick(q.code)}>
+          {list.length ? list.map((q, i) => (
+            <div key={q.code}>
+            {(i === 0 || list[i - 1].billTitle !== q.billTitle) && <div className="q-bill">{q.billTitle}</div>}
+            <div className={`queue-item ${q.code === cr?.code ? "on" : ""}`} onClick={() => pick(q.code)} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && pick(q.code)}>
               <div className="row"><span className="branch" style={{ fontSize: 11 }}>{q.code}</span><span className={`pill ${worst(q)}`} title="AI check result"><Icon name={worst(q) === "green" ? "check" : "alert"} size={11} /></span><span className="spacer" /><span className={`pill ${STATUS_PILL[q.status]}`}>{CR_STATUS_LABEL[q.status]}</span></div>
               <div className="qt">{q.title}</div>
               <div className="faint" style={{ fontSize: 12 }}>{q.billTitle.replace(/, \d{4}$/, "")} · Clause {q.clauseNum}</div>
-              <div className="row" style={{ fontSize: 12, marginTop: 6 }}><span className="muted">{q.author}</span><span className="spacer" /><b style={{ color: "var(--brand-ink)" }}><Icon name="users" size={12} /> {fmtNum(q.linked.reduce((s, p) => s + p.supportCount, 0))}</b></div>
+              <div className="row" style={{ fontSize: 12, marginTop: 6 }}><span className="muted">{q.author}</span><span className="spacer" />{q.status === "open" && <span className={waitDays(q.createdAt) >= 7 ? "bad-t" : "muted"} style={{ fontSize: 11.5 }}>{waitDays(q.createdAt)}d</span>}<b style={{ color: "var(--brand-ink)" }}><Icon name="users" size={12} /> {fmtNum(q.linked.reduce((s, p) => s + p.supportCount, 0))}</b></div>
+            </div>
             </div>
           )) : <div className="empty">{tab === "open" ? "The queue is clear." : "No decisions yet."}</div>}
         </aside>
@@ -94,6 +100,12 @@ export function MergePanel({ queue, userId, initialCode, asClerk, committees }: 
               {cr.stale && <div className="flag warning" style={{ marginTop: 8 }}><Icon name="alert" /><div><b>The clause has changed since this request was opened</b>It can only be marked not adopted, or the drafter can open a fresh request on the current text.</div></div>}
               <div className="section-title" style={{ marginTop: 16 }}>Rationale</div>
               <p style={{ margin: 0, fontSize: 14, color: "var(--ink-2)" }}>{cr.rationale}</p>
+              {votes[cr.clauseId] && (() => { const v = votes[cr.clauseId], t = v.support + v.oppose + v.unsure || 1; return (
+                <div className="said">
+                  <div className="section-title" style={{ marginTop: 16 }}>What verified people said about clause {cr.clauseNum} as it stands</div>
+                  <Split parts={[{ n: v.support, tone: "green", label: "Support" }, { n: v.unsure, tone: "grey", label: "Unsure" }, { n: v.oppose, tone: "red", label: "Oppose" }]} />
+                  <div className="said-key"><span><b>{Math.round((v.support / t) * 100)}%</b> support</span><span><b>{Math.round((v.unsure / t) * 100)}%</b> unsure</span><span><b>{Math.round((v.oppose / t) * 100)}%</b> oppose</span><span className="faint">{fmtNum(t)} votes</span></div>
+                </div>); })()}
               <div className="m-only" style={{ marginTop: 16 }}>
                 <div className="section-title"><span className="ai-mark"><Icon name="spark" size={13} /> AI checks</span></div>
                 <Flags flags={cr.flags} engine={cr.checkEngine} model={cr.checkModel} />

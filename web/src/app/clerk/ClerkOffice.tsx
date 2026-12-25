@@ -93,22 +93,39 @@ function BillsTab({ bills, onDone }: { bills: Bill[]; onDone: (m: string) => voi
   if (!bills.length) return <div className="empty">No gazetted bills yet. Use “New gazetted bill” to bring one in.</div>;
   return (
     <>
-      <table className="t">
-        <thead><tr><th>Bill</th><th>Gazette notice</th><th>Stage</th><th>Last step</th><th /></tr></thead>
-        <tbody>{bills.map((b) => (
-          <tr key={b.slug}>
-            <td style={{ maxWidth: 300 }}><Link href={`/bills/${b.slug}`}><b>{b.title}</b></Link><div className="faint" style={{ fontSize: 12 }}>{BILL_TYPE_LABEL[b.billType]}{b.committee ? ` · ${b.committee}` : ""}{b.urgent ? " · Urgent" : ""}</div></td>
-            <td>{b.notice ? <>{b.notice.documentUrl ? <a href={b.notice.documentUrl} target="_blank" rel="noreferrer">{b.notice.number}</a> : b.notice.number}<div className="faint" style={{ fontSize: 12 }}>{fmtDate(b.notice.publishedAt)}</div></> : <span className="faint">Not recorded</span>}</td>
-            <td><span className="pill blue">{stageLabel(b.stage)}</span></td>
-            <td>{b.lastStep ? <>{stageLabel(b.lastStep.stage)} · {fmtDate(b.lastStep.occurredAt)}{b.lastStep.reference && <div className="faint" style={{ fontSize: 12 }}>{b.lastStep.reference}</div>}</> : "—"}</td>
-            <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              <Link className="btn sm" href={`/import?bill=${b.slug}`}>New version</Link>{" "}
-              <button className="btn sm" onClick={() => setWin(b)}>Input window</button>{" "}
-              <button className="btn sm primary" disabled={b.stage === "assent"} onClick={() => setStep(b)}>Record step</button>
-            </td>
-          </tr>
-        ))}</tbody>
-      </table>
+      <div className="register">
+        {bills.map((b) => {
+          const earliest = b.gazettedAt ? new Date(new Date(b.gazettedAt).getTime() + (b.urgent ? 0 : GAZETTE_NOTICE_DAYS) * 86_400_000) : null;
+          const beforeFirst = b.stageIndex < HOUSE_STAGES.findIndex((s) => s.key === "first_reading");
+          const overdue = beforeFirst && b.firstReadingAt && new Date(b.firstReadingAt) < new Date();
+          return (
+            <article key={b.slug} className={`reg-row ${overdue ? "overdue" : ""}`}>
+              <div className="reg-bill">
+                <Link href={`/bills/${b.slug}`} className="serif">{b.title}</Link>
+                <span className="sub">{BILL_TYPE_LABEL[b.billType]}{b.committee ? ` · ${b.committee}` : ""}{b.urgent ? " · Certified urgent" : ""}</span>
+                <div className="reg-rail" aria-label={`Stage ${b.stageIndex + 1} of ${HOUSE_STAGES.length}: ${stageLabel(b.stage)}`}>
+                  {HOUSE_STAGES.map((s, i) => <i key={s.key} title={s.label} className={i < b.stageIndex ? "done" : i === b.stageIndex ? "now" : ""} />)}
+                </div>
+              </div>
+              <div className="reg-cell"><span className="reg-k">Stage</span><b>{stageLabel(b.stage)}</b>{b.lastStep && <span className="sub">{stageLabel(b.lastStep.stage)} · {fmtDate(b.lastStep.occurredAt)}{b.lastStep.reference ? ` · ${b.lastStep.reference}` : ""}</span>}</div>
+              <div className="reg-cell"><span className="reg-k">Gazette notice</span>{b.notice ? <>{b.notice.documentUrl ? <a href={b.notice.documentUrl} target="_blank" rel="noreferrer">{b.notice.number}</a> : <b>{b.notice.number}</b>}<span className="sub">{fmtDate(b.notice.publishedAt)}</span></> : <span className="warn-t">Not recorded</span>}</div>
+              <div className="reg-cell"><span className="reg-k">Checks</span>
+                {beforeFirst
+                  ? overdue ? <span className="bad-t">First reading set for {fmtDate(b.firstReadingAt!)} not recorded</span>
+                    : earliest && earliest <= new Date() ? <span className="ok-t">{b.urgent ? "Urgent: may be read now" : `${GAZETTE_NOTICE_DAYS} clear days met`}</span>
+                    : earliest ? <span>First reading from {fmtDate(earliest)}</span> : <span className="faint">—</span>
+                  : <span className="ok-t">Record matches the House</span>}
+                <span className="sub">{b.inputClosesAt ? `Input ${new Date(b.inputClosesAt) > new Date() ? "closes" : "closed"} ${fmtDate(b.inputClosesAt)}` : beforeFirst ? "Input window not set" : ""}</span>
+              </div>
+              <div className="reg-actions">
+                <button className="btn sm primary" disabled={b.stage === "assent"} onClick={() => setStep(b)}>Record step</button>
+                <button className="btn sm" onClick={() => setWin(b)}>Input window</button>
+                <Link className="btn sm" href={`/import?bill=${b.slug}`}>New version</Link>
+              </div>
+            </article>
+          );
+        })}
+      </div>
       {step && <StepModal bill={step} onClose={() => setStep(null)} onDone={(m) => { setStep(null); onDone(m); }} />}
       {win && <WindowModal bill={win} onClose={() => setWin(null)} onDone={(m) => { setWin(null); onDone(m); }} />}
     </>
@@ -310,11 +327,9 @@ export function ClerkOfficeView({ data, initialTab, aiReady, requests }: { data:
   const done = (m: string) => { toast(m, "check"); router.refresh(); };
   const tabs: [Tab, string][] = [["bills", `Gazetted bills · ${data.bills.length}`], ["intake", "New gazetted bill"], ["gazettement", `Gazettement desk · ${requests.open.length}`], ["accounts", "MPs and offices"]];
   return (
-    <div className="page" style={{ maxWidth: 1080 }}>
-      <h1>Clerk&apos;s Office</h1>
-      <p className="muted" style={{ marginTop: 0 }}>Bring gazetted bills onto the platform, record each step in the House, and verify Members and office holders. Everything here is part of the public record.</p>
-      <div className="sort" style={{ margin: "12px 0 16px", maxWidth: 560 }}>
-        {tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} style={{ flex: 1 }} onClick={() => setTab(k)}>{l}</button>)}
+    <div className="desk-tool">
+      <div className="desk-tabs" role="tablist" aria-label="Clerk's Office">
+        {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === "bills" && <BillsTab bills={data.bills} onDone={done} />}
       {tab === "intake" && <IntakeTab aiReady={aiReady} onSaved={(slug) => { toast("Bill saved as version 1.0, as gazetted.", "check"); router.push(`/bills/${slug}`); }} />}

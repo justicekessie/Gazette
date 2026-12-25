@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth";
 import { canPlanBusiness, leaderCaucus } from "@/lib/permissions";
 import { businessPlanner, caucusDrafts } from "@/lib/services/house";
+import { fmtDate } from "@/lib/text";
+import { DeskHead } from "@/components/Desk";
 import { BusinessPlanner } from "./BusinessPlanner";
 
 export const metadata: Metadata = { title: "House business" };
@@ -25,5 +27,16 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
     businessPlanner(week),
     caucusDrafts(user, own ? undefined : sp.caucus).catch(() => null),
   ]);
-  return <BusinessPlanner plan={plan} caucus={caucus} isLeader={!!own} />;
+  const ready = plan.items.filter((i) => i.eligible).length;
+  return (
+    <div className="desk-page">
+      <DeskHead
+        kicker="Leadership · House business"
+        title={<>Week beginning {fmtDate(week)}: {ready ? `${ready === 1 ? "one item is" : `${ready} items are`} ready for the House.` : "nothing is ready for the House yet."}</>}
+        figures={[{ n: ready, label: "ready", tone: ready ? "green" : undefined }, { n: plan.items.length - ready, label: "not yet eligible" }, ...(caucus ? [{ n: caucus.rows.length, label: `${caucus.caucus} caucus drafts` }] : [])]}
+        aside="From the public record. The Business Committee settles the real Order Paper; nothing here schedules anything."
+      />
+      <BusinessPlanner plan={plan} caucus={caucus} isLeader={!!own} />
+    </div>
+  );
 }

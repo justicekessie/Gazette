@@ -87,12 +87,14 @@ const REGION_GRID: Record<string, [number, number, string]> = {
 };
 
 export function RegionTiles({ values, unit = "" }: { values: Record<string, number>; unit?: string }) {
-  const max = Math.max(1, ...Object.values(values));
+  // Shade by rank, so one very large region does not wash out the rest.
+  const sorted = Object.keys(REGION_GRID).map((r) => values[r] ?? 0).sort((a, b) => a - b);
+  const rank = (v: number) => sorted.filter((x) => x < v).length / Math.max(1, sorted.length - 1);
   return (
     <div className="regions" role="table" aria-label="Participation by region">
       {Object.entries(REGION_GRID).map(([name, [row, col, short]]) => {
-        const v = values[name] ?? 0, t = v / max;
-        const tone = t > 0.75 ? 4 : t > 0.5 ? 3 : t > 0.25 ? 2 : v > 0 ? 1 : 0;
+        const v = values[name] ?? 0, t = rank(v);
+        const tone = v === 0 ? 0 : t >= 0.8 ? 4 : t >= 0.55 ? 3 : t >= 0.3 ? 2 : 1;
         return (
           <div key={name} role="row" className={`region r${tone}`} style={{ gridRow: row, gridColumn: col }} title={`${name}: ${v}${unit}`}>
             <span role="cell">{short}</span><b role="cell">{v}</b>

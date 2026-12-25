@@ -18,14 +18,18 @@ export function BusinessPlanner({ plan, caucus, isLeader }: { plan: BusinessPlan
   const go = (q: Record<string, string>) => router.push(`/business?${new URLSearchParams({ week: plan.weekOf, ...(caucus && !isLeader ? { caucus: caucus.caucus } : {}), ...q })}`);
 
   return (
-    <div className="page">
-      <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>HOUSE LEADERSHIP</div>
-      <h1 style={{ marginTop: 2 }}>House business</h1>
-      <p className="muted" style={{ maxWidth: 760 }}>Bills the procedure allows on the Order Paper, from the public record, and a draft business statement to start from. The Business Committee settles the real Order Paper; nothing here schedules anything.</p>
+    <div className="desk-tool biz">
+      <div className="biz-grid">
+      <div className="card panel" style={{ marginBottom: 16 }}>
+        <div className="row"><h2 className="serif" style={{ margin: 0, font: "400 22px/1.2 var(--serif)" }}>Business statement <span className="faint" style={{ font: "400 12px var(--sans)" }}>Draft · week beginning {fmtDate(plan.weekOf)}</span></h2><span className="spacer" />
+          <button className="btn sm" onClick={() => navigator.clipboard?.writeText(statement).then(() => toast("Copied"), () => toast("Copy failed", "info"))}>Copy text</button></div>
+        <p className="faint" style={{ fontSize: 12.5 }}>Built from the bills ticked under Order Paper candidates. Edit it in your own document before it is presented.</p>
+        <pre className="statement" aria-label="Draft business statement">{statement}</pre>
+      </div>
 
       <div className="card panel" style={{ marginBottom: 16 }}>
         <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
-          <h3 style={{ margin: 0 }}>Order Paper candidates</h3><span className="spacer" />
+          <h2 className="eyebrow" style={{ margin: 0 }}>Order Paper candidates</h2><span className="spacer" />
           <label className="faint" htmlFor="week" style={{ fontSize: 13 }}>Week beginning</label>
           <input id="week" type="date" value={plan.weekOf} onChange={(e) => e.target.value && go({ week: e.target.value })} />
         </div>
@@ -50,17 +54,11 @@ export function BusinessPlanner({ plan, caucus, isLeader }: { plan: BusinessPlan
         )) : <div className="empty" style={{ marginTop: 10 }}>No bills are waiting for a House step.</div>}
       </div>
 
-      <div className="card panel" style={{ marginBottom: 16 }}>
-        <div className="row"><h3 style={{ margin: 0 }}>Draft business statement</h3><span className="spacer" />
-          <button className="btn sm" onClick={() => navigator.clipboard?.writeText(statement).then(() => toast("Copied"), () => toast("Copy failed", "info"))}>Copy text</button></div>
-        <p className="faint" style={{ fontSize: 12.5 }}>Built from the bills ticked above. Edit it in your own document before it is presented.</p>
-        <pre className="statement" aria-label="Draft business statement">{statement}</pre>
       </div>
-
       {caucus && (
         <div className="card panel">
           <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
-            <h3 style={{ margin: 0 }}>{cap(caucus.caucus)} caucus drafts</h3><span className="spacer" />
+            <h2 className="eyebrow" style={{ margin: 0 }}>{cap(caucus.caucus)} caucus drafts</h2><span className="spacer" />
             {caucus.canSwitch && (
               <select aria-label="Caucus" value={caucus.caucus} onChange={(e) => go({ caucus: e.target.value })}>
                 {["majority", "minority", "independent"].map((c) => <option key={c} value={c}>{cap(c)} caucus</option>)}

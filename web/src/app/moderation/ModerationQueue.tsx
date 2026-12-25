@@ -368,11 +368,10 @@ export function ModerationQueueView({ data, team, votes, me, initialTab, initial
   const done = useCallback((msg: string) => { toast(msg, "shield"); router.refresh(); }, [toast, router]);
   const tabs = [["queue", `Queue · ${data.pending.length}`], ["appeals", `Appeals · ${data.appeals.length}`], ["votes", `Votes · ${votes.filter((v) => v.signals.length).length}`], ["decided", "Recent decisions"], ["team", "Team"]] as const;
   return (
-    <div className="page" style={{ maxWidth: tab === "queue" ? 1320 : 960 }}>
-      <div className="row"><h1 style={{ margin: 0 }}>Moderation</h1><span className="spacer" /><Link className="btn sm" href="/transparency">Public transparency report</Link></div>
-      <p className="muted" style={{ marginTop: 6 }}>Highest priority first: the worst category flagged, how many people reported it, how long it has waited, and whether the bill’s input window is about to close. Publish, send back to the author to fix, or remove with a reason; never edit what people wrote. Strong criticism of the bill or of officials is legitimate and stays up.</p>
-      <div className="sort" style={{ margin: "12px 0 16px", maxWidth: 720 }}>
-        {tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} style={{ flex: 1 }} onClick={() => setTab(k)}>{l}</button>)}
+    <div className="desk-tool">
+      <div className="desk-tabs" role="tablist" aria-label="Moderation">
+        {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}
+        <Link className="desk-tabs-link" href="/transparency">Public transparency report</Link>
       </div>
       {tab === "queue" && <Console data={data} onDone={done} initialFilter={initialFilter} />}
       {tab === "appeals" && (data.appeals.length ? data.appeals.map((a) => <AppealItem key={a.id} a={a} me={me} onDone={done} />) : <div className="empty">No open appeals.</div>)}
