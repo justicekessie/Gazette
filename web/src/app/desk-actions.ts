@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { currentUser } from "@/lib/auth";
 import { DomainError, toResult } from "@/lib/errors";
 import * as sittings from "@/lib/services/sittings";
+import * as committee from "@/lib/services/committee";
 
 async function me() {
   const u = await currentUser();
@@ -45,4 +46,21 @@ export async function authenticateBillAction(slug: string) {
 }
 export async function recordAssentAction(slug: string, input: { assentedAt: string; actNumber: string }) {
   return toResult(async () => { await sittings.recordAssent(await me(), slug, input); refresh("/clerk/sittings", "/clerk", `/bills/${slug}`, "/"); });
+}
+
+/* ---------- committees ---------- */
+export async function recordCommitteeSittingAction(input: { committee: string; date: string; agenda?: string; attendance?: string[]; quorum?: boolean; minutes?: string }) {
+  return toResult(async () => { await committee.recordCommitteeSitting(await me(), input); refresh("/merge/committee"); });
+}
+export async function recordHearingAction(input: { billSlug: string; kind: string; fromName: string; summary: string; receivedAt: string }) {
+  return toResult(async () => { await committee.recordHearing(await me(), input); refresh("/merge/committee", `/merge/report/${input.billSlug}`, "/insights"); });
+}
+export async function declareInterestAction(input: { billSlug: string; note: string; name?: string }) {
+  return toResult(async () => { await committee.declareInterest(await me(), input); refresh("/merge/committee", `/merge/report/${input.billSlug}`); });
+}
+export async function saveReportAction(slug: string, body: string) {
+  return toResult(async () => { await committee.saveReport(await me(), slug, body); refresh(`/merge/report/${slug}`, "/merge/committee"); });
+}
+export async function markReportReadyAction(slug: string) {
+  return toResult(async () => { await committee.markReportReady(await me(), slug); refresh(`/merge/report/${slug}`, "/merge/committee", "/clerk/sittings"); });
 }

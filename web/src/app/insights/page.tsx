@@ -34,6 +34,8 @@ export default async function Insights({ searchParams }: { searchParams: Promise
         stageEvents: { orderBy: { occurredAt: "asc" } },
         versions: { orderBy: { createdAt: "asc" }, select: { number: true, source: true, hash: true, createdAt: true, clauseKey: true } },
         decisions: { orderBy: { createdAt: "asc" }, include: { clause: { select: { num: true, heading: true } } } },
+        hearings: { orderBy: { receivedAt: "asc" } },
+        papersLaid: { orderBy: { laidAt: "asc" } },
       },
     }),
     fingerprint(b.id),
@@ -50,6 +52,10 @@ export default async function Insights({ searchParams }: { searchParams: Promise
     entries.push({ at: v.createdAt, kind: "version", title: <>Version {v.number}{v.source.startsWith("CR-") ? <> · after {v.source}</> : null}</>, detail: <>Fingerprint <code>{v.hash.slice(0, 12)}</code>, chained to the version before.</> });
   for (const d of full?.decisions ?? [])
     entries.push({ at: d.sittingDate ?? d.createdAt, kind: "committee", title: <>{d.targetType === "change_request" ? d.targetRef : "A citizen proposal"} on clause {d.clause.num}, {d.clause.heading}: <b className={d.outcome === "not_adopted" ? "bad-t" : "ok-t"}>{OUTCOME_LABEL[d.outcome] ?? d.outcome}</b></>, detail: d.reason });
+  for (const h of full?.hearings ?? [])
+    entries.push({ at: h.receivedAt, kind: "committee", title: <>{h.kind === "hearing" ? "Public hearing" : "Memorandum"} from {h.fromName}</>, detail: h.summary });
+  for (const p of full?.papersLaid ?? [])
+    entries.push({ at: p.laidAt, kind: "house", title: <>Laid before the House: {p.title}</>, detail: `By ${p.laidBy}` });
   for (const p of data.publications.filter(match))
     entries.push({ at: new Date(p.date), kind: "publication", title: <>{p.title} · {p.reference}</>, detail: <Evidence row={p} /> });
   entries.sort((x, y) => x.at.getTime() - y.at.getTime());

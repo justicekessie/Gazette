@@ -12,16 +12,25 @@ function inline(s: string) {
   return s.split(/(\*\*[^*]+\*\*)/g).map((t, i) => (t.startsWith("**") && t.endsWith("**") ? <b key={i}>{t.slice(2, -2)}</b> : <Fragment key={i}>{t}</Fragment>));
 }
 export function DocPreview({ body }: { body: string }) {
-  const blocks = body.replace(/\r/g, "").split(/\n{2,}/);
+  // Read line by line: headings, runs of list items, and paragraphs (lines joined until a blank line).
+  type B = { t: "h1" | "h2" | "p"; text: string[] } | { t: "ul" | "ol"; items: string[] };
+  const out: B[] = [];
+  for (const raw of body.replace(/\r/g, "").split("\n")) {
+    const line = raw.trimEnd(), last = out[out.length - 1];
+    if (!line.trim()) { out.push({ t: "p", text: [] }); continue; }
+    const h = line.match(/^(#{1,3})\s+(.*)$/);
+    if (h) { out.push({ t: h[1].length === 1 ? "h1" : "h2", text: [h[2]] }); continue; }
+    const ul = line.match(/^\s*[-•]\s+(.*)$/), ol = line.match(/^\s*\d+\.\s+(.*)$/);
+    if (ul || ol) { const t = ul ? "ul" : "ol"; if (last && last.t === t) last.items.push((ul ?? ol)![1]); else out.push({ t, items: [(ul ?? ol)![1]] }); continue; }
+    if (last && last.t === "p" && "text" in last && last.text.length) last.text.push(line); else out.push({ t: "p", text: [line] });
+  }
   return (
     <div className="doc-preview">
-      {blocks.map((b, i) => {
-        const lines = b.split("\n");
-        if (/^#{1,3}\s/.test(b)) { const lvl = b.match(/^#+/)![0].length; const t = b.replace(/^#+\s*/, ""); return lvl === 1 ? <h2 key={i}>{inline(t)}</h2> : <h3 key={i}>{inline(t)}</h3>; }
-        if (lines.every((l) => /^\s*[-•]\s/.test(l))) return <ul key={i}>{lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*[-•]\s/, ""))}</li>)}</ul>;
-        if (lines.every((l) => /^\s*\d+\.\s/.test(l))) return <ol key={i}>{lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*\d+\.\s/, ""))}</li>)}</ol>;
-        return <p key={i}>{lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l)}</Fragment>)}</p>;
-      })}
+      {out.map((b, i) => b.t === "h1" ? <h2 key={i}>{inline(b.text[0])}</h2>
+        : b.t === "h2" ? <h3 key={i}>{inline(b.text[0])}</h3>
+        : b.t === "ul" ? <ul key={i}>{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ul>
+        : b.t === "ol" ? <ol key={i}>{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ol>
+        : "text" in b && b.text.length ? <p key={i}>{b.text.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l)}</Fragment>)}</p> : null)}
     </div>
   );
 }

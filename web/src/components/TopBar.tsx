@@ -29,7 +29,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
     ...(drafting === "all" || drafting.length ? [{ href: "/drafting", label: "Drafting Room", icon: "branch" as const, match: ["/drafting"] }] : []),
     ...(!canRecordHouseSteps(user) && (await hasDraftDesk(user)) ? [{ href: "/drafts", label: "MP's Desk", icon: "doc" as const, match: ["/drafts", "/import"], count: draftInvites }] : []),
     ...(canRecordHouseSteps(user) ? [{ href: "/clerk", label: "Clerk's Office", icon: "doc" as const, match: ["/clerk"] }, { href: "/clerk/sittings", label: "Sittings", icon: "calendar" as const, match: ["/clerk/sittings"] }] : []),
-    ...(amendDesk ? [{ href: "/merge", label: "Amendments", icon: "merge" as const, match: ["/merge"], count: openCRs }] : []),
+    ...(amendDesk ? [{ href: "/merge", label: "Amendments", icon: "merge" as const, match: ["/merge"], count: openCRs }, { href: "/merge/committee", label: "Committee", icon: "users" as const, match: ["/merge/committee", "/merge/report"] }] : []),
     ...(canDecideGazettement(user) ? [{ href: "/speaker", label: "Speaker", icon: "scale" as const, match: ["/speaker"], count: speakerQueue }] : []),
     ...(canViewDashboard(user) ? [{ href: "/dashboard", label: "Leadership", icon: "chart" as const, match: ["/dashboard"] }] : []),
     ...((await canPlanBusiness(user)) ? [{ href: "/business", label: "House business", icon: "calendar" as const, match: ["/business"] }] : []),
