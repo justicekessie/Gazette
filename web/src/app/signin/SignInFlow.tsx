@@ -17,9 +17,17 @@ export function SignInFlow(props: React.ComponentProps<typeof AccessForm>) {
     <div className="access-page">
       <div className={props.signup ? "access-panel join" : "access-panel"}>
         <div className="access-brand">
-          <Image src="/gazette.png" width={132} height={132} priority unoptimized alt="" />
-          <strong>Ghazette</strong>
-          <span>Read the bills. Shape the law.</span>
+          <div className="ab-top">
+            <Image src="/gazette.png" width={44} height={44} priority unoptimized alt="" />
+            <strong>Ghazette</strong>
+          </div>
+          <p className="ab-line">Read the bills.<br />Shape the law.</p>
+          <ul className="ab-points">
+            <li><b>One person, one voice.</b> Votes count only from people verified with a Ghana Card.</li>
+            <li><b>Nobody edits what you write.</b> Every proposal gets a public answer.</li>
+            <li><b>Your data stays yours.</b> Coded fingerprints, never your card number, under Act 843.</li>
+          </ul>
+          <span className="ab-foot">Every bill before Parliament, clause by clause, open to every citizen.</span>
         </div>
         <AccessForm {...props} />
       </div>
