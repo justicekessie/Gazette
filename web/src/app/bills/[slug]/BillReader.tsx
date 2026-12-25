@@ -8,6 +8,7 @@ import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES
 import { fmtDate, fmtNum, similarity, subsections } from "@/lib/text";
 import { appealAction, followBillAction, reportAction, resubmitAction, submitProposal, supportProposal, voteOnClause, withdrawClauseVote } from "@/app/actions";
 import { Icon } from "@/components/Icon";
+import { Meter, StageRail } from "@/components/viz";
 import { Diff } from "@/components/Diff";
 import { Modal } from "@/components/Modal";
 import { groupingNote } from "@/lib/themes/note";
@@ -202,15 +203,13 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
   return (
     <>
       <div className="bill-head" id="billHead">
-        <div className="crumbs"><Link href="/">Bills</Link> / {view.draft ? "Drafts" : view.committee}</div>
-        {!view.draft && (
-          <div className="house-label">{view.stageKey === "passed" || view.stageKey === "assent"
-            ? <><b>Passed by Parliament.</b> {view.stageKey === "assent" ? "The bill has gone for Presidential assent." : "The House has passed this bill."}</>
-            : <><b>Gazetted, before Parliament.</b> Published in the Gazette and on the House’s record. Changes now go through the committee.</>}</div>
-        )}
-        {view.draft && (
-          <div className="draft-label"><b>Draft, not yet before Parliament.</b> A private member’s bill its sponsors are preparing. It has not been gazetted or laid before the House.{view.draft.member && <> <Link href={`/drafts/${view.slug}`}>Open the drafting workspace</Link></>}</div>
-        )}
+        <div className="bh-kicker">
+          <Link href="/">Bills</Link><span aria-hidden>/</span>{view.draft ? "Drafts" : view.committee || "Before Parliament"}
+          {!view.draft && <span className={`bh-status ${view.stageKey === "passed" || view.stageKey === "assent" ? "passed" : ""}`}>{view.stageKey === "passed" || view.stageKey === "assent"
+            ? <><b>Passed by Parliament.</b> {view.stageKey === "assent" ? "Gone for Presidential assent." : "The House has passed this bill."}</>
+            : <><b>Gazetted, before Parliament.</b> Changes now go through the committee.</>}</span>}
+          {view.draft && <span className="bh-status draft"><b>Draft, not yet before Parliament.</b> Not gazetted or laid before the House.{view.draft.member && <> <Link href={`/drafts/${view.slug}`}>Open the drafting workspace</Link></>}</span>}
+        </div>
         <div className="head-grid">
           <div>
             <h1>{view.title}</h1>
@@ -224,19 +223,19 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
               <span className="bill-links"><Link href={`/bills/${view.slug}/for-me`}>What it means for me</Link> · <Link href={`/compare?bill=${view.slug}`}>Compare versions</Link>{!view.draft && <> · <Link href={`/compare?bill=${view.slug}&mode=law`}>Existing law</Link></>}</span>
             </div>
             <div className="stage-mobile">Stage {view.stage + 1} of {view.stages.length} · <b>{view.stages[view.stage]}</b>{view.open ? ` · ${view.daysLeft} day${view.daysLeft === 1 ? "" : "s"} left` : ""}</div>
-            <div className="stepper">{view.stages.map((s, i) => <div key={s} className={`step ${i < view.stage ? "done" : i === view.stage ? "now" : ""}`}>{s}</div>)}</div>
+            <div className="bh-rail"><StageRail stages={view.stages} current={view.stage} /></div>
           </div>
           <div className="card countdown">
             {view.open ? (
               <>
-                <div className="row"><span className="pill green">● {view.draft ? "Open for public consultation" : "Open for public input"}</span></div>
-                <div><span className="big">{view.daysLeft} day{view.daysLeft === 1 ? "" : "s"}</span> <span className="muted">left to contribute</span></div>
-                <div className="progress"><i style={{ width: `${view.pct}%` }} /></div>
+                <span className="kicker" style={{ margin: 0 }}>{view.draft ? "Open for public consultation" : "Open for your say"}</span>
+                <div><span className="big">{view.daysLeft === 0 ? "Closes today" : `${view.daysLeft} day${view.daysLeft === 1 ? "" : "s"}`}</span>{view.daysLeft > 0 && <span className="muted"> left to contribute</span>}</div>
+                <Meter pct={100 - view.pct} tone="green" label="Time left to contribute" />
               </>
             ) : (
               <>
-                <div className="row"><span className="pill blue">{view.stages[view.stage]}</span></div>
-                <div className="muted" style={{ fontSize: 13 }}>Public input has closed. You can still read the bill and see the decision log.</div>
+                <span className="kicker" style={{ margin: 0, color: "var(--muted)" }}>{view.stages[view.stage]}</span>
+                <div className="muted" style={{ fontSize: 12.5 }}>Public input has closed. You can still read the bill and see the decision log.</div>
               </>
             )}
             <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
@@ -306,7 +305,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
               <div className="paper">
                 <div style={{ textAlign: "center", marginBottom: 10 }}>
                   <div className="faint" style={{ fontSize: 12, letterSpacing: ".12em", textTransform: "uppercase" }}>A Bill entitled</div>
-                  <div style={{ fontFamily: "var(--serif)", fontSize: 19, fontWeight: 600, marginTop: 2 }}>{view.title.replace(/, \d{4}$/, "")}</div>
+                  <div style={{ fontFamily: "var(--serif)", fontSize: 24, marginTop: 4 }}>{view.title.replace(/, \d{4}$/, "")}</div>
                   <div className="muted" style={{ fontFamily: "var(--serif)", fontStyle: "italic", marginTop: 6 }}>{view.summary}</div>
                 </div>
                 {parts.map((p) => (
@@ -322,7 +321,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
                           onClick={() => select(c.key, { openSheet: true })} onKeyDown={(e) => e.key === "Enter" && select(c.key, { openSheet: true })}>
                           <div className="badges">{n > 0 && <span className="pill gold">{n} proposal{n > 1 ? "s" : ""}</span>}</div>
                           <h3 className="c-head"><span className="n">{c.num}.</span>{c.heading}</h3>
-                          <div className="c-text">{subsections(asGazetted ? c.gazettedText : c.text).map((t, i) => <p key={i}>{t}</p>)}</div>
+                          <div className="c-text">{subsections(asGazetted ? c.gazettedText : c.text).filter((t, i) => !(i === 0 && new RegExp(`^\\s*${c.num}\\.?\\s*$`).test(t))).map((t, i) => <p key={i}>{t}</p>)}</div>
                           {/* Summaries describe the working draft; next to amended gazetted text they would mislead. */}
                           {plain && c.plain && !(asGazetted && c.text !== c.gazettedText) && (
                             <div className="plain"><Icon name="spark" size={14} /><span>
