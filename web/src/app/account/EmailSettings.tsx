@@ -37,8 +37,8 @@ export function EmailSettings({ enabled, address, verified, frequency, categorie
   const dirty = freq !== frequency || cats.slice().sort().join() !== categories.slice().sort().join();
 
   return (
-    <section id="email" className="card" style={{ padding: 16, marginTop: 16 }}>
-      <h2 style={{ marginTop: 0 }}>Email notifications</h2>
+    <section id="email" className="card">
+      <h2>Email notifications</h2>
       {!enabled ? (
         <p className="muted" style={{ margin: 0 }}>Email notifications are not switched on for this site yet. Your <Link href="/notifications">notifications</Link> are still here on the site.</p>
       ) : (

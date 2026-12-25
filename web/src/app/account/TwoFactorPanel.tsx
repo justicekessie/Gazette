@@ -31,8 +31,8 @@ export function TwoFactorPanel({ enabled, enabledAt, required, recoveryCodesLeft
   });
 
   return (
-    <section className="card" style={{ padding: 16, marginTop: 16 }} id="two-factor">
-      <h2 style={{ marginTop: 0 }}>Two-factor sign-in</h2>
+    <section className="card" id="two-factor">
+      <h2>Two-factor sign-in</h2>
       {!enabled && mode !== "setup" && (
         <>
           <p style={{ marginTop: 0 }}>

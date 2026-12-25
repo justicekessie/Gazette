@@ -1689,3 +1689,21 @@ body.comfortable .bill-head h1{font-size:34px}
 .rail-line span.now::after{box-sizing:border-box;width:12px;height:12px;top:-5px}
 .path li::after{box-sizing:border-box;width:14px;height:14px;top:0}
 @media (max-width:1000px){.path li::after{left:-1px;top:2px}}
+
+/* ---------- account ---------- */
+.acct-status{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.acct-status a.st{text-decoration:none}
+.acct-nav > div{margin-bottom:16px}
+.acct-nav .eyebrow{color:var(--muted);margin-bottom:6px}
+.acct-nav ol{counter-reset:none}
+.acct-nav a::before{content:none}
+.acct-body{max-width:780px;min-width:0}
+.acct-group{font:600 10.5px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--ink)}
+.acct-group:first-child{margin-top:4px}
+.acct-body section.card{padding:18px 20px;margin:0 0 12px;scroll-margin-top:calc(var(--top-h) + 16px);border-radius:var(--radius)}
+.acct-body section.card > h2{font:400 21px/1.25 var(--serif);margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.acct-body section.card > p{font-size:13px;line-height:1.6;color:var(--ink-2)}
+.acct-body section.card .kv b{text-align:right;font-weight:500}
+.acct-body .danger-zone{border-color:var(--red-line);border-top:3px solid var(--red-fill)}
+.acct-body #whatsapp form{display:flex;gap:6px;flex-wrap:wrap}
+.acct-body h2 .pill{font:600 11px/1 var(--sans)}

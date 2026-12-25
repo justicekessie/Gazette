@@ -30,8 +30,8 @@ export function IdentityPanel({ verified, available, demo, next }: { verified: b
   });
 
   return (
-    <section id="identity" className="card" style={{ padding: 16, marginTop: 16, scrollMarginTop: 80 }}>
-      <h2 style={{ marginTop: 0 }}>Identity {verified ? <span className="pill green">Verified</span> : <span className="pill gold">Not verified</span>}</h2>
+    <section id="identity" className="card">
+      <h2>Identity {verified ? <span className="pill green">Verified</span> : <span className="pill gold">Not verified</span>}</h2>
       {verified ? (
         <p className="muted" style={{ margin: 0 }}>Your votes and support are counted. {next && <Link href={next}>Back to the bill</Link>}</p>
       ) : (
