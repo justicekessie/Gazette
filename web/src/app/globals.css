@@ -1680,3 +1680,12 @@ body.comfortable .bill-head h1{font-size:34px}
 .pv-time b{font:400 15px/1.3 var(--serif)}
 .pv-time span{color:var(--ink-2)}
 @media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:16px}.pv-toc{position:static}.pv-toc ol{display:flex;flex-wrap:wrap;border:0;gap:4px 12px}.pv-toc a{padding:2px 0}.pv-cards,.pv-split{grid-template-columns:1fr}.pv-split > div + div{border-left:0;border-top:1px solid var(--line)}.pv-time li{grid-template-columns:1fr;gap:2px}}
+/* Timeline dots: size the dot including its border, and centre it on the 2px line. */
+.tl li > div::before{box-sizing:border-box;width:14px;height:14px;left:-8px;top:2px}
+.pv-time li::before{box-sizing:border-box;width:14px;height:14px;left:-8px;top:8px}
+/* Fingerprint axis labels never spill out of their card. */
+.fp-axis span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip}
+.rail-line span::after{box-sizing:border-box;width:10px;height:10px;top:-4px}
+.rail-line span.now::after{box-sizing:border-box;width:12px;height:12px;top:-5px}
+.path li::after{box-sizing:border-box;width:14px;height:14px;top:0}
+@media (max-width:1000px){.path li::after{left:-1px;top:2px}}

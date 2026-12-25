@@ -3,6 +3,12 @@ import Link from "next/link";
 import type { FingerprintBar } from "@/lib/fingerprint";
 import { STATUS_LABEL } from "@/lib/fingerprint";
 
+/** With many clauses, label the first, the last and every fifth, so labels never crowd or overflow. */
+function axisLabel(i: number, n: number) {
+  if (n <= 12) return true;
+  return i === 0 || i === n - 1 || ((i + 1) % 5 === 0 && n - 1 - i >= 2);
+}
+
 /** One bar per clause: height = people taking part, colour = status. */
 export function Fingerprint({ bars, height = 40, counts = false, axis = false, href, className = "" }: {
   bars: FingerprintBar[]; height?: number; counts?: boolean; axis?: boolean; href?: (key: string) => string; className?: string;
@@ -25,7 +31,7 @@ export function Fingerprint({ bars, height = 40, counts = false, axis = false, h
           );
         })}
       </div>
-      {axis && <div className="fp-axis" aria-hidden>{bars.map((b) => <span key={b.key}>s.{b.num}</span>)}</div>}
+      {axis && <div className="fp-axis" aria-hidden>{bars.map((b, i) => <span key={b.key}>{axisLabel(i, bars.length) ? `s.${b.num}` : ""}</span>)}</div>}
     </div>
   );
 }
