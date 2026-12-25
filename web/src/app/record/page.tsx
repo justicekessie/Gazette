@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AuditRows } from "@/components/AuditRows";
 import { chainHead, publicData, publicRecord, verifyAuditChain } from "@/lib/services/audit";
+import { db } from "@/lib/db";
+import { AutoSelect } from "../compare/AutoSelect";
 
 export const metadata: Metadata = { title: "Official record" };
 export const dynamic = "force-dynamic";
@@ -13,35 +15,64 @@ export const dynamic = "force-dynamic";
 export default async function RecordPage({ searchParams }: { searchParams: Promise<{ bill?: string; before?: string; verify?: string }> }) {
   const sp = await searchParams;
   const before = sp.before && /^\d+$/.test(sp.before) ? Number(sp.before) : undefined;
-  const [rows, head, check] = await Promise.all([
+  const [rows, head, check, bills] = await Promise.all([
     publicRecord({ billSlug: sp.bill, before, take: 50 }),
     chainHead(),
     sp.verify ? verifyAuditChain() : Promise.resolve(null),
+    db.bill.findMany({ where: { OR: [{ track: "gazetted" }, { visibility: "public" }] }, orderBy: { title: "asc" }, select: { slug: true, title: true } }),
   ]);
   const last = rows.at(-1);
   const q = (extra: Record<string, string>) => "?" + new URLSearchParams({ ...(sp.bill ? { bill: sp.bill } : {}), ...extra }).toString();
+  const billTitle = bills.find((b) => b.slug === sp.bill)?.title;
   return (
-    <div className="page" style={{ maxWidth: 1040 }}>
-      <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>OFFICIAL RECORD</div>
-      <h1 style={{ margin: "4px 0 8px" }}>Official actions on bills{rows[0]?.billRow && sp.bill ? `: ${rows[0].billRow.title}` : ""}</h1>
-      <p className="muted">Every step the Office of the Clerk, the Speaker and committees take on a bill is written to an append-only audit log. Each entry is chained to the one before it by a cryptographic hash, so if anyone changed or removed an entry later, the chain would break from that point on.
-        {sp.bill && <> <Link href="/record">Show all bills</Link>.</>}</p>
-
-      <section className="card" style={{ padding: 14, margin: "12px 0 16px", fontSize: 13 }}>
-        {head
-          ? <>The log holds <b>{head.seq.toLocaleString("en-GB")}</b> entries. Latest hash: <code style={{ wordBreak: "break-all" }}>{head.hash}</code>. Keep a copy of it: if this value ever changes for the same entry number, the log was altered.</>
-          : <>The log is empty.</>}
-        <div style={{ marginTop: 8 }}>
-          {check
-            ? check.valid
-              ? <span className="pill green">Chain verified: all {check.count.toLocaleString("en-GB")} entries intact</span>
-              : <span className="pill red">Chain broken at entry {check.brokenAt}: {check.reason}</span>
-            : <Link className="btn sm" href={q({ verify: "1" })}>Check the whole chain now</Link>}
+    <div className="howto record">
+      <header className="ideas-head">
+        <div>
+          <div className="kicker">Official record</div>
+          <h1>{billTitle ? <>Official actions on the {billTitle}</> : "Every official action on every bill"}</h1>
+          <p className="dek">Each step the Office of the Clerk, the Speaker and committees take on a bill is written to a log that cannot be edited. For the story of one bill in plain language, see the <Link href={sp.bill ? `/insights?bill=${sp.bill}` : "/insights"}>Parliamentary record</Link>.</p>
         </div>
-      </section>
+        {head && <dl className="figures"><div><dt>entries in the whole log, public and internal</dt><dd>{head.seq.toLocaleString("en-GB")}</dd></div></dl>}
+      </header>
 
-      <AuditRows rows={rows.map((r) => ({ ...r, bill: r.billRow, data: publicData(r.data) }))} />
-      {last && rows.length === 50 && <p><Link className="btn sm" href={q({ before: String(last.seq) })}>Older entries →</Link></p>}
+      <div className="rec-grid">
+        <div>
+          <form className="cmp-pick" method="get" style={{ margin: "18px 0 8px" }}>
+            <label>Bill
+              <AutoSelect name="bill" defaultValue={sp.bill ?? ""}>
+                <option value="">All bills</option>
+                {bills.map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}
+              </AutoSelect>
+            </label>
+            <noscript><button className="btn sm">Show</button></noscript>
+          </form>
+          <AuditRows rows={rows.map((r) => ({ ...r, bill: r.billRow, data: publicData(r.data) }))} />
+          {last && rows.length === 50 && <p><Link className="btn sm" href={q({ before: String(last.seq) })}>Older entries →</Link></p>}
+        </div>
+
+        <aside className="rec-side">
+          <section className="panel dark integrity">
+            <h2 className="eyebrow">Can this record be trusted?</h2>
+            <p>Every entry carries a fingerprint (a hash) that also covers the entry before it. If anyone changed or removed an entry, every fingerprint after it would stop matching.</p>
+            {head ? (
+              <>
+                <p className="integ-k">Latest fingerprint · entry {head.seq.toLocaleString("en-GB")}</p>
+                <code className="integ-hash">{head.hash}</code>
+                <p className="integ-note">Keep a copy. If this value ever changes for the same entry number, the log was altered.</p>
+              </>
+            ) : <p>The log is empty.</p>}
+            {check
+              ? check.valid
+                ? <p className="integ-ok">✓ Checked just now: all {check.count.toLocaleString("en-GB")} entries intact.</p>
+                : <p className="integ-bad">✗ Broken at entry {check.brokenAt}: {check.reason}</p>
+              : head && <Link className="btn" href={q({ verify: "1" })}>Check the whole chain now</Link>}
+          </section>
+          <section className="panel">
+            <h2 className="eyebrow">What is recorded here</h2>
+            <p className="panel-sub" style={{ margin: 0 }}>Bills brought in from the Gazette, steps in the House, public input windows, new versions, committee decisions on amendments, and gazettement requests and decisions. Moderation decisions are counted in the <Link href="/transparency">transparency report</Link> instead, without names.</p>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

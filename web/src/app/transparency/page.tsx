@@ -3,20 +3,26 @@ import type { Metadata } from "next";
 import { CATEGORY_LABEL } from "@/lib/domain";
 import { fmtNum } from "@/lib/text";
 import { monthStart, transparencyReport } from "@/lib/services/moderation";
+import { Split } from "@/components/viz";
 
 export const metadata: Metadata = { title: "Moderation transparency report" };
 export const dynamic = "force-dynamic";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const key = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+const label = (k: string) => { const [y, m] = k.split("-").map(Number); return `${MONTHS[m - 1].slice(0, 3)} ${y}`; };
 
-function Bars({ data }: { data: Record<string, number> }) {
+function Reasons({ title, data, empty }: { title: string; data: Record<string, number>; empty: string }) {
   const rows = Object.entries(data).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...rows.map(([, n]) => n));
-  if (!rows.length) return <p className="faint" style={{ fontSize: 12.5 }}>None this month.</p>;
-  return <>{rows.map(([c, n]) => (
-    <div className="tr-bar" key={c}><span>{CATEGORY_LABEL[c] ?? c}</span><i style={{ width: `${(n / max) * 100}%` }} /><b>{fmtNum(n)}</b></div>
-  ))}</>;
+  return (
+    <section className="tr-reasons">
+      <h3 className="eyebrow">{title}</h3>
+      {rows.length ? <div className="themes">{rows.map(([c, n]) => (
+        <div key={c} className="theme-row"><span>{CATEGORY_LABEL[c] ?? c}</span><b>{fmtNum(n)}</b><i><u style={{ width: `${(n / max) * 100}%` }} /></i></div>
+      ))}</div> : <p className="panel-sub">{empty}</p>}
+    </section>
+  );
 }
 
 /** Public, monthly and anonymous: what moderation did, and why. */
@@ -27,31 +33,83 @@ export default async function Transparency({ searchParams }: { searchParams: Pro
   const prev = key(new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - 1, 1)));
   const nextD = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
   const next = nextD <= new Date() ? key(nextD) : null;
-  const tile = (n: number | string, label: string) => <div className="card"><b>{typeof n === "number" ? fmtNum(n) : n}</b><span>{label}</span></div>;
+  const decided = r.published + r.returned + r.removed;
+  const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "—");
+  const median = r.medianHoursToDecision === null ? "—" : r.medianHoursToDecision < 1 ? "Under 1 h" : `${r.medianHoursToDecision} h`;
+  const appealsDecided = r.overturned + r.upheld;
   return (
-    <div className="page" style={{ maxWidth: 860 }}>
-      <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>MODERATION TRANSPARENCY REPORT</div>
-      <div className="row"><h1 style={{ margin: "4px 0" }}>{MONTHS[start.getUTCMonth()]} {start.getUTCFullYear()}</h1><span className="spacer" />
-        <Link className="btn sm" href={`/transparency?month=${prev}`}>← {prev}</Link>
-        {next && <Link className="btn sm" href={`/transparency?month=${next}`}>{next} →</Link>}</div>
-      <p className="muted">Every proposal is screened automatically. Anything flagged is held for a person to review; nothing is removed by a machine. People can also report proposals. Moderators publish, send back to the author to fix, or remove with a reason, and every removal can be appealed once to a different moderator. This report counts those decisions. It names no authors and no moderators.</p>
-      <div className="tr-grid">
-        {tile(r.submitted, "proposals submitted")}
-        {tile(r.held, "held by automatic screening")}
-        {tile(r.reports, "reports from the public")}
-        {tile(r.published, "published or kept up after review")}
-        {tile(r.returned, "sent back to the author to fix")}
-        {tile(r.resubmitted, "fixed and resubmitted by authors")}
-        {tile(r.removed, "removed")}
-        {tile(r.escalated, "escalated to an admin")}
-        {tile(r.medianHoursToDecision === null ? "—" : r.medianHoursToDecision < 1 ? "Under 1h" : `${r.medianHoursToDecision}h`, "median time to a decision")}
-      </div>
-      <div className="card" style={{ padding: 16, marginBottom: 12 }}><h3 style={{ marginTop: 0 }}>Why proposals were removed</h3><Bars data={r.removedByCategory} /></div>
-      <div className="card" style={{ padding: 16, marginBottom: 12 }}><h3 style={{ marginTop: 0 }}>Why proposals were sent back</h3><Bars data={r.returnedByCategory} /></div>
-      <div className="card" style={{ padding: 16, marginBottom: 12 }}><h3 style={{ marginTop: 0 }}>What people reported</h3><Bars data={r.reportsByCategory} /></div>
-      <div className="card" style={{ padding: 16 }}>
-        <h3 style={{ marginTop: 0 }}>Appeals</h3>
-        <p style={{ margin: 0 }}>{fmtNum(r.appealsFiled)} appeal{r.appealsFiled === 1 ? "" : "s"} filed. Of those decided this month, {fmtNum(r.overturned)} restored the proposal and {fmtNum(r.upheld)} kept the removal.</p>
+    <div className="howto transparency">
+      <header className="ideas-head">
+        <div>
+          <div className="kicker">Moderation transparency report</div>
+          <h1>{MONTHS[start.getUTCMonth()]} {start.getUTCFullYear()}</h1>
+          <p className="dek">What moderation did this month, and why. It counts decisions; it names no authors and no moderators.</p>
+          <nav className="tr-months" aria-label="Month">
+            <Link className="chip" href={`/transparency?month=${prev}`}>← {label(prev)}</Link>
+            {next && <Link className="chip" href={`/transparency?month=${next}`}>{label(next)} →</Link>}
+          </nav>
+        </div>
+        <dl className="figures">
+          <div><dt>proposals submitted</dt><dd>{fmtNum(r.submitted)}</dd></div>
+          <div className="red"><dt>removed · {pct(r.removed, r.submitted)} of all</dt><dd>{fmtNum(r.removed)}</dd></div>
+          <div><dt>median time to a decision</dt><dd>{median}</dd></div>
+        </dl>
+      </header>
+
+      <div className="tr-grid2">
+        <div>
+          <section className="rec-sec">
+            <div className="np-head"><h2>What happened to proposals</h2><span>{fmtNum(decided)} decided by a person this month</span></div>
+            <ol className="tr-flow">
+              <li><b>{fmtNum(r.submitted)}</b><span>submitted</span></li>
+              <li><b>{fmtNum(r.held)}</b><span>held by automatic screening for a person to check</span></li>
+              <li><b>{fmtNum(r.reports)}</b><span>reports from the public</span></li>
+              <li><b>{fmtNum(r.escalated)}</b><span>escalated to an administrator</span></li>
+            </ol>
+            {decided > 0 ? (
+              <div className="tr-outcome">
+                <Split parts={[{ n: r.published, tone: "green", label: "Published or kept up" }, { n: r.returned, tone: "gold", label: "Sent back to fix" }, { n: r.removed, tone: "red", label: "Removed" }]} />
+                <div className="tr-key">
+                  <div><i className="green" /><b>{fmtNum(r.published)}</b> published or kept up after review <span>{pct(r.published, decided)}</span></div>
+                  <div><i className="gold" /><b>{fmtNum(r.returned)}</b> sent back to the author to fix <span>{pct(r.returned, decided)}</span>{r.resubmitted > 0 && <em> · {fmtNum(r.resubmitted)} fixed and resubmitted</em>}</div>
+                  <div><i className="red" /><b>{fmtNum(r.removed)}</b> removed, with a reason <span>{pct(r.removed, decided)}</span></div>
+                </div>
+              </div>
+            ) : <p className="rec-empty">No moderation decisions were made this month.</p>}
+          </section>
+
+          <section className="rec-sec tr-three">
+            <Reasons title="Why proposals were removed" data={r.removedByCategory} empty="Nothing was removed." />
+            <Reasons title="Why proposals were sent back" data={r.returnedByCategory} empty="Nothing was sent back." />
+            <Reasons title="What people reported" data={r.reportsByCategory} empty="No reports." />
+          </section>
+
+          <section className="rec-sec">
+            <div className="np-head"><h2>Appeals</h2><span>Decided by a different moderator</span></div>
+            <p className="tr-appeal"><b>{fmtNum(r.appealsFiled)}</b> appeal{r.appealsFiled === 1 ? " was" : "s were"} filed this month.{appealsDecided > 0 ? <> Of the {fmtNum(appealsDecided)} decided, <b>{fmtNum(r.overturned)}</b> restored the proposal and <b>{fmtNum(r.upheld)}</b> kept the removal.</> : " None was decided yet."}</p>
+            {appealsDecided > 0 && <Split parts={[{ n: r.overturned, tone: "green", label: "Restored" }, { n: r.upheld, tone: "red", label: "Removal kept" }]} />}
+          </section>
+        </div>
+
+        <aside className="rec-side">
+          <section className="panel dark">
+            <h2 className="eyebrow">The rules moderators work by</h2>
+            <ul className="tr-rules">
+              <li>Nothing is removed by a machine. Screening only holds a proposal for a person to check.</li>
+              <li>Nobody edits what you wrote. A proposal is published, sent back to fix, or removed.</li>
+              <li>Every removal has a reason, and can be appealed once to a different moderator.</li>
+              <li>Strong criticism of a bill or of officials is legitimate and stays up.</li>
+            </ul>
+          </section>
+          <section className="panel">
+            <h2 className="eyebrow">Read more</h2>
+            <div className="kv">
+              <div><Link href="/record">Official record of actions on bills</Link></div>
+              <div><Link href="/how">How Ghazette works</Link></div>
+              <div><Link href="/privacy">Privacy notice</Link></div>
+            </div>
+          </section>
+        </aside>
       </div>
     </div>
   );
