@@ -131,6 +131,19 @@ The **Leadership dashboard** works on a phone too. It has a 2×2 grid of headlin
 - **Public accountability:** a decision log, version history with diffs, and a hash-chained integrity record.
 - **Inclusion:** low-bandwidth installable web app, USSD and SMS, voice-note proposals, text-to-speech, and WCAG 2.2 AA.
 
+### Desks for the House
+
+| Desk | What it does |
+| --- | --- |
+| **Clerk: Sittings** (`/clerk/sittings`) | Sitting calendar, Order Paper builder, Votes and Proceedings (outcomes move bills to their next stage), papers laid, authentication and assent. Public pages: `/sittings`, `/sittings/[date]`, and a marshalled list of amendments for each bill. |
+| **Committee** (`/merge/committee`) | Committee sittings with attendance and quorum, memoranda and public hearings, declarations of interest, requests for more time. A report builder (`/merge/report/[slug]`) drafts the committee report from the record; the Clerk lays it. |
+| **Speaker** (`/speaker`) | Report deadlines and extension requests, admission of notices of motions, questions and statements, and a register of rulings with templates, including an Article 108 opinion (public at `/rulings`). First and Second Deputy Speakers get the same desk. |
+| **Business Committee** (`/business`) | One business statement a week, agreed by both Leaders before it is published; flags the backbench week; printable briefing packs for Members; whip notices seen only by the caucus. |
+| **Moderation** (`/moderation`, `/moderation/checks`) | Second-opinion sampling of decisions, sensitive mode per bill, takedown requests from authorities, shared reply templates, moderators' languages, and a prompt to take a break. Public, versioned rules at `/rules`. |
+| **Administration** (`/admin`) | Alerts; two-person role changes; data protection requests (30-day target); maintenance mode; daily anchors of the audit chain shown on `/record`; operations log. |
+
+Legal text is edited in a clause-aware editor (subsection markers, cross-references, defined terms, structure checks, tracked changes). Reports, rulings and statements use a document editor with templates and print to PDF.
+
 ## Documentation
 
 - 📄 **[Product Requirements Document](docs/PRD.md):** goals, personas, roles and permissions, lifecycle, functional requirements, AI requirements, identity and privacy, design system, architecture, data model, release plan, risks and open questions.
