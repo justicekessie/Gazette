@@ -2295,3 +2295,64 @@ table.vs td b{display:block;margin-bottom:6px}
 @media (max-width:640px){.rl{padding:20px 16px 56px}.rl-topics{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 20px;padding:0 16px 4px}.rl-topics a{white-space:nowrap}}
 @media (max-width:900px){.rl-grid.reading .rl-doc{order:-1}}
 @media print{.rl-head,.rl-search,.rl-topics,.rl-index,.rl-related,.rl-foot .btn{display:none!important}.rl-grid{display:block}.rl-doc{border:0}}
+/* ===== Moderation rules (redesign) ===== */
+.ru{max-width:1200px;margin:0 auto;padding:28px 32px 72px}
+.ru-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end;padding-bottom:20px;border-bottom:1px solid var(--ink)}
+.ru-head h1{margin:6px 0 8px;font-size:clamp(30px,4vw,44px)}
+.ru-head .dek{max-width:640px;margin:0}
+.ru-seal{width:120px;height:120px;border-radius:50%;border:2px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;outline:1px solid var(--ink);outline-offset:4px;transform:rotate(-6deg)}
+.ru-seal span{font:600 9.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);max-width:92px;line-height:1.3}
+.ru-seal b{font:400 44px/1 var(--serif)}
+.ru-old{background:var(--gold-soft);border-left:3px solid var(--gold-fill);padding:10px 14px;font-size:13px;margin:18px 0 0}
+.ru-flow{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:24px 0 32px;padding:0;border:1px solid var(--line);background:var(--panel)}
+.ru-flow li{padding:16px 18px;position:relative;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.ru-flow li:last-child{border-right:0}
+.ru-flow li:not(:last-child)::after{content:"";position:absolute;right:-7px;top:22px;width:12px;height:12px;background:var(--panel);border-top:1px solid var(--line);border-right:1px solid var(--line);transform:rotate(45deg);z-index:1}
+.ru-n{font:400 22px/1 var(--serif);color:var(--muted)}
+.ru-flow b{font-size:13.5px}
+.ru-flow p{margin:0;font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.ru-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
+.ru-grid>*{min-width:0}
+.ru-lead p{font:400 17px/1.55 var(--serif);margin:0 0 12px}
+.ru-sec{margin:0 0 28px}
+.ru-sec h2{display:flex;align-items:center;gap:10px;font:400 24px/1.2 var(--serif);margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.ru-mark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;font:600 14px var(--sans);color:var(--paper);background:var(--ink)}
+.ru-sec.remove .ru-mark{background:var(--red)}
+.ru-sec.return .ru-mark{background:var(--gold-fill);color:var(--ink)}
+.ru-sec.keep .ru-mark{background:var(--brand)}
+.ru-intro{font-size:14px;color:var(--ink-2)}
+.ru-cards{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.ru-cards li{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--ink);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.ru-sec.remove .ru-cards li{border-top-color:var(--red)}
+.ru-sec.return .ru-cards li{border-top-color:var(--gold-fill)}
+.ru-sec.keep .ru-cards li{border-top-color:var(--brand)}
+.ru-cards b{font:400 18px/1.25 var(--serif)}
+.ru-cards p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.ru-used{margin-top:auto;padding-top:6px;font:600 11px var(--sans);letter-spacing:.04em;color:var(--muted)}
+.ru-list{list-style:none;padding:0;margin:0}
+.ru-list li{position:relative;padding:11px 0 11px 30px;border-bottom:1px solid var(--line);font:400 16px/1.45 var(--serif)}
+.ru-list li::before{content:"";position:absolute;left:6px;top:19px;width:10px;height:10px;border:2px solid var(--ink);box-sizing:border-box}
+.ru-sec.keep .ru-list li::before{border-color:var(--brand);background:var(--brand)}
+.ru-sec.rights .ru-list li::before{border-radius:50%}
+.ru-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:76px}
+.ru-figs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 14px}
+.ru-figs div{display:flex;flex-direction:column}
+.ru-figs dd{margin:0;font:400 28px/1 var(--serif)}
+.ru-figs dt{font-size:11.5px;opacity:.75;margin-top:4px}
+.ru-bar{display:flex;height:6px;gap:2px;margin-bottom:14px}
+.ru-bar i{display:block;min-width:2px}
+.ru-bar .pub{background:#5fb58a} .ru-bar .ret{background:var(--gold-line)} .ru-bar .rem{background:#e07a70}
+.ru-link{font-size:12.5px;font-weight:600;color:var(--paper)}
+.ru-eds{list-style:none;padding:0;margin:0}
+.ru-eds li{padding:9px 0 9px 12px;border-top:1px solid var(--line);border-left:3px solid transparent;font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+.ru-eds li.on{border-left-color:var(--ink)}
+.ru-eds a{color:var(--ink);text-decoration:none;display:flex;gap:8px;align-items:baseline}
+.ru-eds em{font-style:normal;font:600 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+.ru-eds span{color:var(--muted)}
+.ru-diff{list-style:none;padding:0;margin:0;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.ru-diff li{padding:6px 8px;line-height:1.45}
+.ru-diff li span{display:block;font:600 9.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.ru-diff .add{background:var(--green-soft,#e6f2ea)} .ru-diff .add span{color:var(--brand)}
+.ru-diff .del{background:var(--red-soft);text-decoration:line-through;text-decoration-color:rgba(180,35,24,.4)} .ru-diff .del span{color:var(--red);text-decoration:none;display:block}
+@media (max-width:960px){.ru-grid{grid-template-columns:1fr}.ru-side{position:static}.ru-flow{grid-template-columns:1fr 1fr}.ru-flow li:nth-child(2){border-right:0}.ru-flow li:nth-child(-n+2){border-bottom:1px solid var(--line)}.ru-flow li::after{display:none}}
+@media (max-width:640px){.ru{padding:20px 16px 56px}.ru-head{grid-template-columns:1fr}.ru-seal{display:none}.ru-flow{grid-template-columns:1fr;margin:18px 0 24px}.ru-flow li{border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:22px 1fr;gap:2px 10px;padding:10px 14px}.ru-flow .ru-n{font-size:17px;grid-row:span 2}.ru-flow li:last-child{border-bottom:0}}
