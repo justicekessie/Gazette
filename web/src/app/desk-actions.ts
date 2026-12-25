@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { DomainError, toResult } from "@/lib/errors";
 import * as sittings from "@/lib/services/sittings";
 import * as committee from "@/lib/services/committee";
+import * as speaker from "@/lib/services/speaker";
 
 async function me() {
   const u = await currentUser();
@@ -63,4 +64,24 @@ export async function saveReportAction(slug: string, body: string) {
 }
 export async function markReportReadyAction(slug: string) {
   return toResult(async () => { await committee.markReportReady(await me(), slug); refresh(`/merge/report/${slug}`, "/merge/committee", "/clerk/sittings"); });
+}
+
+/* ---------- the Speaker ---------- */
+export async function recordRulingAction(input: { date: string; title: string; body: string; billSlug?: string; tags?: string }) {
+  return toResult(async () => { await speaker.recordRuling(await me(), input); refresh("/speaker/rulings", "/rulings", "/speaker"); });
+}
+export async function setReportDeadlineAction(slug: string, date: string) {
+  return toResult(async () => { await speaker.setReportDeadline(await me(), slug, date); refresh("/speaker", "/merge/committee"); });
+}
+export async function requestExtensionAction(slug: string, input: { newDueAt: string; reason: string }) {
+  return toResult(async () => { await speaker.requestExtension(await me(), slug, input); refresh("/merge/committee", "/speaker"); });
+}
+export async function decideExtensionAction(id: string, grant: boolean, note?: string) {
+  return toResult(async () => { await speaker.decideExtension(await me(), id, grant, note); refresh("/speaker", "/merge/committee"); });
+}
+export async function giveNoticeAction(input: { kind: string; title: string; text: string; billSlug?: string }) {
+  return toResult(async () => { await speaker.giveNotice(await me(), input); refresh("/drafts", "/speaker"); });
+}
+export async function decideNoticeAction(id: string, admit: boolean, reason?: string) {
+  return toResult(async () => { await speaker.decideNotice(await me(), id, admit, reason); refresh("/speaker", "/drafts", "/clerk/sittings", "/business"); });
 }

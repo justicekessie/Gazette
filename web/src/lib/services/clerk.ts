@@ -185,6 +185,8 @@ export async function setInputWindow(clerk: User, billSlug: string, opensAt: str
 export interface AffiliationInput { userId: string; kind: "mp" | "office" | "cso" | "expert"; detail: string; extra?: string }
 
 const LEADER_OFFICES = ["majority_leader", "minority_leader"];
+/** The Deputy Speakers preside in the Speaker's absence, so their office carries the Speaker's desk. */
+const CHAIR_OFFICES = ["first_deputy_speaker", "second_deputy_speaker"];
 
 /**
  * The Clerk verifies MPs and offices; an admin verifies CSOs and experts.
@@ -214,6 +216,8 @@ export async function verifyAffiliation(by: User, input: AffiliationInput) {
       : await tx.affiliation.create({ data: { userId: user.id, kind: input.kind, detail, extra, verifiedById: by.id, verifiedAt: now } });
     if (input.kind === "office" && LEADER_OFFICES.includes(detail) && user.role === "citizen")
       await tx.user.update({ where: { id: user.id }, data: { role: "leader" } });
+    if (input.kind === "office" && CHAIR_OFFICES.includes(detail) && ["citizen", "leader"].includes(user.role))
+      await tx.user.update({ where: { id: user.id }, data: { role: "speaker" } });
     await notify(tx, [user.id], { type: "verification", link: "/", title: "Your account has been verified", body: input.kind === "mp" ? `Verified as the MP for ${detail}.` : input.kind === "office" ? `Verified in the office of ${detail.replace(/_/g, " ")}.` : `Verified: ${detail}.` });
     await audit(by.id, "affiliation.verify", `affiliation:${a.id}`, { user: user.id, kind: input.kind, detail }, tx);
     return a;
@@ -229,6 +233,10 @@ export async function revokeAffiliation(by: User, affiliationId: string, reason:
   if (r.length < 5) throw new DomainError("Give a reason, for the record.");
   await db.$transaction(async (tx) => {
     await tx.affiliation.update({ where: { id: a.id }, data: { revokedAt: new Date() } });
+    if (a.kind === "office" && CHAIR_OFFICES.includes(a.detail) && a.user.role === "speaker") {
+      const other = await tx.affiliation.findFirst({ where: { userId: a.userId, kind: "office", detail: { in: CHAIR_OFFICES }, revokedAt: null, id: { not: a.id } } });
+      if (!other) await tx.user.update({ where: { id: a.userId }, data: { role: "citizen" } });
+    }
     if (a.kind === "office" && LEADER_OFFICES.includes(a.detail) && a.user.role === "leader") {
       const other = await tx.affiliation.findFirst({ where: { userId: a.userId, kind: "office", detail: { in: LEADER_OFFICES }, revokedAt: null, id: { not: a.id } } });
       if (!other) await tx.user.update({ where: { id: a.userId }, data: { role: "citizen" } });

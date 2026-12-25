@@ -12,6 +12,8 @@ import { fingerprints } from "@/lib/fingerprint";
 import { DeskHead, Needs, Panel, age, type Need } from "@/components/Desk";
 import { Fingerprint, Meter, StageRail } from "@/components/viz";
 import { DraftsHome } from "./DraftsHome";
+import { GiveNotice } from "./GiveNotice";
+import { notices as listNotices } from "@/lib/services/speaker";
 
 export const metadata: Metadata = { title: "MP's Desk" };
 export const dynamic = "force-dynamic";
@@ -134,6 +136,7 @@ export default async function Drafts() {
           <Panel title="Deadlines">
             {deadlines.length ? <ol className="when">{deadlines.map((d) => <li key={d.what}><b>{fmtDate(d.at)}</b> · {d.what}</li>)}</ol> : <p className="panel-sub">No dates coming up.</p>}
           </Panel>
+          {mp && <GiveNotice bills={[...draftBills.filter((b) => b.visibility === "public"), ...houseBills].map((b) => ({ slug: b.slug, title: b.title }))} mine={(await listNotices({ byId: user.id })).slice(0, 6)} />}
           <DraftsHome canStart={canStart} />
         </div>
       </div>

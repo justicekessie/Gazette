@@ -14,6 +14,7 @@ export function CommitteeDesk({ committees, bills }: { committees: string[]; bil
   const [s, setS] = useState({ committee: committees[0] ?? "", date: today(), agenda: "", attendance: "", quorum: true, minutes: "" });
   const [h, setH] = useState({ billSlug: bills[0]?.slug ?? "", kind: "memorandum", fromName: "", summary: "", receivedAt: today() });
   const [d, setD] = useState({ billSlug: bills[0]?.slug ?? "", name: "", note: "" });
+  const [x, setX] = useState({ billSlug: bills[0]?.slug ?? "", newDueAt: "", reason: "" });
   return (
     <div className="cd-forms">
       {error && <div className="err" role="alert">{error}</div>}
@@ -48,6 +49,15 @@ export function CommitteeDesk({ committees, bills }: { committees: string[]; bil
           <div className="wide"><label htmlFor="d-t">Interest</label><input id="d-t" type="text" value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} placeholder="e.g. Director of a data analytics company" /></div>
         </div>
         <button className="btn sm" disabled={pending || !d.billSlug} onClick={() => run(() => A.declareInterestAction(d), "Declaration recorded", () => setD({ ...d, name: "", note: "" }))}>Record declaration</button>
+      </section>
+      <section className="panel">
+        <h2 className="eyebrow">Ask the Speaker for more time</h2>
+        <div className="field cd-grid">
+          <div><label htmlFor="x-b">Bill</label><select id="x-b" value={x.billSlug} onChange={(e) => setX({ ...x, billSlug: e.target.value })}>{bills.map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}</select></div>
+          <div><label htmlFor="x-d">Report by</label><input id="x-d" type="date" value={x.newDueAt} onChange={(e) => setX({ ...x, newDueAt: e.target.value })} /></div>
+          <div className="wide"><label htmlFor="x-r">Why the committee needs more time</label><textarea id="x-r" rows={2} value={x.reason} onChange={(e) => setX({ ...x, reason: e.target.value })} /></div>
+        </div>
+        <button className="btn sm" disabled={pending || !x.billSlug || !x.newDueAt} onClick={() => run(() => A.requestExtensionAction(x.billSlug, { newDueAt: x.newDueAt, reason: x.reason }), "Request sent to the Speaker", () => setX({ ...x, reason: "" }))}>Send request</button>
       </section>
     </div>
   );

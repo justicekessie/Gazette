@@ -23,7 +23,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
   const draftInvites = user
     ? (await db.sponsorship.count({ where: { userId: user.id, acceptedAt: null, declinedAt: null, withdrawnAt: null, bill: { track: "draft" } } })) + (await db.billMember.count({ where: { userId: user.id, acceptedAt: null, revokedAt: null, bill: { track: "draft" } } }))
     : 0;
-  const speakerQueue = canDecideGazettement(user) ? await db.gazettementRequest.count({ where: { status: "submitted", committeeAdvice: { not: null } } }) : 0;
+  const speakerQueue = canDecideGazettement(user) ? (await db.gazettementRequest.count({ where: { status: "submitted", committeeAdvice: { not: null } } })) + (await db.businessNotice.count({ where: { status: "pending" } })) + (await db.extensionRequest.count({ where: { status: "pending" } })) : 0;
   const unread = user ? await db.notification.count({ where: { userId: user.id, readAt: null } }) : 0;
   const desks = [
     ...(drafting === "all" || drafting.length ? [{ href: "/drafting", label: "Drafting Room", icon: "branch" as const, match: ["/drafting"] }] : []),

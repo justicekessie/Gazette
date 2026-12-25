@@ -20,7 +20,7 @@ type Bill = ClerkOffice["bills"][number];
 type Tab = "bills" | "intake" | "accounts" | "gazettement";
 const today = () => new Date().toISOString().slice(0, 10);
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
-const OFFICE_LABEL: Record<string, string> = { speaker: "Speaker", majority_leader: "Majority Leader", minority_leader: "Minority Leader", committee_chair: "Committee chair", clerk: "Clerk" };
+const OFFICE_LABEL: Record<string, string> = { speaker: "Speaker", first_deputy_speaker: "First Deputy Speaker", second_deputy_speaker: "Second Deputy Speaker", majority_leader: "Majority Leader", minority_leader: "Minority Leader", committee_chair: "Committee chair", clerk: "Clerk" };
 
 function StepModal({ bill, onClose, onDone }: { bill: Bill; onClose: () => void; onDone: (m: string) => void }) {
   const later = HOUSE_STAGES.filter((_, i) => i > bill.stageIndex);

@@ -2132,3 +2132,10 @@ table.vs td b{display:block;margin-bottom:6px}
 .cs-row summary{cursor:pointer}
 .cs-row p{margin:4px 0;color:var(--ink-2)}
 @media (max-width:640px){.cd-grid{grid-template-columns:1fr}}
+.notice{border-top:1px solid var(--line);padding:12px 0}
+.notice p{font-size:13px;color:var(--ink-2);margin:6px 0}
+.notice .serif{font-size:16px}
+.notice.ext{background:var(--gold-soft);padding:12px;border:0;margin-bottom:10px}
+.ruling{padding:18px 0;border-bottom:1px solid var(--line-strong)}
+.ruling h2{margin:8px 0 4px}
+.ruling details summary{cursor:pointer;font-size:12.5px;font-weight:600;margin-top:6px}

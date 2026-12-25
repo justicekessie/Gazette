@@ -12,7 +12,7 @@ type Bill = { slug: string; title: string; stage: string; authenticatedAt: strin
 type R = { ok: true } | { ok: false; error: string } | { ok: true; data: unknown };
 const long = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export function SittingsDesk({ sittings, selectedId, bills, today }: { sittings: SittingRow[]; selectedId: string | null; bills: Bill[]; today: string }) {
+export function SittingsDesk({ sittings, selectedId, bills, today, admitted = [] }: { sittings: SittingRow[]; selectedId: string | null; bills: Bill[]; today: string; admitted?: { id: string; kind: string; title: string; by: string }[] }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -141,6 +141,21 @@ export function SittingsDesk({ sittings, selectedId, bills, today }: { sittings:
       </section>
 
       <aside className="desk-col">
+        {admitted.length > 0 && (
+          <section className="panel">
+            <h2 className="eyebrow">Admitted by the Speaker</h2>
+            <p className="panel-sub" style={{ marginTop: -4 }}>Notices ready for an Order Paper.</p>
+            {admitted.map((n) => {
+              const onPaper = !!sel?.items.some((i) => i.title === n.title);
+              return (
+                <div key={n.id} className="after">
+                  <span className="op-kind">{n.kind} · {n.by}</span><span className="serif">{n.title}</span>
+                  {sel && !published && <button className="btn sm" disabled={pending || onPaper} onClick={() => run(() => A.addItemAction(sel.id, { kind: n.kind === "motion" ? "motion" : n.kind === "question" ? "question" : "statement", title: n.title, detail: `Notice given by ${n.by}` }), "Added to the Order Paper")}>{onPaper ? "On this Order Paper" : "Add to this sitting"}</button>}
+                </div>
+              );
+            })}
+          </section>
+        )}
         <section className="panel">
           <h2 className="eyebrow">Lay a paper</h2>
           <div className="field" style={{ marginTop: -6 }}>
