@@ -15,6 +15,7 @@ type Bill = HomeBill & { fp: FingerprintBar[] };
 type Lead = { top: { text: string; reason: string; type: string; num: number; support: number; cr: string | null } | null; openCRs: number; proposals: number; clauses: number; answeredPct: number } | null;
 
 const PASSED = stageIndex("passed");
+const daysLeft = (n: number) => (n === 0 ? "closes today" : `${n} day${n === 1 ? "" : "s"} left`);
 const FIRST = stageIndex("first_reading");
 function matchesFilter(b: HomeBill, f: F) {
   return f === "all" || (f === "open" && b.stage <= 1) || (f === "committee" && b.stage >= 2 && b.stage <= 4) || (f === "floor" && b.stage >= 5 && b.stage <= 7) || (f === "passed" && b.stage >= 8);
@@ -89,7 +90,7 @@ export function HomeClient({ bills, stats, drafts = [], leadSlug, lead, today }:
       {L && (
         <section className="lead" aria-labelledby="lead-title">
           <div className="lead-main">
-            <div className="kicker">{L.open ? `Open for your say · ${L.daysLeft} days left` : STAGES[L.stage]}</div>
+            <div className="kicker">{L.open ? `Open for your say · ${daysLeft(L.daysLeft)}` : STAGES[L.stage]}</div>
             <h1 id="lead-title"><Link href={`/bills/${L.slug}`}>{L.title}</Link></h1>
             <p className="dek">{L.summary}</p>
             <p className="byline">Sponsor: {L.sponsor} · {L.committee}{L.gazettedAt && <> · Gazetted {fmtDate(L.gazettedAt)}</>}</p>
@@ -135,7 +136,7 @@ export function HomeClient({ bills, stats, drafts = [], leadSlug, lead, today }:
           <Link key={b.slug} href={`/bills/${b.slug}`} className="np-row">
             <div><h3>{b.title}</h3><p>{b.summary}</p></div>
             <Fingerprint bars={b.fp} height={26} className="mini" />
-            <div className="np-left"><b>{b.daysLeft} days left</b><Meter pct={100 - b.pct} label="Time left to take part" /></div>
+            <div className="np-left"><b>{daysLeft(b.daysLeft)}</b><Meter pct={100 - b.pct} label="Time left to take part" /></div>
             <div className="np-people">{fmtNum(b.participants)} people</div>
           </Link>
         )) : <p className="muted">No bill is taking public input today. Bills open for input as soon as they are published in the Gazette.</p>}
@@ -156,7 +157,7 @@ export function HomeClient({ bills, stats, drafts = [], leadSlug, lead, today }:
           <div className="np-head"><h2>Drafts open for consultation</h2></div>
           {drafts.length ? drafts.map((d) => (
             <Link key={d.slug} href={`/bills/${d.slug}`} className="np-item">
-              <span className="kicker" style={{ color: "var(--blue)" }}>Draft by MPs · {d.daysLeft} days left</span>
+              <span className="kicker" style={{ color: "var(--blue)" }}>Draft by MPs · {daysLeft(d.daysLeft)}</span>
               <span className="serif">{d.title}</span>
               <span className="muted" style={{ fontSize: 12 }}>Sponsored by {d.sponsors} · {d.proposals} proposals. Not yet before Parliament.</span>
             </Link>
@@ -187,7 +188,7 @@ export function HomeClient({ bills, stats, drafts = [], leadSlug, lead, today }:
               {list.length ? list.map((b) => (
                 <tr key={b.slug}>
                   <td className="serif"><Link href={`/bills/${b.slug}`}>{b.title}</Link><span className="sub">{b.tags.join(" · ")}</span></td>
-                  <td>{b.open ? <span className="st amended">Open · {b.daysLeft} days left</span> : <span className="st">{STAGES[b.stage]}</span>}</td>
+                  <td>{b.open ? <span className="st amended">Open · {daysLeft(b.daysLeft)}</span> : <span className="st">{STAGES[b.stage]}</span>}</td>
                   <td><Fingerprint bars={b.fp} height={18} className="mini" /></td>
                   <td className="num">{fmtNum(b.participants)}</td>
                   <td className="num">v{b.version}</td>

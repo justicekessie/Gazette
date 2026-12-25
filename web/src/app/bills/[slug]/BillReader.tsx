@@ -223,14 +223,14 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
               )}
               <span className="bill-links"><Link href={`/bills/${view.slug}/for-me`}>What it means for me</Link> · <Link href={`/compare?bill=${view.slug}`}>Compare versions</Link>{!view.draft && <> · <Link href={`/compare?bill=${view.slug}&mode=law`}>Existing law</Link></>}</span>
             </div>
-            <div className="stage-mobile">Stage {view.stage + 1} of {view.stages.length} · <b>{view.stages[view.stage]}</b>{view.open ? ` · ${view.daysLeft} days left` : ""}</div>
+            <div className="stage-mobile">Stage {view.stage + 1} of {view.stages.length} · <b>{view.stages[view.stage]}</b>{view.open ? ` · ${view.daysLeft} day${view.daysLeft === 1 ? "" : "s"} left` : ""}</div>
             <div className="stepper">{view.stages.map((s, i) => <div key={s} className={`step ${i < view.stage ? "done" : i === view.stage ? "now" : ""}`}>{s}</div>)}</div>
           </div>
           <div className="card countdown">
             {view.open ? (
               <>
                 <div className="row"><span className="pill green">● {view.draft ? "Open for public consultation" : "Open for public input"}</span></div>
-                <div><span className="big">{view.daysLeft} days</span> <span className="muted">left to contribute</span></div>
+                <div><span className="big">{view.daysLeft} day{view.daysLeft === 1 ? "" : "s"}</span> <span className="muted">left to contribute</span></div>
                 <div className="progress"><i style={{ width: `${view.pct}%` }} /></div>
               </>
             ) : (

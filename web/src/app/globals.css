@@ -1415,3 +1415,4 @@ mark.period{background:var(--gold-soft);border-bottom:1px solid var(--gold-fill)
 .esc p{margin:4px 0}
 @media (max-width:640px){.title-select{width:100%;font-size:24px;text-overflow:ellipsis}.cmp-arrow{display:none}.cmp-pick label{flex-basis:100%}.cmp-pick select{max-width:none;width:100%}}
 @media (max-width:560px){.top .density-wrap{display:none}}
+.promo .btn{white-space:normal;height:auto;min-height:34px;padding:8px 14px;text-align:left;justify-content:flex-start;max-width:100%;line-height:1.35}
