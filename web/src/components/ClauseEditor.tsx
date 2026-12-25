@@ -1,5 +1,6 @@
 "use client";
 import { Icon } from "./Icon";
+import { LegalEditor } from "./LegalEditor";
 
 export interface EditableClause { part: string; heading: string; text: string; verbatim?: boolean }
 export type ClauseStatus = "same" | "changed" | "added";
@@ -29,7 +30,7 @@ export function ClauseEditor({ clauses, onChange, statuses, extra }: {
               <button className="btn sm" type="button" aria-label={`Remove clause ${i + 1}`} onClick={() => onChange(clauses.filter((_, j) => j !== i))}><Icon name="x" size={13} /></button>
             </div>
             {c.verbatim === false && <div className="flag warning" style={{ margin: "6px 0" }}><Icon name="alert" size={14} /><div>Not found word for word in the file. Compare it with the original before saving.</div></div>}
-            <textarea aria-label={`Clause ${i + 1} text`} value={c.text} onChange={(e) => edit(i, "text", e.target.value)} />
+            <LegalEditor value={c.text} onChange={(t) => edit(i, "text", t)} clauses={clauses.map((x, j) => ({ num: j + 1, heading: x.heading }))} clauseNum={i + 1} label={`Clause ${i + 1} text`} rows={4} />
             {extra?.(i)}
           </div>
         );

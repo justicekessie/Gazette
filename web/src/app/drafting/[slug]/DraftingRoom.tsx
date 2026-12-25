@@ -1,4 +1,5 @@
 "use client";
+import { LegalEditor } from "@/components/LegalEditor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -107,7 +108,7 @@ export function DraftingRoom({ view, bills, roleLabel, initialClause }: { view: 
           </div>
           <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>CLAUSE {clause.num}</div>
           <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>{clause.heading}</h2>
-          <textarea className="editor" value={text} onChange={(e) => setText(e.target.value)} aria-label="Clause text" />
+          <LegalEditor value={text} onChange={setText} base={clause.text} clauses={view.clauses.map((c) => ({ num: c.num, heading: c.heading }))} clauseNum={clause.num} label="Clause text" rows={7} />
           <div className="row" style={{ margin: "14px 0 8px" }}><b>Changes</b><span className="faint" style={{ fontSize: 12 }}>compared with v{view.version}</span><span className="spacer" />
             <button className="btn sm ghost" disabled={!changed} onClick={() => { setText(clause.text); setCheck(null); }}>Discard changes</button></div>
           {changed ? <Diff from={clause.text} to={text} /> : <div className="diff"><span className="faint" style={{ fontFamily: "var(--sans)", fontSize: 13 }}>No changes yet. Edit the clause above, or use wording from a citizen proposal.</span></div>}

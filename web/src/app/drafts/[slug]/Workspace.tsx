@@ -1,4 +1,5 @@
 "use client";
+import { LegalEditor } from "@/components/LegalEditor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
@@ -60,7 +61,7 @@ function ClauseForm({ initial, submitLabel, needNote, onSubmit, onCancel, pendin
         <input aria-label="Part" placeholder="Part" value={v.part} onChange={set("part")} style={{ width: 140 }} />
         <input aria-label="Heading" placeholder="Marginal heading" value={v.heading} onChange={set("heading")} style={{ flex: 1 }} />
       </div>
-      <textarea aria-label="Clause text" value={v.text} onChange={set("text")} rows={5} />
+      <LegalEditor value={v.text} onChange={(t) => setV({ ...v, text: t })} base={initial.text || undefined} label="Clause text" rows={5} />
       {needNote && <input aria-label="Why" placeholder="Why this change? (shown to the sponsors)" value={v.note} onChange={set("note")} />}
       <div className="row" style={{ gap: 6 }}>
         <button className="btn sm primary" disabled={pending} onClick={() => onSubmit(v)}>{submitLabel}</button>

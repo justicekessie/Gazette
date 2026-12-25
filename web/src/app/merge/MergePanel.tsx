@@ -1,4 +1,5 @@
 "use client";
+import { LegalEditor } from "@/components/LegalEditor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -120,7 +121,7 @@ export function MergePanel({ queue, userId, initialCode, asClerk, committees, vo
                       <button key={o} className={`dopt ${cls} ${outcome === o ? "on" : ""}`} disabled={cr.stale && o !== "not_adopted"} onClick={() => setOutcome(o)}><b><Icon name={icon} size={14} /> {label}</b><span>{sub}</span></button>
                     ))}
                   </div>
-                  {outcome === "adopted_with_edits" && <div className="field"><label>Final wording</label><textarea className="editor" style={{ minHeight: 120 }} value={finalText} onChange={(e) => setFinalText(e.target.value)} /></div>}
+                  {outcome === "adopted_with_edits" && <div className="field"><label>Final wording</label><LegalEditor value={finalText} onChange={setFinalText} base={cr.oldText} label="Final wording" rows={5} /></div>}
                   {outcome && (
                     <>
                       <div className="field"><label htmlFor="sitting">{asClerk ? "Committee sitting that took this decision" : "Committee sitting"}</label>

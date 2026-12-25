@@ -2099,3 +2099,28 @@ table.vs td b{display:block;margin-bottom:6px}
 @media print{.top,.demo-banner,.footer-note,.ask-fab{display:none!important}body{background:#fff}.op-sheet{border:0;padding:0}}
 @media (max-width:1180px){.sit-grid{grid-template-columns:230px minmax(0,1fr)}}
 @media (max-width:860px){.sit-grid{grid-template-columns:1fr}.op-sheet{padding:28px 18px}}
+
+/* ---------- legal and document editors ---------- */
+.legal-ed,.doc-ed{border:1px solid var(--line-strong);border-radius:6px;background:var(--panel);overflow:hidden}
+.legal-ed:focus-within,.doc-ed:focus-within{border-color:var(--ink)}
+.le-bar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px;border-bottom:1px solid var(--line);background:var(--surface)}
+.le-bar button{border:1px solid transparent;background:none;border-radius:4px;padding:5px 9px;font-size:12px;font-weight:500;color:var(--ink-2)}
+.le-bar button:hover{background:var(--panel);border-color:var(--line-strong)}
+.le-bar button b{font-family:var(--serif);font-weight:600}
+.le-bar select{min-height:30px;font-size:12px;padding:3px 24px 3px 8px}
+.le-tabs{margin-left:auto;display:flex;gap:2px}
+.le-tabs button.on{background:var(--ink);color:#fff}
+.le-text{display:block;width:100%;border:0!important;border-radius:0!important;outline:none!important;resize:vertical;padding:12px 14px!important;font:400 16px/1.65 var(--serif)!important;min-height:140px;background:var(--panel)}
+.doc-text{font:400 14px/1.6 ui-monospace,Menlo,monospace!important}
+.le-structure{padding:12px 16px;font:400 16px/1.65 var(--serif);min-height:140px;max-height:420px;overflow:auto}
+.le-structure p{margin:0 0 6px}
+.le-1{padding-left:0}.le-2{padding-left:28px}.le-3{padding-left:56px}
+.le-mark{display:inline-block;min-width:30px;color:var(--muted)}
+.le-diff{border:0;padding:0;background:none;font:inherit}
+.le-diff del{color:var(--red-fill);background:var(--red-soft)} .le-diff ins{text-decoration:none;background:var(--brand-soft);border-bottom:1px solid var(--brand)}
+.le-checks{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:7px 12px;border-top:1px solid var(--line);font-size:12px;background:var(--surface)}
+.le-count{margin-left:auto}
+.doc-preview h2{font:400 22px/1.3 var(--serif);margin:14px 0 6px}
+.doc-preview h3{font:600 14px/1.3 var(--sans);margin:12px 0 4px}
+.doc-preview p,.doc-preview li{font:400 15.5px/1.6 var(--serif)}
+.doc-preview ul,.doc-preview ol{padding-left:22px}
