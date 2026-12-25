@@ -2482,3 +2482,10 @@ table.vs td b{display:block;margin-bottom:6px}
 .desk-head .kicker{letter-spacing:.16em}
 .legal-ed:not(.ed-full) .le-bar button{padding:6px 7px;letter-spacing:.03em}
 .legal-ed:not(.ed-full) .le-bar select{max-width:170px}
+.legal-ed:not(.ed-full) .le-tabs button{padding:6px 8px}
+.ed-cap .le-tabs{margin-left:auto;display:flex;border:1px solid #3a3f45}
+.ed-cap .le-tabs button{border:0;border-radius:0;background:none;color:#d9d4c7;font:500 10.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px}
+.ed-cap .le-tabs button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.ed-cap .le-tabs button.on{background:var(--gilt);color:var(--desk-ink)}
+.ed-cap .ed-expand{background:none;border:1px solid #3a3f45!important;color:var(--gilt)!important;border-radius:0;margin-left:6px;width:26px;height:26px;cursor:pointer}
+.ed-cap em{flex:0 1 auto;min-width:0}

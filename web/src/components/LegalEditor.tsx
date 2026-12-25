@@ -45,7 +45,16 @@ export function LegalEditor({ value, onChange, base, clauses = [], clauseNum, la
 
   return (
     <div className={`legal-ed${full ? " ed-full" : ""}`} role={full ? "dialog" : undefined} aria-modal={full || undefined} aria-label={full ? label : undefined}>
-      {!full && <div className="ed-cap"><span>{clauseNum ? `Clause ${clauseNum}` : "Legal text"}</span><i aria-hidden /><em>{label}</em></div>}
+      {!full && (
+        <div className="ed-cap"><span>{clauseNum ? `Clause ${clauseNum}` : "Legal text"}</span><i aria-hidden /><em>{label}</em>
+          <span className="le-tabs" role="tablist" aria-label="View">
+          <button type="button" role="tab" aria-selected={view === "edit"} className={view === "edit" ? "on" : ""} onClick={() => setView("edit")}>Edit</button>
+          <button type="button" role="tab" aria-selected={view === "structure"} className={view === "structure" ? "on" : ""} onClick={() => setView("structure")}>Structure</button>
+          {base !== undefined && <button type="button" role="tab" aria-selected={view === "changes"} className={view === "changes" ? "on" : ""} onClick={() => setView("changes")}>Tracked changes</button>}
+          </span>
+          <button type="button" className="ed-expand" onClick={() => { setView("edit"); setFull(true); }} title="Write with the whole screen" aria-label="Full screen">⤢</button>
+        </div>
+      )}
       {full && <div className="ed-full-head"><span className="ed-full-k">{clauseNum ? `Clause ${clauseNum}` : "Legal text"}</span><b>{label}</b><span className="spacer" /><span className="muted">Esc to leave</span><button type="button" className="btn sm primary" onClick={() => setFull(false)}>Done</button></div>}
       <div className="le-bar" role="toolbar" aria-label={`${label} tools`}>
         <button type="button" onClick={() => insert(nextMarker(value, 1))} title="Insert the next subsection">Subsection <b>{nextMarker(value, 1)}</b></button>
@@ -58,12 +67,13 @@ export function LegalEditor({ value, onChange, base, clauses = [], clauseNum, la
           </select>
         )}
         <button type="button" onClick={() => insert("", true)} title="Mark the selected words as a defined term">“Defined term”</button>
-        <span className="le-tabs" role="tablist" aria-label="View">
+        {full && (
+          <span className="le-tabs" role="tablist" aria-label="View">
           <button type="button" role="tab" aria-selected={view === "edit"} className={view === "edit" ? "on" : ""} onClick={() => setView("edit")}>Edit</button>
           <button type="button" role="tab" aria-selected={view === "structure"} className={view === "structure" ? "on" : ""} onClick={() => setView("structure")}>Structure</button>
           {base !== undefined && <button type="button" role="tab" aria-selected={view === "changes"} className={view === "changes" ? "on" : ""} onClick={() => setView("changes")}>Tracked changes</button>}
-        </span>
-        {!full && <button type="button" className="ed-expand" onClick={() => { setView("edit"); setFull(true); }} title="Write with the whole screen" aria-label="Full screen">⤢</button>}
+          </span>
+        )}
       </div>
       {full && view === "edit" ? (
         <div className="ed-split">
