@@ -29,30 +29,33 @@ function Decision({ r, onDone }: { r: Req; onDone: (m: string) => void }) {
   const decide = (decision: "approve" | "return" | "decline") => run(() => decideGazettementAction(r.id, { decision, article108Clear: clear === "yes", article108View: view, reason }),
     decision === "approve" ? "Approved. The Clerk will arrange publication." : decision === "return" ? "Returned to the sponsors with your comments." : "Declined. The sponsors have been told why.");
   return (
-    <div className="card" style={{ padding: 16, marginBottom: 14 }}>
-      <GazettementPack r={r} />
-      <div className="desk-action">
-        {r.status === "approved" ? <div className="faint">You approved this on {r.decidedAt && fmtDate(r.decidedAt)}. Waiting for the Clerk to record the Gazette notice.</div>
-          : !ready ? <div className="faint">{r.clerkCheckedAt ? "Waiting for the Clerk to record the committee’s advice." : "Waiting for the Clerk to check the pack."}</div> : (
+    <article className="sp-case">
+      <div className="sp-case-bar"><span className="sp-k">The pack</span><em>{r.bill.title}</em></div>
+      <div className="sp-pack"><GazettementPack r={r} /></div>
+      <div className="sp-det">
+        {r.status === "approved" ? <p className="sp-wait">You approved this on {r.decidedAt && fmtDate(r.decidedAt)}. Waiting for the Clerk to record the Gazette notice.</p>
+          : !ready ? <p className="sp-wait">{r.clerkCheckedAt ? "Waiting for the Clerk to record the committee’s advice." : "Waiting for the Clerk to check the pack."}</p> : (
           <>
-            <b>Article 108 determination</b>
-            <div className="row" style={{ gap: 14 }}>
-              <label className="radio-row"><input type="radio" name={`a108-${r.id}`} checked={clear === "yes"} onChange={() => setClear("yes")} /> No tax or charge on public funds</label>
-              <label className="radio-row"><input type="radio" name={`a108-${r.id}`} checked={clear === "no"} onChange={() => setClear("no")} /> Offends Article 108</label>
+            <span className="sp-k">The Chair’s determination</span>
+            <div className="sp-108" role="radiogroup" aria-label="Article 108">
+              <button type="button" role="radio" aria-checked={clear === "yes"} className={`sp-108-opt ok${clear === "yes" ? " on" : ""}`} onClick={() => setClear("yes")}><span aria-hidden>✓</span><b>No tax or charge on public funds</b><em>Article 108 is not engaged</em></button>
+              <button type="button" role="radio" aria-checked={clear === "no"} className={`sp-108-opt bad${clear === "no" ? " on" : ""}`} onClick={() => setClear("no")}><span aria-hidden>✕</span><b>Offends Article 108</b><em>A private member cannot bring it</em></button>
             </div>
-            <input aria-label="Article 108 reason" value={view} onChange={(e) => setView(e.target.value)} placeholder="Short reason for the determination" />
-            <b>Decision</b>
-            <textarea aria-label="Reason for the sponsors" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason, shown to the sponsors and on the public record" rows={3} />
-            <div className="row" style={{ gap: 6 }}>
-              <button className="btn primary sm" disabled={pending || clear !== "yes"} onClick={() => decide("approve")}>Approve for gazettement</button>
-              <button className="btn sm" disabled={pending || !clear} onClick={() => decide("return")}>Return with comments</button>
-              <button className="btn sm danger" disabled={pending || !clear} onClick={() => decide("decline")}>Decline</button>
+            <input className="sp-line" aria-label="Article 108 reason" value={view} onChange={(e) => setView(e.target.value)} placeholder="Short reason for the determination" />
+            <div className="sp-memo">
+              <label className="sp-k" htmlFor={`rs-${r.id}`}>Reason for the sponsors and the public record</label>
+              <textarea id={`rs-${r.id}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. The pack is complete and the committee advises that the Bill may proceed." rows={3} />
+            </div>
+            <div className="sp-acts">
+              <button className="btn primary" disabled={pending || clear !== "yes"} onClick={() => decide("approve")}>Approve for gazettement</button>
+              <button className="btn" disabled={pending || !clear} onClick={() => decide("return")}>Return with comments</button>
+              <button className="btn danger" disabled={pending || !clear} onClick={() => decide("decline")}>Decline</button>
             </div>
           </>
         )}
         {error && <div className="err" role="alert">{error}</div>}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -60,42 +63,43 @@ function EarlyRow({ b, onDone }: { b: Early; onDone: (m: string) => void }) {
   const [committee, setCommittee] = useState(b.committee);
   const [reason, setReason] = useState("");
   const { run, pending, error } = useRun(onDone);
+  const e = b.earliestFirstReading ? new Date(b.earliestFirstReading) : null;
   return (
-    <tr>
-      <td><Link href={`/bills/${b.slug}`}><b>{b.title}</b></Link><div className="faint" style={{ fontSize: 12 }}>{stageLabel(b.stage)} · gazetted {b.gazettedAt && fmtDate(b.gazettedAt)}</div></td>
-      <td>{b.earliestFirstReading && fmtDate(b.earliestFirstReading)}{b.urgent && <div><span className="pill red">Certified urgent</span></div>}</td>
-      <td>
-        <div className="row" style={{ gap: 4 }}><input aria-label="Committee" value={committee} onChange={(e) => setCommittee(e.target.value)} placeholder="Committee" style={{ minWidth: 180 }} />
-          <button className="btn sm" disabled={pending || committee === b.committee} onClick={() => run(() => referBillAction(b.slug, committee), "Referral recorded.")}>Refer</button></div>
-      </td>
-      <td>
-        {b.urgent ? <button className="btn sm" disabled={pending} onClick={() => run(() => certifyUrgencyAction(b.slug, false, ""), "Urgency withdrawn.")}>Withdraw urgency</button> : (
-          <div className="row" style={{ gap: 4 }}><input aria-label="Reason for urgency" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" />
-            <button className="btn sm" disabled={pending} onClick={() => run(() => certifyUrgencyAction(b.slug, true, reason), "Certified urgent.")}>Certify urgent</button></div>
-        )}
+    <article className="sp-ref">
+      <div className="opx-date" aria-hidden title="Earliest first reading">{e ? <><span>{e.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>{e.getDate()}</b><span>{e.toLocaleDateString("en-GB", { month: "short" })}</span></> : <b>—</b>}</div>
+      <div className="sp-ref-main">
+        <Link href={`/bills/${b.slug}`} className="sp-ref-t">{b.title}</Link>
+        <span className="sp-ref-m">{stageLabel(b.stage)} · gazetted {b.gazettedAt && fmtDate(b.gazettedAt)} · earliest first reading {e ? fmtDate(e) : "not set"}{b.urgent && <b className="sp-urgent"> · Certified urgent</b>}</span>
+        <div className="sp-ref-acts">
+          <div className="sp-ref-f"><span className="sp-k">Refer to</span><input aria-label="Committee" value={committee} onChange={(ev) => setCommittee(ev.target.value)} placeholder="Committee" /><button className="btn sm" disabled={pending || committee === b.committee} onClick={() => run(() => referBillAction(b.slug, committee), "Referral recorded.")}>Refer</button></div>
+          <div className="sp-ref-f">{b.urgent ? <button className="btn sm" disabled={pending} onClick={() => run(() => certifyUrgencyAction(b.slug, false, ""), "Urgency withdrawn.")}>Withdraw urgency</button> : <><span className="sp-k">Urgency</span><input aria-label="Reason for urgency" value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder="Reason, if urgent" /><button className="btn sm" disabled={pending} onClick={() => run(() => certifyUrgencyAction(b.slug, true, reason), "Certified urgent.")}>Certify</button></>}</div>
+        </div>
         {error && <div className="err">{error}</div>}
-      </td>
-    </tr>
+      </div>
+    </article>
   );
 }
 
-export function SpeakerDeskView({ d }: { d: SpeakerDesk }) {
+function useDone() {
   const router = useRouter();
   const toast = useToast();
-  const done = (m: string) => { toast(m, "check"); router.refresh(); };
-  const waiting = d.queue.open.filter((r) => r.status === "submitted" && r.committeeAdvice).length;
+  return (m: string) => { toast(m, "check"); router.refresh(); };
+}
+
+/** Gazettement requests awaiting the Chair's determination. */
+export function Determinations({ d }: { d: SpeakerDesk }) {
+  const done = useDone();
+  return d.queue.open.length ? <>{d.queue.open.map((r) => <Decision key={r.id} r={r} onDone={done} />)}</> : <p className="dr-quiet">No gazettement request is open.</p>;
+}
+
+/** First readings, referral to committee and certificates of urgency. */
+export function Referrals({ d }: { d: SpeakerDesk }) {
+  const done = useDone();
   return (
-    <div className="desk-tool">
-      <h2 className="eyebrow">Awaiting your determination {waiting > 0 && <span className="eyebrow-n">{waiting}</span>}</h2>
-      {d.queue.open.length ? d.queue.open.map((r) => <Decision key={r.id} r={r} onDone={done} />) : <div className="need-empty">No gazettement requests are open.</div>}
+    <>
       <FirstReadings early={d.early} />
-      <h2 className="eyebrow" style={{ marginTop: 22 }}>Referral and urgency</h2>
-      <p className="panel-sub" style={{ marginTop: -4, marginBottom: 10 }}>Article 106(2)(b): first reading is at least 14 days after the Gazette, unless you certify the bill urgent (Order 160). Choose the committee each bill goes to.</p>
-      {d.early.length ? (
-        <div className="t-wrap"><table className="t"><thead><tr><th>Bill</th><th>Earliest first reading</th><th>Referral</th><th>Urgency</th></tr></thead>
-          <tbody>{d.early.map((b) => <EarlyRow key={b.slug} b={b} onDone={done} />)}</tbody></table></div>
-      ) : <div className="need-empty">No bills are waiting for first reading.</div>}
-    </div>
+      {d.early.length ? d.early.map((b) => <EarlyRow key={b.slug} b={b} onDone={done} />) : <p className="dr-quiet">No bill is waiting for first reading.</p>}
+    </>
   );
 }
 
@@ -107,8 +111,8 @@ function FirstReadings({ early }: { early: Early[] }) {
   while (days.length < 20) { if (d.getDay() !== 0 && d.getDay() !== 6) days.push(new Date(d)); d.setDate(d.getDate() + 1); }
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
   return (
-    <section className="panel fr-cal">
-      <div className="panel-head"><div><h2 className="eyebrow">First readings · next 20 sitting days</h2><p className="panel-sub">Grey: within 14 clear days of the Gazette. Green: may be read. Ring: date set.</p></div></div>
+    <section className="sp-cal fr-cal">
+      <div className="sp-cal-h"><span className="sp-k">The next twenty sitting days</span><span className="sp-legend"><i className="wait" /> within 14 clear days <i className="ok" /> may be read <i className="set" /> date set</span></div>
       <div className="t-wrap">
         <div className="fr-grid" style={{ gridTemplateColumns: `minmax(170px,1.4fr) repeat(${days.length},minmax(18px,1fr))` }}>
           <span />
