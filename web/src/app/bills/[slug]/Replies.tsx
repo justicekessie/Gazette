@@ -66,7 +66,7 @@ function ReplyItem({ p, depth, tree, a }: { p: Proposal; depth: number; tree: Ma
       {p.moderation === "removed" && <div className="mod-banner removed"><b>Removed by a moderator.</b> {p.moderationReason} {p.appealStatus === "open" ? "Your appeal is waiting." : p.appealStatus === "upheld" ? "The removal stands." : <button className="btn sm" onClick={() => a.onAppeal(p)}>Appeal</button>}</div>}
       <div className="rp-text">{p.reason}</div>
       <div className="row">
-        <span className="who"><Icon name="shield" size={12} /> {p.authorProfile ? <Link href={`/people/${p.authorId}`} style={{ color: "inherit" }}>{p.author}</Link> : p.author}{p.mine ? " (you)" : ""} · {a.ago(p.createdAt)}</span>
+        <span className="who">{p.authorVerified && <Icon name="shield" size={12} />} {p.authorProfile ? <Link href={`/people/${p.authorId}`} style={{ color: "inherit" }}>{p.author}</Link> : p.author}{p.mine ? " (you)" : ""}{!p.authorVerified && " · identity not verified"} · {a.ago(p.createdAt)}</span>
         <span className="spacer" />
         {p.moderation === "visible" && depth < REPLY_MAX_DEPTH && a.canAct && <button className="linkish" style={{ fontSize: 11.5 }} onClick={() => (a.signedIn ? setReplying(!replying) : a.onNeedSignIn())}>Reply</button>}
         {!p.mine && p.moderation === "visible" && (p.reported ? <span className="faint" style={{ fontSize: 11 }}>Reported</span>

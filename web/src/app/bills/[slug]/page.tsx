@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth";
 import { billView } from "@/lib/queries";
-import { isMP, isOfficial } from "@/lib/permissions";
+import { isMP, isOfficial, isVerified } from "@/lib/permissions";
 import { minorityStatements } from "@/lib/services/house";
 import { stageIndex } from "@/lib/domain";
 import { BillReader } from "./BillReader";
@@ -23,5 +23,5 @@ export default async function BillPage({ params, searchParams }: { params: Promi
   const minority = view.track === "gazetted"
     ? { items: await minorityStatements(view.id, user), canFile: await isMP(user), reportLaid }
     : null;
-  return <BillReader view={view} signedIn={!!user} isOfficial={isOfficial(user)} initialClause={sp.clause} initialTab={sp.tab} minority={minority} />;
+  return <BillReader view={view} signedIn={!!user} verified={isVerified(user)} isOfficial={isOfficial(user)} initialClause={sp.clause} initialTab={sp.tab} minority={minority} />;
 }

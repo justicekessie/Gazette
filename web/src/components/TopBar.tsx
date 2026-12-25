@@ -38,7 +38,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
     ...((await canPlanBusiness(user)) ? [{ href: "/business", label: "House business", icon: "calendar" as const, match: ["/business"] }] : []),
     { href: "/how", label: "How it works", icon: "info" as const, match: ["/how"] },
   ];
-  const initials = (user?.fullName ?? "Verified Citizen").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").slice(0, 2) || "VC";
+  const initials = (user?.fullName ?? "Gazette Participant").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").slice(0, 2) || "GP";
   return (
     <>
       {demo && (
@@ -55,7 +55,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
           <DensitySwitch />
           {user && <NotificationBell initialUnread={unread} />}
           {user ? (
-            <UserMenu initials={initials} name={user.fullName ?? "Verified citizen"} label={publicName(user)} role={user.role} profileHref={`/people/${user.id}`} />
+            <UserMenu initials={initials} name={user.fullName ?? "Participant"} label={publicName(user)} role={user.role} verified={!!user.verifiedAt} profileHref={`/people/${user.id}`} />
           ) : (
             <><Link className="btn sm" href="/signin">Sign in</Link><Link className="btn primary sm" href="/signup">Sign up</Link></>
           )}

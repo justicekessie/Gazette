@@ -2,7 +2,7 @@ import type { User } from "@prisma/client";
 import { db } from "../db";
 import { DomainError } from "../errors";
 import { LIMITS, MIN_GROUP_SIZE, REGIONS, VOTE_CHANNELS, VOTE_STANCES, type VoteChannel, type VoteStance } from "../domain";
-import { canDraft, canModerate, canViewDashboard, ensure, inputOpen, isMP, isOfficial } from "../permissions";
+import { canDraft, canModerate, canViewDashboard, ensure, inputOpen, isMP, isOfficial, isVerified, VERIFY_FIRST } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
 
@@ -11,8 +11,10 @@ import { audit } from "./audit";
  * clause of a gazetted bill while public input is open, with an optional short reason for the drafters.
  *
  * Guardrails
- *  - One vote per person per clause (unique index); voting again replaces it. Every account is a
- *    Ghana Card-verified person, so this is one vote per verified person.
+ *  - One vote per account per clause (unique index); voting again replaces it. Only accounts verified
+ *    with a Ghana Card can vote, and a card belongs to one account, so this is one vote per verified
+ *    person. Votes stored by accounts that are not verified are left out of every result; they start
+ *    to count if the person verifies.
  *  - Officials (Clerk, Speaker, moderators, admins) cannot vote in an official capacity.
  *  - Results are totals only. A clause with fewer than MIN_GROUP_SIZE voters shows a count and no split;
  *    regions with fewer voters are folded into "other regions", with secondary suppression so a hidden
@@ -62,6 +64,7 @@ export async function castClauseVote(user: User, input: CastVoteInput) {
   ensure(!isOfficial(user), "Officials cannot vote on clauses in an official capacity.");
   const { bill, clause } = await loadClause(input.billSlug, input.clauseKey);
   ensure(inputOpen(bill), "Voting is closed for this bill.");
+  ensure(isVerified(user), VERIFY_FIRST);
   const reason = normaliseSpace(input.reason ?? "") || null;
   if (reason && reason.length > LIMITS.voteReasonMax) throw new DomainError(`Please keep your reason under ${LIMITS.voteReasonMax} characters.`);
 
@@ -178,7 +181,7 @@ export async function billVoteResults(billSlug: string, k = MIN_GROUP_SIZE, opts
   const rows = await db.$queryRaw<{ clauseId: string; region: string; stance: string; n: bigint }[]>`
     SELECT v."clauseId" AS "clauseId", u.region AS region, v.stance AS stance, COUNT(*) AS n
       FROM "ClauseVote" v JOIN "User" u ON u.id = v."userId"
-     WHERE v."billId" = ${bill.id} AND u."deletedAt" IS NULL
+     WHERE v."billId" = ${bill.id} AND u."deletedAt" IS NULL AND u."verifiedAt" IS NOT NULL
      GROUP BY 1, 2, 3`;
   const byClause = new Map<string, Map<string, Tally>>();
   for (const r of rows) {
@@ -192,7 +195,7 @@ export async function billVoteResults(billSlug: string, k = MIN_GROUP_SIZE, opts
   const people = await db.$queryRaw<{ region: string; n: bigint }[]>`
     SELECT u.region AS region, COUNT(DISTINCT v."userId") AS n
       FROM "ClauseVote" v JOIN "User" u ON u.id = v."userId"
-     WHERE v."billId" = ${bill.id} AND u."deletedAt" IS NULL
+     WHERE v."billId" = ${bill.id} AND u."deletedAt" IS NULL AND u."verifiedAt" IS NOT NULL
      GROUP BY 1`;
   const participantRows = new Map<string, number>();
   for (const p of people) participantRows.set(regionOf(p.region), (participantRows.get(regionOf(p.region)) ?? 0) + Number(p.n));
@@ -230,7 +233,7 @@ export async function clauseVoteReasons(user: User, billSlug: string, clauseKey:
   const { bill, clause } = await loadClause(billSlug, clauseKey);
   ensure(await canReadVoteReasons(user, bill.id), "Only the people drafting this bill can read the reasons.");
   const rows = await db.clauseVote.findMany({
-    where: { clauseId: clause.id, reason: { not: null }, user: { deletedAt: null } },
+    where: { clauseId: clause.id, reason: { not: null }, user: { deletedAt: null, verifiedAt: { not: null } } },
     orderBy: { updatedAt: "desc" }, take: Math.min(take, 200),
     select: { stance: true, reason: true, updatedAt: true },
   });
@@ -277,7 +280,7 @@ export function voteSignals(events: VoteEvent[], now = new Date()): VoteSignal[]
 export async function voteActivityAlerts(now = new Date()) {
   const since = new Date(now.getTime() - 7 * 24 * 3600_000);
   const votes = await db.clauseVote.findMany({
-    where: { updatedAt: { gte: since }, bill: { track: "gazetted" } },
+    where: { updatedAt: { gte: since }, bill: { track: "gazetted" }, user: { verifiedAt: { not: null } } },
     select: { clauseId: true, stance: true, updatedAt: true, user: { select: { createdAt: true } } },
   });
   const byClause = new Map<string, VoteEvent[]>();
@@ -293,7 +296,7 @@ export async function voteActivityAlerts(now = new Date()) {
   }
   const clauses = await db.clause.findMany({
     where: { OR: [{ id: { in: [...signals.keys()] } }, { votesFlaggedAt: { not: null } }] },
-    include: { bill: { select: { slug: true, title: true } }, _count: { select: { votes: true } } },
+    include: { bill: { select: { slug: true, title: true } }, _count: { select: { votes: { where: { user: { verifiedAt: { not: null } } } } } } },
   });
   return clauses
     .map((c) => ({

@@ -152,7 +152,7 @@ function ReportDocument({ r }: { r: BillReport }) {
           <Kpi n={`${pct(r.totals.answered, r.totals.proposals)}%`} label="proposals answered" />
           <Kpi n={num(r.totals.adopted)} label="adopted in full or part" />
         </View>
-        <T style={[s.small, { marginTop: 6 }]}>{`${withInput.length} of ${r.clauses.length} clauses received proposals. A participant is anyone who wrote or endorsed a published proposal on this bill; each verified person counts once.`}</T>
+        <T style={[s.small, { marginTop: 6 }]}>{`${withInput.length} of ${r.clauses.length} clauses received proposals. A participant is anyone who wrote or endorsed a published proposal on this bill and verified their identity; each counts once. Proposals can also come from people who have not verified; their endorsements are not counted.`}</T>
 
         {r.themes.length > 0 && (
           <View>
@@ -163,7 +163,7 @@ function ReportDocument({ r }: { r: BillReport }) {
                 <View key={i} style={s.tr} wrap={false}>
                   <T style={{ flex: 1, paddingRight: 6 }}>{t.label}</T>
                   <T style={[s.muted, { width: 150, paddingRight: 6, fontSize: 8.5 }]}>{t.clause ? `Clause ${t.clause}` : "Whole bill"}</T>
-                  <T style={{ width: 60, textAlign: "right" }}>{`${num(t.people)} people`}</T>
+                  <T style={{ width: 100, textAlign: "right" }}>{`${num(t.people)} verified people`}</T>
                 </View>
               ))}
             </View>
@@ -207,7 +207,7 @@ function ReportDocument({ r }: { r: BillReport }) {
               {r.regions.shown.some((x) => x.n === 0) && <T style={[s.small, { marginTop: 4 }]}>{`No participants yet from: ${r.regions.shown.filter((x) => x.n === 0).map((x) => x.label).join(", ")}.`}</T>}
             </View>
           ) : <T style={s.muted}>{`Fewer than ${r.minGroup} people have taken part, so no breakdown by region is shown.`}</T>}
-          <T style={[s.small, { marginTop: 4 }]}>{`Regions with fewer than ${r.minGroup} participants are combined with others so that no one can be identified. Region is the one each person gave when they verified with their Ghana Card.`}</T>
+          <T style={[s.small, { marginTop: 4 }]}>{`Regions with fewer than ${r.minGroup} participants are combined with others so that no one can be identified. Region is where each person says they live.`}</T>
         </View>
 
         {r.steps.length > 0 && (
@@ -272,7 +272,7 @@ function ReportDocument({ r }: { r: BillReport }) {
                 <T style={{ fontFamily: "Helvetica-Bold" }} minPresenceAhead={40}>{`Main concerns${groupingNote(c.themes.themes) ? ` (${groupingNote(c.themes.themes)})` : ""}`}</T>
                 {c.themes.themes.map((t) => (
                   <View key={t.id} style={[s.quote, { borderLeftColor: C.violet }]} wrap={false}>
-                    <View style={{ flexDirection: "row" }}><T style={{ flex: 1, fontFamily: "Helvetica-Bold" }}>{t.label}</T><T style={s.small}>{`${num(t.people)} people`}</T></View>
+                    <View style={{ flexDirection: "row" }}><T style={{ flex: 1, fontFamily: "Helvetica-Bold" }}>{t.label}</T><T style={s.small}>{`${num(t.people)} verified people`}</T></View>
                     {t.summary ? <T style={s.muted}>{t.summary}</T> : null}
                     {t.quotes[0] ? <T style={[s.legal, { fontFamily: "Times-Italic", marginBottom: 0 }]}>{`“${t.quotes[0]}”`}</T> : null}
                   </View>
@@ -331,14 +331,14 @@ function ReportDocument({ r }: { r: BillReport }) {
 
         <View wrap={false}>
           <T style={s.h2}>About this report</T>
-          <T style={{ marginBottom: 4 }}>Gazette is a public participation platform. Every participant verifies once with a Ghana Card, so each person counts once. People choose whether to take part, so these figures show the views of those who did, not of the population: read them as evidence of concerns and arguments, not as a poll.</T>
+          <T style={{ marginBottom: 4 }}>Gazette is a public participation platform. Anyone with an account can propose a change, but votes, endorsements and participant counts include only people who verified with a Ghana Card, and each card can verify one account. People choose whether to take part, so these figures show the views of those who did, not of the population: read them as evidence of concerns and arguments, not as a poll.</T>
           <T style={{ marginBottom: 4 }}>{`Plain-language summaries are unofficial. They are drafted with AI and checked by the bill's sponsor or the Clerk's Office before they are published. Themes are grouped by AI and checked by a moderator, a drafter, a sponsor or the Clerk's Office; quotes are from published proposals and replies, without names, and reasons given with votes are never quoted. Only the text of the bill has force of law.`}</T>
           <T style={{ marginBottom: 4 }}>{`Moderation on this bill: ${r.moderation.removed} proposal${r.moderation.removed === 1 ? "" : "s"} removed for breaking the community rules, ${r.moderation.held} waiting for review, ${r.moderation.restored} restored on appeal. Removed and waiting proposals are not counted here.`}</T>
           <T style={s.muted}>{`Privacy: this report names no participant and shows regional counts only for groups of ${r.minGroup} or more people. The full public record, including every proposal and decision, is on the bill's page on Gazette.`}</T>
         </View>
         </View>
         <View style={s.footer} fixed>
-          <T style={{ flex: 1, paddingRight: 10, fontSize: 7.5 }}>{`Generated ${date(r.generatedAt)}. Public input is the opinion of verified people who chose to take part, not a representative poll.`}</T>
+          <T style={{ flex: 1, paddingRight: 10, fontSize: 7.5 }}>{`Generated ${date(r.generatedAt)}. Public input is the opinion of people who chose to take part, not a representative poll.`}</T>
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>

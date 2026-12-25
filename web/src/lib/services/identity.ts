@@ -1,8 +1,9 @@
+import { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { hmac, otpCode, randomToken, safeEqual, sha256 } from "../crypto";
 import { DomainError } from "../errors";
 import { DISPLAY_MODES, type DisplayMode } from "../domain";
-import { GHANA_CARD_RE, identityProvider, normaliseCard, normalisePhone } from "../identity/provider";
+import { GHANA_CARD_RE, identityAvailable, identityProvider, normaliseCard, normalisePhone } from "../identity/provider";
 import { audit } from "./audit";
 import { PRIVACY_NOTICE_VERSION } from "../privacy";
 import { MFA_PENDING_TTL_MS, twoFactorRequired } from "./two-factor";
@@ -12,7 +13,7 @@ const MAX_ATTEMPTS = 5;
 export const SESSION_TTL_MS = 30 * 24 * 3600_000;
 
 /** Step 1: check the card with the identity provider and send a one-time code. */
-export async function startVerification(cardInput: string, phoneInput: string, consent = false) {
+export async function startVerification(cardInput: string, phoneInput: string, consent = false, userId: string | null = null) {
   const pin = normaliseCard(cardInput);
   if (!GHANA_CARD_RE.test(pin)) throw new DomainError("Enter a Ghana Card number like GHA-123456789-0.");
   const phone = normalisePhone(phoneInput);
@@ -29,12 +30,15 @@ export async function startVerification(cardInput: string, phoneInput: string, c
   if(!provider.exposesCodes && await db.verificationChallenge.count({where:{
     createdAt:{gte:new Date(Date.now()-CHALLENGE_TTL_MS)},OR:[{ghanaCardHash:hmac(pin)},{phoneHash:hmac(phone)}]
   }})>=5)throw new DomainError("Please wait before requesting another code.","rate_limited");
+  if (userId && await db.verificationChallenge.count({ where: { userId, createdAt: { gte: new Date(Date.now() - CHALLENGE_TTL_MS) } } }) >= MAX_ATTEMPTS)
+    throw new DomainError("Please wait before requesting another code.", "rate_limited");
   const record = await provider.lookupCard(pin,phone);
   if (!record) throw new DomainError("We could not verify this Ghana Card with the National Identification Authority.");
 
   const code = otpCode();
   const challenge = await db.verificationChallenge.create({
     data: {
+      userId,
       ghanaCardHash: hmac(pin),
       phoneHash: hmac(phone),
       region: record.region,
@@ -48,17 +52,22 @@ export async function startVerification(cardInput: string, phoneInput: string, c
   return { challengeId: challenge.id, devCode: provider.exposesCodes ? code : undefined };
 }
 
+/** Check a code and use its challenge up. The challenge must belong to `userId` (null: a sign-in challenge). */
+async function claimChallenge(challengeId: string, code: string, userId: string | null) {
+  const ch = await db.verificationChallenge.findUnique({ where: { id: challengeId } });
+  if (!ch || ch.userId !== userId || ch.completedAt || ch.expiresAt < new Date()) throw new DomainError("This code has expired. Start again.");
+  // Count the attempt before comparing, so parallel guesses cannot get past the limit.
+  const attempt = await db.verificationChallenge.updateMany({ where: { id: ch.id, attempts: { lt: MAX_ATTEMPTS } }, data: { attempts: { increment: 1 } } });
+  if (!attempt.count) throw new DomainError("Too many attempts. Start again.", "rate_limited");
+  if (!safeEqual(ch.codeHash, hmac(code.trim()))) throw new DomainError("That code is not right. Check the SMS and try again.");
+  const claimed = await db.verificationChallenge.updateMany({ where: { id: ch.id, completedAt: null, expiresAt: { gt: new Date() } }, data: { completedAt: new Date() } });
+  if(!claimed.count)throw new DomainError("This code has expired. Start again.");
+  return ch;
+}
+
 /** Step 2: confirm the code. Creates the account on first sign-in and returns a session token. */
 export async function completeVerification(challengeId: string, code: string) {
-  const ch = await db.verificationChallenge.findUnique({ where: { id: challengeId } });
-  if (!ch || ch.completedAt || ch.expiresAt < new Date()) throw new DomainError("This code has expired. Start again.");
-  if (ch.attempts >= MAX_ATTEMPTS) throw new DomainError("Too many attempts. Start again.", "rate_limited");
-  if (!safeEqual(ch.codeHash, hmac(code.trim()))) {
-    await db.verificationChallenge.update({ where: { id: ch.id }, data: { attempts: { increment: 1 } } });
-    throw new DomainError("That code is not right. Check the SMS and try again.");
-  }
-  const claimed=await db.verificationChallenge.updateMany({where:{id:ch.id,completedAt:null,attempts:{lt:MAX_ATTEMPTS},expiresAt:{gt:new Date()}},data:{completedAt:new Date()}});
-  if(!claimed.count)throw new DomainError("This code has expired. Start again.");
+  const ch = await claimChallenge(challengeId, code, null);
 
   let user = await db.user.findUnique({ where: { ghanaCardHash: ch.ghanaCardHash } });
   const isNew = !user;
@@ -76,6 +85,45 @@ export async function completeVerification(challengeId: string, code: string) {
   // Officials, MPs and anyone who turned two-factor on still have a second step before they are signed in.
   const state = await sessionState(token);
   return { token, isNew, userId: user.id, next: state?.needs ?? null };
+}
+
+/**
+ * Verify the account someone is already signed in to (password registration does not check identity).
+ * Step 1: check the card and send a code to the phone.
+ */
+export async function startAccountVerification(userId: string, cardInput: string, phoneInput: string) {
+  const u = await db.user.findUnique({ where: { id: userId }, select: { verifiedAt: true, deletedAt: true, consentVersion: true } });
+  if (!u || u.deletedAt) throw new DomainError("Account not found.", "not_found");
+  if (u.verifiedAt) throw new DomainError("Your identity is already verified.", "conflict");
+  if (!identityAvailable()) throw new DomainError("Identity checks are not available on this site yet.");
+  if (u.consentVersion !== PRIVACY_NOTICE_VERSION) throw new DomainError("Please accept the current privacy notice on this page first.");
+  return startVerification(cardInput, phoneInput, true, userId);
+}
+
+/**
+ * Step 2: confirm the code and mark the account as verified. A card can verify one account only, and
+ * accounts are never merged. Support the person gave before verifying starts to count now; clause votes
+ * do too, because results are worked out from verified accounts each time.
+ */
+export async function completeAccountVerification(userId: string, challengeId: string, code: string) {
+  const ch = await claimChallenge(challengeId, code, userId);
+  const taken = () => new DomainError("This Ghana Card is already verified on another Gazette account. Each person can have one verified account.", "conflict");
+  if (await db.user.findUnique({ where: { ghanaCardHash: ch.ghanaCardHash }, select: { id: true } })) throw taken();
+  try {
+    await db.$transaction(async (tx) => {
+      const r = await tx.user.updateMany({
+        where: { id: userId, verifiedAt: null, deletedAt: null },
+        // The region stays the one the person gave: it is where they live, and has its own change limit.
+        data: { ghanaCardHash: ch.ghanaCardHash, phoneHash: ch.phoneHash, verifiedAt: new Date(), ...(ch.fullName ? { fullName: ch.fullName } : {}) },
+      });
+      if (!r.count) throw new DomainError("Your identity is already verified.", "conflict");
+      await tx.proposal.updateMany({ where: { supports: { some: { userId } } }, data: { supportCount: { increment: 1 } } });
+      await audit(userId, "user.verified", `user:${userId}`, { channel: "web" }, tx);
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw taken();
+    throw e;
+  }
 }
 
 /** `mfaMethod` marks the session as past the two-factor step from the start (demo-mode accounts only). */

@@ -59,8 +59,8 @@ const REASON_PROMPT: Record<VoteStance, string> = {
  * it back. Counts appear only once the clause has MIN_GROUP_SIZE voters. After voting, a short reason
  * can be added; it goes to the drafters only.
  */
-export function ReactionBar({ view, clauseKey, signedIn, isOfficial, onNeedSignIn, showClosedNote = false }: {
-  view: BillView; clauseKey: string; signedIn: boolean; isOfficial: boolean; onNeedSignIn: () => void; showClosedNote?: boolean;
+export function ReactionBar({ view, clauseKey, signedIn, verified, isOfficial, onNeedAccess, showClosedNote = false }: {
+  view: BillView; clauseKey: string; signedIn: boolean; verified: boolean; isOfficial: boolean; onNeedAccess: () => void; showClosedNote?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -76,7 +76,8 @@ export function ReactionBar({ view, clauseKey, signedIn, isOfficial, onNeedSignI
   const canVote = view.open && !isOfficial;
 
   const tap = (s: VoteStance) => {
-    if (!signedIn) return onNeedSignIn();
+    // An account that is not verified can still take back a vote stored earlier.
+    if (!signedIn || (!verified && mine?.stance !== s)) return onNeedAccess();
     const before = mine;
     if (mine?.stance === s) {
       setMine(null); setEditing(false);
@@ -129,7 +130,7 @@ export function ReactionBar({ view, clauseKey, signedIn, isOfficial, onNeedSignI
           {r.flagged && <span className="pill gold" style={{ marginLeft: 6 }}>Under review</span>}
         </span>
       </div>
-      {mine && canVote && !editing && (
+      {mine && canVote && verified && !editing && (
         <button type="button" className="linkish react-why" onClick={() => { setReason(mine.reason ?? saved?.reason ?? ""); setEditing(true); }}>
           {(mine.reason ?? saved?.reason) ? "Edit your reason" : "Add a reason (optional, for the drafters only)"}
         </button>
@@ -147,8 +148,8 @@ export function ReactionBar({ view, clauseKey, signedIn, isOfficial, onNeedSignI
 }
 
 /** The voting box in the clause panel: your vote, then the results. */
-export function VotePanel({ view, clauseKey, signedIn, isOfficial, onNeedSignIn, initialRegions = false }: {
-  view: BillView; clauseKey: string; signedIn: boolean; isOfficial: boolean; onNeedSignIn: () => void; initialRegions?: boolean;
+export function VotePanel({ view, clauseKey, signedIn, verified, isOfficial, onNeedAccess, initialRegions = false }: {
+  view: BillView; clauseKey: string; signedIn: boolean; verified: boolean; isOfficial: boolean; onNeedAccess: () => void; initialRegions?: boolean;
 }) {
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -166,7 +167,10 @@ export function VotePanel({ view, clauseKey, signedIn, isOfficial, onNeedSignIn,
   return (
     <div className="vote-box" aria-label="Your view on this clause">
       <b style={{ fontSize: 13 }}>Your view on this clause</b>
-      <ReactionBar view={view} clauseKey={clauseKey} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={onNeedSignIn} showClosedNote />
+      <ReactionBar view={view} clauseKey={clauseKey} signedIn={signedIn} verified={verified} isOfficial={isOfficial} onNeedAccess={onNeedAccess} showClosedNote />
+      {signedIn && !verified && !isOfficial && view.open && (
+        <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>{view.myVotes[clauseKey] ? "Your vote is not counted until you verify your identity." : "Only verified people can vote or add support."} <button type="button" className="linkish" style={{ fontSize: 12.5 }} onClick={onNeedAccess}>Verify now</button></div>
+      )}
 
       <div className="vote-results">
         {r.flagged && <div className="mod-banner held" style={{ marginBottom: 6 }}><b>Under review.</b> Moderators are checking unusual voting on this clause. The results below may change.</div>}

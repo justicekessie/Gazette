@@ -362,7 +362,7 @@ export function SignInFlow({
               <>
                 <p className="muted">
                   Use at least 12 characters. Your NIA number enables another sign-in option. It does not verify your
-                  identity.
+                  identity. To vote or support proposals, verify with your Ghana Card in your account after signing up.
                 </p>
                 <label>
                   <input type="checkbox" name="consent" required /> I agree to the{" "}

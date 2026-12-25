@@ -34,7 +34,7 @@ function ago(iso: string) {
 
 const isMobile = () => typeof window !== "undefined" && window.matchMedia("(max-width:860px)").matches;
 
-export function BillReader({ view, signedIn, isOfficial, initialClause, initialTab, minority }: { view: BillView; signedIn: boolean; isOfficial: boolean; initialClause?: string; initialTab?: string; minority?: { items: MinorityStatementItem[]; canFile: boolean; reportLaid: boolean } | null }) {
+export function BillReader({ view, signedIn, verified, isOfficial, initialClause, initialTab, minority }: { view: BillView; signedIn: boolean; verified: boolean; isOfficial: boolean; initialClause?: string; initialTab?: string; minority?: { items: MinorityStatementItem[]; canFile: boolean; reportLaid: boolean } | null }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -126,9 +126,17 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
   const copy = (text: string, done: string) => {
     navigator.clipboard?.writeText(text).then(() => toast(done), () => toast("Could not copy. Select the text and copy it instead.", "info"));
   };
+  /** Where to go before voting or supporting: sign in, or verify an account that is not verified yet. */
+  const needAccess = (key: string) => {
+    const next = encodeURIComponent(`/bills/${view.slug}?clause=${key}`);
+    if (!signedIn) return router.push(`/signin?next=${next}`);
+    toast("Verify your identity to vote or add support", "info");
+    router.push(`/account?next=${next}#identity`);
+  };
+  const needSignIn = () => router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${clause.key}`)}`);
   const voteFromMenu = (key: string, s: VoteStance) => {
-    if (!signedIn) return router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${key}`)}`);
     const again = view.myVotes[key]?.stance === s;
+    if (!signedIn || (!verified && !again)) return needAccess(key);
     start(async () => {
       const r = again ? await withdrawClauseVote(view.slug, key) : await voteOnClause(view.slug, key, s);
       if (!r.ok) return toast(r.error, "info");
@@ -161,10 +169,9 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
     ];
   };
 
-  const needSignIn = () => router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${clause.key}`)}`);
   const onPropose = () => (signedIn ? setProposing(true) : needSignIn());
   const onSupport = (p: Proposal) => {
-    if (!signedIn) return needSignIn();
+    if (!signedIn || (!verified && !p.supported)) return needAccess(clause.key);
     start(async () => {
       const r = await supportProposal(p.id, view.slug);
       if (!r.ok) return toast(r.error, "info");
@@ -323,7 +330,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                             </span></div>
                           )}
                           {plain && c.plain && asGazetted && c.text !== c.gazettedText && <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>The summary describes the amended working draft, so it is hidden next to the gazetted text.</div>}
-                          <ReactionBar view={view} clauseKey={c.key} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={() => router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${c.key}`)}`)} />
+                          <ReactionBar view={view} clauseKey={c.key} signedIn={signedIn} verified={verified} isOfficial={isOfficial} onNeedAccess={() => needAccess(c.key)} />
                         </article>
                       );
                     })}
@@ -392,7 +399,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
             {view.open && isOfficial && <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>Officials can’t submit proposals in an official capacity.</div>}
           </div>
           <div className="side-body">
-            <VotePanel key={`${clause.key}-${regionsOpen}`} initialRegions={regionsOpen} view={view} clauseKey={clause.key} signedIn={signedIn} isOfficial={isOfficial} onNeedSignIn={needSignIn} />
+            <VotePanel key={`${clause.key}-${regionsOpen}`} initialRegions={regionsOpen} view={view} clauseKey={clause.key} signedIn={signedIn} verified={verified} isOfficial={isOfficial} onNeedAccess={() => needAccess(clause.key)} />
             {view.themes[clause.key]?.themes.length ? <ClauseThemes t={view.themes[clause.key]} /> : (
               <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
                 <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
@@ -421,7 +428,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
                 {p.type === "delete" ? <div className="ptext del">Delete this clause</div> : p.text ? <div className="ptext">{p.text}</div> : null}
                 <div className="reason">{p.reason}</div>
                 {p.reply && <div className="reply"><b>{view.draft ? "Response from the sponsors" : "Response from the committee"}</b>{p.reply}</div>}
-                <div className="row"><span className="who"><Icon name="shield" size={13} /> {p.authorProfile ? <Link href={`/people/${p.authorId}`} style={{ color: "inherit" }}>{p.author}</Link> : p.author}{p.mine ? " (you)" : ""}</span><span className="spacer" />
+                <div className="row"><span className="who">{p.authorVerified && <Icon name="shield" size={13} />} {p.authorProfile ? <Link href={`/people/${p.authorId}`} style={{ color: "inherit" }}>{p.author}</Link> : p.author}{p.mine ? " (you)" : ""}{!p.authorVerified && " · identity not verified"}</span><span className="spacer" />
                   {!p.mine && p.moderation === "visible" && (p.reported ? <span className="faint" style={{ fontSize: 11.5 }}>Reported</span>
                     : <button className="linkish" style={{ color: "var(--faint)", fontWeight: 500 }} onClick={() => (signedIn ? setReporting(p) : needSignIn())}>Report</button>)}
                   <button className={`support ${p.supported ? "on" : ""}`} aria-pressed={p.supported} disabled={pending || !view.open || isOfficial || p.moderation !== "visible"} onClick={() => onSupport(p)}><Icon name="up" size={14} /> {fmtNum(p.supportCount)}</button></div>
@@ -441,7 +448,7 @@ export function BillReader({ view, signedIn, isOfficial, initialClause, initialT
 
       {menu && (() => { const c = view.clauses.find((x) => x.key === menu.key)!; return <ClauseMenu x={menu.x} y={menu.y} title={`Clause ${c.num} · ${c.heading}`} sections={menuSections(menu.key)} onClose={closeMenu} />; })()}
       {proposing && (
-        <ProposeModal view={view} clauseKey={clause.key} onClose={() => setProposing(false)}
+        <ProposeModal view={view} canSupport={verified} clauseKey={clause.key} onClose={() => setProposing(false)}
           onDone={(supportedExisting, held) => {
             setProposing(false); setSort("new"); router.refresh();
             toast(supportedExisting ? "Added your support to the existing proposal" : held ? "Submitted. A moderator will review it before it appears publicly." : "Proposal submitted. You’ll be notified when it is reviewed.", held ? "info" : "check");
@@ -473,7 +480,7 @@ function ClauseThemes({ t }: { t: BillView["themes"][string] }) {
         ))}
       </ul>
       <div className="faint" style={{ fontSize: 11, marginTop: 4 }}>
-        Proposals, replies and vote reasons grouped into themes. Counts are people, each counted once per theme. Only themes of at least 10 people are shown{t.smaller ? `; ${t.smaller} smaller ${t.smaller === 1 ? "one is" : "ones are"} left out` : ""}. Examples are quoted without names.
+        Proposals, replies and vote reasons grouped into themes. Counts are verified people, each counted once per theme. Only themes of at least 10 people are shown{t.smaller ? `; ${t.smaller} smaller ${t.smaller === 1 ? "one is" : "ones are"} left out` : ""}. Examples are quoted without names.
       </div>
     </div>
   );
@@ -548,7 +555,7 @@ function HeadHeight() {
   return null;
 }
 
-function ProposeModal({ view, clauseKey, onClose, onDone }: { view: BillView; clauseKey: string; onClose: () => void; onDone: (supportedExisting: boolean, held?: boolean) => void }) {
+function ProposeModal({ view, canSupport, clauseKey, onClose, onDone }: { view: BillView; canSupport: boolean; clauseKey: string; onClose: () => void; onDone: (supportedExisting: boolean, held?: boolean) => void }) {
   const clause = view.clauses.find((c) => c.key === clauseKey)!;
   const [type, setType] = useState<"keep" | "amend" | "delete" | "insert">("amend");
   const [text, setText] = useState(clause.text);
@@ -597,7 +604,7 @@ function ProposeModal({ view, clauseKey, onClose, onDone }: { view: BillView; cl
         <div className="similar">
           <div className="ai-mark" style={{ color: "var(--gold)" }}><Icon name="spark" size={13} /> Similar proposal found</div>
           <div style={{ margin: "6px 0 8px" }}>“{similar.reason}” — <b>{fmtNum(similar.supportCount)}</b> supporters</div>
-          <button className="btn sm" disabled={pending} onClick={() => supportInstead(similar.id, similar.supported)}><Icon name="up" size={13} /> {similar.supported ? "You already support it — close" : "Support it instead"}</button>
+          {(canSupport || similar.supported) && <button className="btn sm" disabled={pending} onClick={() => supportInstead(similar.id, similar.supported)}><Icon name="up" size={13} /> {similar.supported ? "You already support it — close" : "Support it instead"}</button>}
         </div>
       )}
       {error && <div className="err" role="alert">{error}</div>}

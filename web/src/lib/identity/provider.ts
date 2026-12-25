@@ -50,6 +50,16 @@ export function identityProvider(): IdentityProvider {
   throw new Error(`Identity provider "${name}" is not implemented`);
 }
 
+/** Whether identity checks can run here at all (the mock is refused in production outside demo mode). */
+export function identityAvailable(): boolean {
+  try {
+    if (identityProvider().name !== "gateway") return true;
+    return !!process.env.IDENTITY_GATEWAY_TOKEN && new URL(process.env.IDENTITY_GATEWAY_URL ?? "").protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function normaliseCard(input: string): string {
   const d = input.replace(/\D/g, "").slice(0, 10);
   return d.length === 10 ? `GHA-${d.slice(0, 9)}-${d.slice(9)}` : input.trim().toUpperCase();

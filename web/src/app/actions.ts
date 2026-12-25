@@ -10,7 +10,7 @@ import { hmac } from "@/lib/crypto";
 import { DomainError, toResult, type ActionResult } from "@/lib/errors";
 import type { CheckFlag } from "@/lib/domain";
 import { DEMO_ACCOUNTS } from "@/lib/demo";
-import { sessionState, createSession, endSession, setDisplayMode } from "@/lib/services/identity";
+import { completeAccountVerification, sessionState, createSession, endSession, setDisplayMode, startAccountVerification } from "@/lib/services/identity";
 import { createProposal, createReply, toggleSupport, type NewProposal } from "@/lib/services/proposals";
 import { castClauseVote, clauseVoteReasons, clearClauseVote, setClauseVoteReview } from "@/lib/services/clause-votes";
 import { openChangeRequest, runChecks, type NewChangeRequest } from "@/lib/services/drafting";
@@ -47,6 +47,16 @@ export async function passwordAccess(form: FormData) {
     await setSessionCookie(token);
     return { next: state.needs };
   });
+}
+
+export async function startIdentityCheck(card: string, phone: string): Promise<ActionResult<{ challengeId: string; devCode?: string }>> {
+  return toResult(async () => startAccountVerification((await requireUser()).id, String(card), String(phone)));
+}
+
+export async function confirmIdentityCheck(challengeId: string, code: string): Promise<ActionResult> {
+  const r = await toResult(async () => { await completeAccountVerification((await requireUser()).id, String(challengeId), String(code)); return undefined; });
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
 }
 
 /* ---------- two-factor sign-in ---------- */

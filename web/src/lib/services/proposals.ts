@@ -1,12 +1,21 @@
 import type { User } from "@prisma/client";
-import { db } from "../db";
+import { db, type Tx } from "../db";
 import { DomainError } from "../errors";
 import { LIMITS, PROPOSAL_TYPES, REPLY_MAX_DEPTH, REPLY_TYPE, type ProposalType } from "../domain";
-import { canPropose, inputOpen, isOfficial, ensure } from "../permissions";
+import { canPropose, inputOpen, isOfficial, isVerified, ensure, VERIFY_FIRST } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
 import { followBill, notify } from "./notifications";
 import { screenProposal } from "../ai/screening";
+
+/**
+ * Whether this person's support counts, read under a lock so it cannot change (see linkVerifiedIdentity)
+ * before the transaction ends. Proposal.supportCount counts supporters with a verified identity only.
+ */
+async function supportCounts(tx: Tx, userId: string) {
+  const [u] = await tx.$queryRaw<{ verified: boolean }[]>`SELECT "verifiedAt" IS NOT NULL AS verified FROM "User" WHERE id = ${userId} FOR SHARE`;
+  return !!u?.verified;
+}
 
 export interface NewProposal { billSlug: string; clauseKey: string; type: string; text?: string; reason: string }
 
@@ -37,9 +46,10 @@ export async function createProposal(user: User, input: NewProposal, opts: { use
   const flags = await screenProposal({ billTitle: bill.title, clauseHeading: clause.heading, text: `${text}\n${reason}` }, opts);
 
   return db.$transaction(async (tx) => {
+    const counts = await supportCounts(tx, user.id);
     const p = await tx.proposal.create({
       data: {
-        billId: bill.id, clauseId: clause.id, authorId: user.id, type, text, reason, supportCount: 1,
+        billId: bill.id, clauseId: clause.id, authorId: user.id, type, text, reason, supportCount: counts ? 1 : 0,
         moderation: flags.length ? "held" : "visible", screenFlags: JSON.stringify(flags),
       },
     });
@@ -50,19 +60,21 @@ export async function createProposal(user: User, input: NewProposal, opts: { use
   });
 }
 
-/** Toggle support. One verified person, one voice. Returns the new state and count. */
+/** Toggle support. One verified person, one voice: only verified people can add support. Returns the new state and count. */
 export async function toggleSupport(user: User, proposalId: string) {
   const p = await db.proposal.findUnique({ where: { id: proposalId }, include: { bill: true } });
   if (!p || p.moderation !== "visible") throw new DomainError("Proposal not found.", "not_found");
   ensure(!isOfficial(user), "Officials cannot add support in an official capacity.");
   ensure(inputOpen(p.bill), "Public input is closed for this bill.");
   return db.$transaction(async (tx) => {
+    const counts = await supportCounts(tx, user.id);
     const existing = await tx.support.findUnique({ where: { proposalId_userId: { proposalId, userId: user.id } } });
     if (existing) {
       await tx.support.delete({ where: { proposalId_userId: { proposalId, userId: user.id } } });
-      const r = await tx.proposal.update({ where: { id: proposalId }, data: { supportCount: { decrement: 1 } } });
+      const r = await tx.proposal.update({ where: { id: proposalId }, data: { supportCount: { decrement: counts ? 1 : 0 } } });
       return { supported: false, count: r.supportCount };
     }
+    ensure(counts && isVerified(user), VERIFY_FIRST);
     await tx.support.create({ data: { proposalId, userId: user.id } });
     const r = await tx.proposal.update({ where: { id: proposalId }, data: { supportCount: { increment: 1 } } });
     return { supported: true, count: r.supportCount };
@@ -97,10 +109,11 @@ export async function createReply(user: User, input: { proposalId: string; text:
 
   const flags = await screenProposal({ billTitle: parent.bill.title, clauseHeading: parent.clause.heading, text }, opts);
   return db.$transaction(async (tx) => {
+    const counts = await supportCounts(tx, user.id);
     const r = await tx.proposal.create({
       data: {
         billId: parent.billId, clauseId: parent.clauseId, parentId: parent.id, authorId: user.id, type: REPLY_TYPE, text: "", reason: text,
-        supportCount: 1, moderation: flags.length ? "held" : "visible", screenFlags: JSON.stringify(flags),
+        supportCount: counts ? 1 : 0, moderation: flags.length ? "held" : "visible", screenFlags: JSON.stringify(flags),
       },
     });
     await tx.support.create({ data: { proposalId: r.id, userId: user.id } });

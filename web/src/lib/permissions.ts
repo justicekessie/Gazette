@@ -9,6 +9,14 @@ export function isOfficial(u: U) {
   return !!u && (u.role === "clerk" || u.role === "speaker" || u.role === "moderator" || u.role === "admin");
 }
 
+export const VERIFY_FIRST = "Verify your identity first. Only verified people's votes and support are counted.";
+
+/**
+ * Identity checked against a Ghana Card. Password registration alone does not do this, so such an account
+ * can read, propose and reply, but its votes and support are not accepted or counted.
+ */
+export const isVerified = (u: Pick<User, "verifiedAt"> | null | undefined) => !!u?.verifiedAt;
+
 type Window = Pick<Bill, "track" | "stage" | "inputOpensAt" | "inputClosesAt"> & { visibility?: string };
 
 /**
