@@ -20,7 +20,7 @@ An existing admin or an earlier bootstrap audit event prevents repeat creation. 
 
 Give support staff a separate permission to find accounts by internal ID, inspect masked contact status and request session revocation. Require a reason, fresh MFA and a reviewable audit event for changes. Never display passwords or full NIA numbers. Introduce single-use invitations to enrol legacy accounts after independent ownership verification. Do not merge records based on an entered NIA number, email or phone. Legacy OTP-only users have no password by default. Plan a supervised migration before switching a live installation.
 
-Add verified-contact enrolment and password reset with expiry, replay protection and session invalidation. Rate-limit registration and login at the edge. Review data retention and prevent multiple unverified accounts from being counted as verified participants.
+Add verified-contact enrolment and password reset with expiry, replay protection and session invalidation. Rate-limit registration and login at the edge. Review data retention. Unverified accounts are already left out of votes, support and participant totals.
 
 ## 3. Privileged actions and monitoring
 

@@ -1,15 +1,16 @@
 import { db } from "../src/lib/db";
-import { provisionAdmin } from "./provision-admin";
+import { BootstrapConfigError, provisionAdmin } from "./provision-admin";
 
 provisionAdmin(process.env)
   .then((status) => console.log("Administrator bootstrap", status))
   .catch((error) => {
     // Avoid printing Prisma inputs or deployment secrets.
-    console.error(
-      error instanceof Error && /^(Set ADMIN_EMAIL|ADMIN_EMAIL already)/.test(error.message)
-        ? error.message
-        : "Administrator provisioning failed. Check APP_SECRET and database configuration.",
-    );
+    const reason = error instanceof BootstrapConfigError
+      ? error.message
+      : /^P[0-9]{4}$/.test(error?.code)
+        ? "Prisma " + error.code + ". Check the production database connection and migrations."
+        : "Check APP_SECRET and database configuration.";
+    console.error("Error: [Gazette] Administrator provisioning failed. " + reason);
     process.exitCode = 1;
   })
   .finally(() => db.$disconnect());

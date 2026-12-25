@@ -26,7 +26,8 @@ export async function homeBills() {
   });
   const participants = await db.$queryRaw<{ billId: string; n: bigint }[]>`
     SELECT p."billId" AS "billId", COUNT(DISTINCT s."userId") AS n
-    FROM "Support" s JOIN "Proposal" p ON p.id = s."proposalId" GROUP BY p."billId"`;
+    FROM "Support" s JOIN "Proposal" p ON p.id = s."proposalId" JOIN "User" u ON u.id = s."userId"
+    WHERE u."verifiedAt" IS NOT NULL GROUP BY p."billId"`;
   const pmap = new Map(participants.map((r) => [r.billId, Number(r.n)]));
   const bills = found.sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage));
   return bills.map((b) => ({
@@ -135,14 +136,14 @@ export async function billView(slug: string, user: User | null) {
     changedKeys: [...new Set(bill.versions.filter((v) => v.clauseKey).map((v) => v.clauseKey!))],
     proposals: bill.proposals.map((p) => ({
       id: p.id, parentId: p.parentId, clauseKey: clauseKey.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, reply: p.reply,
-      supportCount: p.supportCount, supported: mine.has(p.id), author: publicName(p.author), authorId: p.authorId, authorProfile: p.author.profilePublic && !p.author.deletedAt, mine: p.authorId === user?.id,
+      supportCount: p.supportCount, supported: mine.has(p.id), author: publicName(p.author), authorId: p.authorId, authorVerified: !!p.author.verifiedAt, authorProfile: p.author.profilePublic && !p.author.deletedAt, mine: p.authorId === user?.id,
       createdAt: p.createdAt.toISOString(), reported: reported.has(p.id), moderation: p.moderation,
       // Moderation details are only sent to the author.
       moderationReason: p.authorId === user?.id ? p.moderationReason : null,
       appealStatus: p.authorId === user?.id ? p.appeal?.status ?? null : null,
     })).concat(placeholders.map((a) => ({
       id: a.id, parentId: a.parentId, clauseKey: clauseKey.get(a.clauseId)!, type: "hidden", text: "", reason: "", status: "", reply: null,
-      supportCount: 0, supported: false, author: "", authorId: "", authorProfile: false, mine: false,
+      supportCount: 0, supported: false, author: "", authorId: "", authorVerified: false, authorProfile: false, mine: false,
       createdAt: a.createdAt.toISOString(), reported: false, moderation: "hidden", moderationReason: null, appealStatus: null,
     }))),
     decisions: bill.decisions.map((d) => ({ id: d.id, clauseNum: d.clause.num, clauseHeading: d.clause.heading, targetType: d.targetType, targetRef: d.targetRef, outcome: d.outcome, reason: d.reason, version: d.version, createdAt: d.createdAt.toISOString(), by: decidedByLabel(d, bill.committee) })),
@@ -214,7 +215,7 @@ export type QueueItem = Awaited<ReturnType<typeof mergeQueue>>[number];
 export async function dashboard() {
   const [bills, citizens, proposals, answered, openCRs, merged, themes, regionRows, appointments, candidates] = await Promise.all([
     db.bill.findMany({ where: { track: "gazetted" }, orderBy: { gazettedAt: "desc" }, select: { id: true, slug: true, title: true, stage: true } }),
-    db.user.count({ where: { role: "citizen" } }),
+    db.user.count({ where: { role: "citizen", verifiedAt: { not: null }, deletedAt: null } }),
     db.proposal.count({ where: { parentId: null } }),
     db.proposal.count({ where: { parentId: null, status: { not: "under_review" } } }),
     db.changeRequest.count({ where: { status: "open" } }),
@@ -223,7 +224,8 @@ export async function dashboard() {
     publishedThemes(),
     db.$queryRaw<{ region: string; n: bigint }[]>`
       SELECT u.region AS region, COUNT(DISTINCT u.id) AS n FROM "User" u
-      WHERE u.id IN (SELECT "userId" FROM "Support") OR u.id IN (SELECT "authorId" FROM "Proposal") OR u.id IN (SELECT "userId" FROM "ClauseVote") GROUP BY u.region`,
+      WHERE u."verifiedAt" IS NOT NULL
+        AND (u.id IN (SELECT "userId" FROM "Support") OR u.id IN (SELECT "authorId" FROM "Proposal") OR u.id IN (SELECT "userId" FROM "ClauseVote")) GROUP BY u.region`,
     db.appointment.findMany({ where: { revokedAt: null, expiresAt: { gt: new Date() } }, include: { user: true, bill: true }, orderBy: { createdAt: "desc" } }),
     db.user.findMany({ where: { role: "citizen", OR: [{ title: { not: null } }, { organisation: { not: null } }] }, orderBy: { createdAt: "asc" } }),
   ]);

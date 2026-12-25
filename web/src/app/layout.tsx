@@ -1,5 +1,8 @@
 import Link from "next/link";
 import type { Metadata, Viewport } from "next";
+import "@fontsource/unifrakturmaguntia";
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/newsreader/wght-italic.css";
 import "./globals.css";
 import { currentUser, demoMode } from "@/lib/auth";
 import { TopBar } from "@/components/TopBar";
@@ -7,6 +10,7 @@ import { Toaster } from "@/components/Toaster";
 import { densityScript } from "@/components/Density";
 
 export const metadata: Metadata = {
+  icons: { icon: "/gazette.png", apple: "/gazette.png" },
   title: { default: "Gazette — read the bills, shape the law", template: "%s · Gazette" },
   description: "Read bills published in the Gazette, propose changes clause by clause, and see what Parliament did with your input.",
 };
@@ -21,7 +25,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className={demo ? "demo" : undefined}>
         <script dangerouslySetInnerHTML={{ __html: densityScript }} />

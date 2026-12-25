@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { User } from "@prisma/client";
 import { amendmentsScope, canDecideGazettement, canModerate, canPlanBusiness, canRecordHouseSteps, canViewDashboard } from "@/lib/permissions";
@@ -38,7 +39,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
     ...((await canPlanBusiness(user)) ? [{ href: "/business", label: "House business", icon: "calendar" as const, match: ["/business"] }] : []),
     { href: "/how", label: "How it works", icon: "info" as const, match: ["/how"] },
   ];
-  const initials = (user?.fullName ?? "Verified Citizen").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").slice(0, 2) || "VC";
+  const initials = (user?.fullName ?? "Gazette Participant").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").slice(0, 2) || "GP";
   return (
     <>
       {demo && (
@@ -49,13 +50,13 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
         </div>
       )}
       <header className="top">
-        <Link className="logo" href="/"><span className="logo-mark">G</span><span>Gazette<small>Citizen legislative platform</small></span></Link>
+        <Link className="logo" href="/" aria-label="Gazette home"><Image className="logo-mark" src="/gazette.png" alt="" width={36} height={36} unoptimized priority /><span>Gazette<small>Citizen legislative platform</small></span></Link>
         <NavLinks links={links} />
         <div className="top-right">
           <DensitySwitch />
           {user && <NotificationBell initialUnread={unread} />}
           {user ? (
-            <UserMenu initials={initials} name={user.fullName ?? "Verified citizen"} label={publicName(user)} role={user.role} profileHref={`/people/${user.id}`} />
+            <UserMenu initials={initials} name={user.fullName ?? "Participant"} label={publicName(user)} role={user.role} verified={!!user.verifiedAt} profileHref={`/people/${user.id}`} />
           ) : (
             <><Link className="btn sm" href="/signin">Sign in</Link><Link className="btn primary sm" href="/signup">Sign up</Link></>
           )}

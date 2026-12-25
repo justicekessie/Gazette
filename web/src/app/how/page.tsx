@@ -22,7 +22,7 @@ export default function How() {
       </div>
       <div className="lanes">
         <div className="card lane"><span className="pill green">Public lane · everyone</span><h3>Read, propose, support</h3><ul>
-          <li>Create an account with your email and password</li><li>Propose to keep, amend, delete or insert any clause</li><li>Support existing proposals instead of duplicating them</li><li>Every proposal gets a public answer and a status</li><li>Plain-language summaries of every clause</li></ul></div>
+          <li>Create an account with your email and password</li><li>Verify with your Ghana Card to vote and support</li><li>Propose to keep, amend, delete or insert any clause</li><li>Support existing proposals once verified, instead of duplicating them</li><li>Every proposal gets a public answer and a status</li><li>Plain-language summaries of every clause</li></ul></div>
         <div className="card lane"><span className="pill violet">Drafting lane · appointed</span><h3>Draft, review, merge</h3><ul>
           <li>MPs, CSOs and experts appointed for a specific bill</li><li>Edit clauses and link the citizen proposals you answer</li><li>AI checks for contradictions with the Bill and other law</li><li>The committee chair, or the Clerk on the committee’s decision, accepts, edits or rejects</li><li>Every merge creates a new, hash-chained public version</li></ul></div>
       </div>
@@ -34,7 +34,7 @@ export default function How() {
       )}
       <h2 style={{ fontSize: 16, margin: "24px 0 10px" }}>Roles</h2>
       <div className="roles">
-        {[["Citizen", "Verified Ghanaian. Reads, proposes, supports."], ["Organisation", "Verified CSO, union or professional body."], ["Drafter", "Appointed per bill by leadership. Opens change requests."], ["Committee member", "Drafter rights on committee bills."], ["Committee chair", "Decides amendments to bills before the committee, with public reasons. The Clerk can record the committee’s decision."], ["House leadership", "Plans business for the Order Paper and follows the caucus’s drafts."], ["Speaker", "Approves gazettement, certifies urgency, refers bills. Not an editor."]].map(([h, p]) => (
+        {[["Citizen", "Reads, proposes and replies with an account. Votes and supports once verified with a Ghana Card."], ["Organisation", "Verified CSO, union or professional body."], ["Drafter", "Appointed per bill by leadership. Opens change requests."], ["Committee member", "Drafter rights on committee bills."], ["Committee chair", "Decides amendments to bills before the committee, with public reasons. The Clerk can record the committee’s decision."], ["House leadership", "Plans business for the Order Paper and follows the caucus’s drafts."], ["Speaker", "Approves gazettement, certifies urgency, refers bills. Not an editor."]].map(([h, p]) => (
           <div key={h} className="card"><h4>{h}</h4><p>{p}</p></div>
         ))}
       </div>

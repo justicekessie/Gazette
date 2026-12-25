@@ -55,24 +55,27 @@ async function loadForManaging(user: User, slug: string) {
 
 /* ---------- the input ---------- */
 
-interface RawItem extends ThemeInput { kind: "proposal" | "vote"; refId: string; personId: string; at: Date }
+interface RawItem extends ThemeInput { kind: "proposal" | "vote"; refId: string; personId: string; verified: boolean; at: Date }
+
+/** People behind the items, each counted once. Only verified people count; what others wrote is still grouped and read. */
+const countPeople = (items: RawItem[]) => new Set(items.filter((i) => i.verified).map((i) => i.personId)).size;
 
 const PROPOSAL_LEAD: Record<string, string> = { keep: "Keep this clause as it is.", delete: "Delete this clause.", amend: "Amend this clause.", insert: "Add a new provision." };
 
 /** Everything people said on one clause that may be grouped. Held, returned and removed proposals are left out. */
 async function clauseInput(clauseId: string): Promise<RawItem[]> {
   const [proposals, votes] = await Promise.all([
-    db.proposal.findMany({ where: { clauseId, moderation: "visible" }, select: { id: true, type: true, text: true, reason: true, supportCount: true, authorId: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
-    db.clauseVote.findMany({ where: { clauseId, reason: { not: null }, user: { deletedAt: null } }, select: { id: true, stance: true, reason: true, userId: true, updatedAt: true }, orderBy: { updatedAt: "asc" } }),
+    db.proposal.findMany({ where: { clauseId, moderation: "visible" }, select: { id: true, type: true, text: true, reason: true, supportCount: true, authorId: true, author: { select: { verifiedAt: true } }, createdAt: true }, orderBy: { createdAt: "asc" } }),
+    db.clauseVote.findMany({ where: { clauseId, reason: { not: null }, user: { deletedAt: null, verifiedAt: { not: null } } }, select: { id: true, stance: true, reason: true, userId: true, updatedAt: true }, orderBy: { updatedAt: "asc" } }),
   ]);
   return [
     ...proposals.map((p): RawItem => ({
-      id: `p:${p.id}`, kind: "proposal", refId: p.id, personId: p.authorId, at: p.createdAt, weight: p.supportCount, quotable: true,
+      id: `p:${p.id}`, kind: "proposal", refId: p.id, personId: p.authorId, verified: !!p.author.verifiedAt, at: p.createdAt, weight: p.supportCount, quotable: true,
       text: p.type === "reply" ? p.reason
         : `${PROPOSAL_LEAD[p.type] ?? ""} ${p.reason}${(p.type === "amend" || p.type === "insert") && p.text ? ` Suggested wording: "${clip(p.text, 300)}"` : ""}`.trim(),
     })),
     ...votes.map((v): RawItem => ({
-      id: `v:${v.id}`, kind: "vote", refId: v.id, personId: v.userId, at: v.updatedAt, weight: 0, quotable: false,
+      id: `v:${v.id}`, kind: "vote", refId: v.id, personId: v.userId, verified: true, at: v.updatedAt, weight: 0, quotable: false,
       text: `Votes ${v.stance} on this clause. ${v.reason}`,
     })),
   ];
@@ -83,17 +86,18 @@ async function clauseInput(clauseId: string): Promise<RawItem[]> {
 /**
  * People and items in each theme now, not when it was grouped: input that was removed by a moderator,
  * a withdrawn vote, a cleared vote reason or a deleted account no longer counts. Seeded sample themes
- * have no items and keep their stored count.
+ * have no items and keep their stored count. People are verified people only, so extra accounts cannot
+ * push a theme over the publishing threshold.
  */
 async function liveCounts(themes: Pick<Theme, "id" | "engine" | "count" | "items">[]) {
   const ids = themes.filter((t) => t.engine !== "seed").map((t) => t.id);
   const rows = ids.length ? await db.$queryRaw<{ themeId: string; people: number; items: number }[]>`
-      SELECT ti."themeId" AS "themeId", COUNT(DISTINCT COALESCE(p."authorId", v."userId"))::int AS people, COUNT(*)::int AS items
+      SELECT ti."themeId" AS "themeId", COUNT(DISTINCT u.id) FILTER (WHERE u."verifiedAt" IS NOT NULL)::int AS people, COUNT(*)::int AS items
       FROM "ThemeItem" ti
       LEFT JOIN "Proposal" p ON ti.kind = 'proposal' AND p.id = ti."refId" AND p.moderation = 'visible'
       LEFT JOIN "ClauseVote" v ON ti.kind = 'vote' AND v.id = ti."refId" AND v.reason IS NOT NULL
-      LEFT JOIN "User" u ON u.id = v."userId"
-      WHERE ti."themeId" = ANY(${ids}) AND (p.id IS NOT NULL OR (v.id IS NOT NULL AND u."deletedAt" IS NULL))
+      LEFT JOIN "User" u ON u.id = COALESCE(p."authorId", v."userId")
+      WHERE ti."themeId" = ANY(${ids}) AND (p.id IS NOT NULL OR (v.id IS NOT NULL AND u."deletedAt" IS NULL AND u."verifiedAt" IS NOT NULL))
       GROUP BY ti."themeId"` : [];
   const m = new Map(rows.map((r) => [r.themeId, r]));
   return new Map(themes.map((t) => [t.id, t.engine === "seed" ? { people: t.count, items: t.items } : { people: m.get(t.id)?.people ?? 0, items: m.get(t.id)?.items ?? 0 }]));
@@ -111,7 +115,7 @@ async function quotesFor(themes: Pick<Theme, "id">[], withVoteReasons: boolean) 
   const vIds = withVoteReasons ? items.filter((i) => i.kind === "vote").map((i) => i.refId) : [];
   const [ps, vs] = await Promise.all([
     pIds.length ? db.proposal.findMany({ where: { id: { in: pIds }, moderation: "visible" }, select: { id: true, reason: true, type: true } }) : [],
-    vIds.length ? db.clauseVote.findMany({ where: { id: { in: vIds }, reason: { not: null }, user: { deletedAt: null } }, select: { id: true, reason: true, stance: true } }) : [],
+    vIds.length ? db.clauseVote.findMany({ where: { id: { in: vIds }, reason: { not: null }, user: { deletedAt: null, verifiedAt: { not: null } } }, select: { id: true, reason: true, stance: true } }) : [],
   ]);
   const pm = new Map(ps.map((p) => [p.id, p]));
   const vm = new Map(vs.map((v) => [v.id, v]));
@@ -171,7 +175,7 @@ export async function themeWorkspace(user: User, slug: string) {
     const groupedAt = ts.length ? new Date(Math.min(...ts.map((t) => t.createdAt.getTime()))) : null;
     return {
       key: c.key, num: c.num, part: c.part, heading: c.heading,
-      input: items.length, people: new Set(items.map((i) => i.personId)).size,
+      input: items.length, people: countPeople(items),
       voteReasons: items.filter((i) => i.kind === "vote").length,
       groupedAt: groupedAt?.toISOString() ?? null,
       newSince: groupedAt ? items.filter((i) => i.at > groupedAt).length : items.length,
@@ -253,7 +257,7 @@ export async function groupThemes(user: User, slug: string, scope: GroupScope, g
           await tx.theme.create({
             data: {
               billId: bill.id, clauseId: w.clause.id, label: clip(t.label, THEME_LIMITS.labelMax), summary: clip(t.summary, THEME_LIMITS.summaryMax),
-              count: new Set(members.map((m) => m.personId)).size, items: members.length, status: "draft", engine, model, order: order++, createdAt: w.snapshotAt,
+              count: countPeople(members), items: members.length, status: "draft", engine, model, order: order++, createdAt: w.snapshotAt,
               members: { create: members.map((m) => ({ kind: m.kind, refId: m.refId, quote: quotes.has(m.id) })) },
             },
           });

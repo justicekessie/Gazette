@@ -17,7 +17,7 @@ export default function Privacy() {
     <div className="page prose" style={{ maxWidth: 760 }}>
       <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>PRIVACY NOTICE · VERSION {PRIVACY_NOTICE_VERSION}</div>
       <h1 style={{ margin: "4px 0 8px" }}>How Gazette handles your personal data</h1>
-      <p className="muted">Gazette lets verified people in Ghana read bills and take part in making them. This notice explains what we collect, why, and the rights you have under the Data Protection Act, 2012 (Act 843). We ask you to agree to it when you create an account, and again if it changes.</p>
+      <p className="muted">Gazette lets people in Ghana read bills and take part in making them. This notice explains what we collect, why, and the rights you have under the Data Protection Act, 2012 (Act 843). We ask you to agree to it when you create an account, and again if it changes.</p>
 
       <h2>Who is responsible</h2>
       <p>The data controller is {controller}.{dpc ? ` Registered with the Data Protection Commission, number ${dpc}.` : " Registration with the Data Protection Commission will be shown here."}
@@ -28,7 +28,7 @@ export default function Privacy() {
       <ul>
         <li><b>Password registration.</b> We store your name and region, an encrypted registration record containing your names, birth date, constituency, email and phone, a salted password hash and an optional keyed fingerprint of your NIA number. These details are self-reported. Your registration record is deleted when you close your account.</li>
         <li><b>When identity checks are enabled.</b> Your Ghana Card number and mobile number are checked with the National Identification Authority and used to send a one-time code. We keep only coded fingerprints (keyed hashes) of the two numbers, never the numbers themselves and never a card image. They let us make sure each person has one account.</li>
-        <li><b>Name and region</b> returned by the identity check. Your name is shown only if you choose to show it; by default you appear as “Participant · your region”. You can change the region you take part from in your account, at most once every 90 days.</li>
+        <li><b>Name and region</b> you give us, or that the identity check returns. A name returned by the check replaces the one you gave. Your name is shown only if you choose to show it; by default you appear as “Participant · your region”. You can change the region you take part from in your account, at most once every 90 days.</li>
         <li><b>What you contribute:</b> proposals, replies, endorsements and upvotes, bill ideas, change requests, reports, appeals and the bills you follow.</li>
         <li><b>Clause votes:</b> whether you support, oppose or are unsure about a clause, any short reason you add, and whether you voted on the web, by USSD or by SMS.</li>
         <li><b>Official capacities</b> you hold, such as being an MP or representing an organisation, once verified.</li>
@@ -43,7 +43,7 @@ export default function Privacy() {
       </ul>
 
       <h2>Why we use it</h2>
-      <p>To verify that each participant is a unique, real person; to show and route your contributions to Parliament’s committees and the Office of the Clerk; to tell you about bills you follow; to keep the platform free of abuse; and to keep an accurate, tamper-evident record of official actions on bills. We process your data on the basis of your consent and to carry out this public participation service. We do not sell your data or use it for marketing.</p>
+      <p>To verify that each person whose votes and support we count is a unique, real person; to show and route your contributions to Parliament’s committees and the Office of the Clerk; to tell you about bills you follow; to keep the platform free of abuse; and to keep an accurate, tamper-evident record of official actions on bills. We process your data on the basis of your consent and to carry out this public participation service. We do not sell your data or use it for marketing.</p>
 
       <h2>What is public</h2>
       <p><b>Clause votes are never shown next to your name.</b> We publish only totals: support, oppose and unsure for each clause, overall and by region. A clause’s split is shown only once at least 10 people have voted on it, and a region’s only when at least 10 people there voted; smaller regions are combined, so no one’s vote can be picked out. Reasons you give with a vote are not published or quoted; the people drafting the bill, the Clerk’s office, House leadership and Members of Parliament can read them, without your name or region. They are also counted, without your name, in the themes that summarise what people said about a clause. Results are the opinion of people who chose to take part, not a poll. Individual votes are not written to the permanent audit log, so deleting your account removes them completely.</p>

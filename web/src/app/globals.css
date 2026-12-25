@@ -12,7 +12,8 @@
   --shadow:0 1px 2px rgba(15,26,20,.06),0 4px 16px rgba(15,26,20,.06);
   --shadow-lg:0 12px 48px rgba(15,26,20,.18);
   --sans:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-  --serif:'Source Serif 4',Georgia,serif;
+  --serif:'Newsreader Variable',Georgia,serif;
+  --masthead:'UnifrakturMaguntia',var(--serif);
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -26,8 +27,7 @@ a{color:var(--brand);text-decoration:none}
 /* ---------- top bar ---------- */
 .top{position:sticky;top:0;z-index:30;height:var(--top-h);display:flex;align-items:center;gap:24px;padding:0 24px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--ink);letter-spacing:-.01em}
-.logo-mark{width:28px;height:28px;border-radius:8px;background:var(--brand);display:grid;place-items:center;color:#fff;font-family:var(--serif);font-weight:700;font-size:17px;position:relative;overflow:hidden}
-.logo-mark::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#ce1126 0 33%,#fcd116 33% 66%,#006b3f 66%)}
+.logo-mark{display:block;flex:none;mix-blend-mode:multiply}
 .logo small{display:block;font-weight:500;font-size:11px;color:var(--muted);letter-spacing:0;margin-top:-3px}
 .nav{display:flex;gap:4px;margin-left:8px}
 .nav a{padding:6px 11px;border-radius:8px;color:var(--ink-2);font-weight:500;display:flex;align-items:center;gap:7px}
@@ -882,3 +882,56 @@ body.demo{--banner-h:31px}
 .password-line button{position:absolute;right:4px;top:3px}
 .access-submit{width:100%;margin-top:18px;height:44px}
 @media(max-width:560px){.registration .access-fields{grid-template-columns:1fr}.auth-card.access{margin:16px 10px;padding:18px}.access-fields input{font-size:16px}}
+
+/* Gazette masthead and chapter markers */
+h1,h2{font-family:var(--serif)}
+:root{
+  --gazette-stripe:linear-gradient(90deg,#da142d 33.333%,#f4bd15 33.333% 66.667%,#00754a 66.667%);
+}
+.top{box-shadow:0 3px 14px #083e2610;padding-top:3px}
+.top::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--gazette-stripe)}
+.logo>span{font:400 26px/1 var(--masthead);letter-spacing:normal;color:var(--brand-ink)}
+.logo small{font:500 11px/1.3 var(--sans);margin-top:0}
+.nav a.on{box-shadow:inset 0 -2px var(--brand);font-weight:600}
+.page h1,.auth-card h1{font:700 clamp(25px,3vw,32px)/1.18 var(--serif);letter-spacing:-.025em}
+.page h1::before{content:"";display:block;width:54px;height:4px;background:var(--gazette-stripe);margin-bottom:12px;border-radius:4px}
+.footer-note{color:var(--muted)}
+.footer-note::before{content:"";display:inline-block;width:16px;height:16px;vertical-align:middle;background:url(/gazette.png) center/contain no-repeat;margin-right:6px;mix-blend-mode:multiply}
+
+/* Account access */
+body:has(.access-page){
+  background:linear-gradient(#faf4e866,#faf4e866),#faf4e8 url(/ghana-skin.webp) center top / 1800px auto repeat;
+}
+body:has(.access-page) .footer-note{position:static;display:table;margin:0 auto 16px;text-align:center;background:#fffdf8;border:none;pointer-events:auto}
+.access-page{min-height:calc(100svh - var(--top-h) - 56px);padding:64px 5vw;display:grid;place-items:center}
+.access-panel{
+  width:100%;max-width:930px;display:grid;grid-template-columns:42% minmax(0,1fr);
+  background:white;border:1px solid #dbe6df;border-radius:22px;box-shadow:0 16px 48px #55321426,0 3px 9px #55321412;
+}
+.access-panel.join{max-width:1060px;grid-template-columns:36% minmax(0,1fr)}
+.access-brand{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:21px 0 0 21px;color:var(--brand-ink);padding:36px 12px;
+  background:repeating-radial-gradient(circle at 50% calc(50% - 44px),transparent 0 31px,#17663c0c 32px,transparent 33px),
+    linear-gradient(150deg,#fff4d9,#fffaf0 43%,#e5f1e7);
+}
+.access-brand img{mix-blend-mode:multiply}
+.access-brand strong{font:400 60px/1.1 var(--masthead);letter-spacing:normal;margin:16px 0 6px}
+.access-brand span{font-size:15px}
+.access-panel .auth-card{margin:0;max-width:none;min-width:0;align-self:center;padding:clamp(28px,4vw,54px);border:none;border-radius:inherit}
+.access-panel h1+p{margin-top:8px}
+.access-panel form+p{text-align:center;margin:20px 0 0}
+.access-panel a:not(.btn),.password-line button{color:var(--brand-ink);font-weight:600}
+.access-panel .access>a{display:block;text-align:center;margin-top:12px}
+.access-submit{font-size:15px;box-shadow:0 4px 10px #0751321c}
+.access-fields :is(input,select):focus{outline:3px solid var(--brand-soft);border-color:var(--brand)}
+@media(max-width:850px){
+  .access-page{padding:48px 4vw 32px}
+  .access-panel,.access-panel.join{display:block;max-width:620px}
+  .access-brand{border-radius:21px 21px 0 0;flex-direction:row;gap:10px;padding:16px}
+  .access-brand strong{font-size:38px;margin:0}
+  .access-brand img{width:52px;height:52px}
+  .access-brand span{display:none}
+  .access-panel .auth-card{padding:24px clamp(16px,5vw,36px)}
+  .access-fields :is(input,select){font-size:16px}
+}

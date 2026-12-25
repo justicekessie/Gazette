@@ -21,9 +21,9 @@ export function NavLinks({ links }: { links: L[] }) {
   );
 }
 
-const ROLE_LABEL: Record<string, string> = { citizen: "Verified citizen", clerk: "Office of the Clerk", speaker: "Speaker & leadership", leader: "House leadership", moderator: "Moderator", admin: "Administrator" };
+const ROLE_LABEL: Record<string, string> = { citizen: "Citizen", clerk: "Office of the Clerk", speaker: "Speaker & leadership", leader: "House leadership", moderator: "Moderator", admin: "Administrator" };
 
-export function UserMenu({ initials, name, label, role, profileHref }: { initials: string; name: string; label: string; role: string; profileHref: string }) {
+export function UserMenu({ initials, name, label, role, verified, profileHref }: { initials: string; name: string; label: string; role: string; verified: boolean; profileHref: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -37,7 +37,7 @@ export function UserMenu({ initials, name, label, role, profileHref }: { initial
       {open && (
         <div className="user-pop">
           <div className="who">{name}</div>
-          <div className="muted">{ROLE_LABEL[role] ?? role}</div>
+          <div className="muted">{ROLE_LABEL[role] ?? role}{role === "citizen" && (verified ? " · Identity verified" : " · Identity not verified")}</div>
           <div className="faint" style={{ marginTop: 6 }}>Shown publicly as: {label}</div>
           <hr />
           <Link href={profileHref} style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>My contribution activity</Link>

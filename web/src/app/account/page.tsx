@@ -2,12 +2,15 @@ import { WhatsApp } from "./WhatsApp";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { currentSession } from "@/lib/auth";
+import { currentSession, demoMode } from "@/lib/auth";
+import { identityAvailable } from "@/lib/identity/provider";
+import { isOfficial } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { publicName, REGION_CHANGE_DAYS } from "@/lib/domain";
 import { OFFICIAL_ROLES, PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import { RECOVERY_REPLACE_WINDOW_MS, twoFactorStatus } from "@/lib/services/two-factor";
 import { AccountControls } from "./AccountControls";
+import { IdentityPanel } from "./IdentityPanel";
 import { TwoFactorPanel } from "./TwoFactorPanel";
 import { EmailSettings } from "./EmailSettings";
 import { EMAIL_CATEGORIES, emailSettingsView } from "@/lib/services/email";
@@ -15,7 +18,7 @@ import { EMAIL_CATEGORIES, emailSettingsView } from "@/lib/services/email";
 export const metadata: Metadata = { title: "Account and privacy" };
 export const dynamic = "force-dynamic";
 
-export default async function Account({searchParams}:{searchParams: Promise<{wa?:string}>}) {
+export default async function Account({searchParams}:{searchParams: Promise<{wa?:string;next?:string}>}) {
   const session = await currentSession();
   const me = session && !session.needs ? session.user : null;
   if (!me) redirect("/signin?next=/account");
@@ -32,6 +35,8 @@ export default async function Account({searchParams}:{searchParams: Promise<{wa?
     me.phoneHash ? db.smsSubscription.count({ where: { contact: { phoneHash: me.phoneHash } } }) : 0,
     twoFactorStatus(me.id),
   ]);
+  const { next } = await searchParams;
+  const backTo = next && /^\/bills\/[\w-]+(\?clause=[\w.-]+)?$/.test(next) ? next : null;
   const email = await emailSettingsView(me.id);
   const closedByAdmin = OFFICIAL_ROLES.includes(me.role) || !!office;
   const consentCurrent = me.consentVersion === PRIVACY_NOTICE_VERSION;
@@ -56,6 +61,8 @@ export default async function Account({searchParams}:{searchParams: Promise<{wa?
         </ul>
       </section>
 
+      {/* Officials stay neutral and cannot vote, so they have nothing to verify for. */}
+      {!isOfficial(me) && <IdentityPanel verified={!!me.verifiedAt} available={identityAvailable()} demo={demoMode()} next={backTo} />}
       <TwoFactorPanel enabled={twoFactor.enabled} enabledAt={twoFactor.enabledAt?.toISOString() ?? null} required={twoFactor.required} recoveryCodesLeft={twoFactor.recoveryCodesLeft} recentRecovery={recentRecovery && twoFactor.enabled} />
       <EmailSettings
         enabled={email.enabled}

@@ -56,7 +56,7 @@ Open http://localhost:3000. With `DEMO_MODE="true"`, the **Switch demo account**
 | Yaw Darko | Moderator | Moderation → publish held proposals, remove reported ones with a reason, decide appeals |
 | Office of the Speaker | Leadership | Dashboard → appoint or revoke drafters |
 
-Open **Sign up** to register with your name, birth date, region, constituency, email, Ghanaian phone and a password of 12–128 characters. A Ghana Card number is optional. Sign in with email and password, or use the registered NIA number, phone and password. Details are self-reported. Public profiles default to private. The demo account picker is separate. Passwordless web login is disabled. See [the administration plan](../docs/ADMINISTRATION.md) for administrator access and migration of legacy accounts.
+Open **Sign up** to register with your name, birth date, region, constituency, email, Ghanaian phone and a password of 12–128 characters. A Ghana Card number is optional. Sign in with email and password, or use the registered NIA number, phone and password. Details are self-reported, so a new account can read, propose and reply, but **voting and support need a verified identity**: verify with a Ghana Card under *Account → Identity* (simulated in demo mode; use a made-up number). Public profiles default to private. The demo account picker is separate. Passwordless web login is disabled. See [the administration plan](../docs/ADMINISTRATION.md) for administrator access and migration of legacy accounts.
 
 ## Scripts
 
@@ -256,6 +256,7 @@ All writes go through `src/lib/services/*`, which enforce permissions and valida
 
 ### What the code enforces
 
+- **Only verified people are counted.** Clause votes and support need an account verified with a Ghana Card, and a card can verify one account. Vote results, support counts, theme sizes, regional figures and participant totals leave out accounts that are not verified, including anything they voted for before this rule. Where no identity provider is configured, web voting is closed to password accounts.
 - **One support per account and proposal.** Password registration does not establish a unique person. NIA identifiers are optional keyed fingerprints. Registration contact details are encrypted separately from verified phone and email channels.
 - **Neutral officials.** The Clerk, Speaker and admins cannot propose or add support.
 - **Scoped drafting.** Drafting rights come from per-bill appointments with an expiry. Clerks can draft on any bill.

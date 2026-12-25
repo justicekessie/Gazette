@@ -160,7 +160,7 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
     const supports = await tx.support.findMany({ where: { userId: u.id, proposal: { authorId: { not: u.id } } }, select: { proposalId: true } });
     for (const s of supports) {
       await tx.support.delete({ where: { proposalId_userId: { proposalId: s.proposalId, userId: u.id } } });
-      await tx.proposal.update({ where: { id: s.proposalId }, data: { supportCount: { decrement: 1 } } });
+      await tx.proposal.update({ where: { id: s.proposalId }, data: { supportCount: { decrement: u.verifiedAt ? 1 : 0 } } });
     }
     // Clause votes and their reasons are opinions too: removed, so they leave every result.
     const votes = await tx.clauseVote.deleteMany({ where: { userId: u.id } });
@@ -174,7 +174,7 @@ export async function deleteAccount(user: { id: string; role: string }, confirma
     await tx.follow.deleteMany({ where: { userId: u.id } });
     await tx.session.deleteMany({ where: { userId: u.id } });
     await clearTwoFactor(tx, u.id);
-    await tx.verificationChallenge.deleteMany({ where: { ghanaCardHash: u.ghanaCardHash } });
+    await tx.verificationChallenge.deleteMany({ where: { OR: [{ ghanaCardHash: u.ghanaCardHash }, { userId: u.id }] } });
     // SMS alerts and USSD sessions belong to the phone. Remove them unless someone else's live account
     // shares this phone (family phones are common), in which case the alerts are theirs too.
     await tx.passwordLogin.deleteMany({where:{userId:u.id}});

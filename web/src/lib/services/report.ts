@@ -40,18 +40,19 @@ export async function billReport(slug: string, viewer: User | null) {
   const proposals = bill.proposals.filter((p) => (PROPOSAL_TYPES as readonly string[]).includes(p.type));
   const ids = proposals.map((p) => p.id);
 
-  // Participants: people who wrote or supported a visible proposal on this bill. Region is all we read.
+  // Participants: verified people who wrote or supported a visible proposal on this bill. Region is all we read.
   const regionRows = ids.length ? await db.$queryRaw<{ region: string; n: bigint }[]>`
       SELECT u.region AS region, COUNT(*) AS n FROM "User" u
-      WHERE u.id IN (SELECT "authorId" FROM "Proposal" WHERE id = ANY(${ids}))
-         OR u.id IN (SELECT "userId" FROM "Support" WHERE "proposalId" = ANY(${ids}))
+      WHERE u."verifiedAt" IS NOT NULL
+        AND (u.id IN (SELECT "authorId" FROM "Proposal" WHERE id = ANY(${ids}))
+         OR u.id IN (SELECT "userId" FROM "Support" WHERE "proposalId" = ANY(${ids})))
       GROUP BY u.region` : [];
   const rmap = new Map(regionRows.map((r) => [r.region, Number(r.n)]));
   const regions = suppressSmallGroups([...REGIONS.map((r) => ({ label: r, n: rmap.get(r) ?? 0 })),
     // Any region not on the current list (should not happen) is counted, never dropped.
     ...[...rmap].filter(([r]) => !(REGIONS as readonly string[]).includes(r)).map(([label, n]) => ({ label, n }))]);
 
-  const supporters = ids.length ? await db.support.count({ where: { proposalId: { in: ids } } }) : 0;
+  const supporters = ids.length ? await db.support.count({ where: { proposalId: { in: ids }, user: { verifiedAt: { not: null } } } }) : 0;
   const summaries = publishedSummaries(bill);
   // Clause votes come with their own small-group suppression (clause-votes.ts); used as they are.
   const votes = await billVoteResults(bill.slug);

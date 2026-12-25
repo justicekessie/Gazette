@@ -158,6 +158,9 @@ model RecoveryCode {
 /// One sign-in attempt: card verified with the identity provider, OTP sent to the phone.
 model VerificationChallenge {
   id            String    @id @default(cuid())
+  /// Set when a signed-in person is verifying the account they already have. Such a challenge can only
+  /// verify that account; it can never sign anyone in.
+  userId        String?
   ghanaCardHash String
   phoneHash     String
   region        String
@@ -169,6 +172,8 @@ model VerificationChallenge {
   expiresAt     DateTime
   completedAt   DateTime?
   createdAt     DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model Bill {

@@ -379,7 +379,7 @@ function ConsultationTab({ w }: { w: W }) {
             ) : (
               <>
                 <b>Open a public consultation</b>
-                <p className="faint" style={{ fontSize: 12.5, marginTop: 2 }}>The draft becomes public. Every verified citizen can read it, propose changes, support and vote until the closing date. At least 7 days, at most 90.</p>
+                <p className="faint" style={{ fontSize: 12.5, marginTop: 2 }}>The draft becomes public. Everyone can read it, people with an account can propose changes, and verified people can support and vote until the closing date. At least 7 days, at most 90.</p>
                 <div className="row" style={{ gap: 6 }}>
                   <input aria-label="Opens" value={opens} onChange={(e) => setOpens(e.target.value)} placeholder="YYYY-MM-DD" style={{ width: 120 }} />
                   <span>to</span>
