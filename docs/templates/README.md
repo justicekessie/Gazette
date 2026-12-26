@@ -28,15 +28,19 @@ the first open needs a network connection; after that the browser caches them.
   mark is never duplicated into this folder.
 - **Newsreader** for body text, the application's editorial face, and **Inter**
   for tables, captions, notes and anything in small print.
-- **A4 print rules.** One `.sheet` is one page, with 14mm by 15mm margins.
-  Backgrounds and the stripe are set to print rather than drop out.
+- **A4 print rules.** One `.sheet` is one page. The page itself carries no
+  margin: the sheet's 14mm by 15mm padding is the margin, because Chrome clips
+  anything outside the page's content box and a real page margin would cut the
+  full-bleed art row off at the text block. Backgrounds and the stripe are set
+  to print rather than drop out.
 - **Status pills** (`.state.built`, `.partial`, `.no`, `.stop`) matching the
   application's own pill colours.
 - **One row of the skin.** `ghana-row.webp` is a horizontal cut of the sign-in
   and registration artwork (`web/public/ghana-skin.webp`): atumpan drums, the
   Independence Arch, aben horns, adinkra and leaves. The cut is snapped to the
   pattern's quietest rows, so as little as possible is sliced through. It goes
-  below the sources, as the last thing on the last sheet.
+  below the sources, as the last thing on the last sheet, and runs full bleed
+  from one paper edge to the other rather than sitting inside the text block.
 - **A dark-mode desk.** The sheet stays paper in either theme; only the
   background around it darkens.
 
@@ -53,7 +57,9 @@ appears in before it reaches Parliament. Do not rename that, or *gazetted*.
 
 - The letterhead block goes on the first sheet only. Later sheets start straight
   into an `h2`.
-- Every sheet carries a `.foot` with the mark and a page number.
+- Every sheet carries a `.foot` with the mark and a page number. A sheet taller
+  than one page silently becomes two, and the numbers then lie: check the
+  printed PDF's page count against the labels before sending.
 - Anything the sender must replace before sending is wrapped in `.fill`, which
   renders in gold and is hard to miss.
 - `.note` is for a caveat worth flagging. Used more than once or twice in a
