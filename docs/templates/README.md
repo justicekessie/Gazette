@@ -66,6 +66,9 @@ appears in before it reaches Parliament. Do not rename that, or *gazetted*.
   further.
 - Anything the sender must replace before sending is wrapped in `.fill`, which
   renders in gold and is hard to miss.
+- `.docmeta .site` puts an address line under the date. Give it link text, not
+  a bare URL. On paper the address is then invisible, so put it in the body too
+  if the document is meant to be printed and passed on.
 - `.note` is for a caveat worth flagging. Used more than once or twice in a
   document, it stops working.
 - Keep the independence disclaimer on any document that goes outside the
