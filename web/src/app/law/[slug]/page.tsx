@@ -117,7 +117,15 @@ export default async function LawReader({ params, searchParams }: { params: Prom
               <h2 key={p.eid} id={p.eid} className="lw-chapter"><span>{p.kind === "chapter" ? `Chapter ${p.num}` : p.heading?.split(". ")[0]}</span>{p.kind === "chapter" ? p.heading : p.heading?.split(". ").slice(1).join(". ")}</h2>
             );
             if (p.kind === "schedule") return <h2 key={p.eid} id={p.eid} className="lw-chapter"><span>Schedule</span></h2>;
-            if (p.kind === "part" && !isConst) return <h3 key={p.eid} id={p.eid} className="lw-part lw-group">{p.heading}</h3>;
+            if (p.kind === "part" && !isConst) {
+              const hc = corrBy.get(p.eid) ?? [];
+              return (
+                <div key={p.eid} id={p.eid} className="lw-group-wrap">
+                  <h3 className="lw-part lw-group">{p.heading}{keeper && law.version.status !== "withdrawn" && <span className="lw-art-tools lw-group-tools"><CorrectText slug={slug} versionId={law.version.id} eid={p.eid} title="the group heading" blocks={[]} heading={p.heading} label="Correct" /></span>}</h3>
+                  {hc.length > 0 && <aside className="lw-corr"><b>Corrected against the official print</b>{hc.map((c, i) => <p key={i}><del>{c.before}</del> <ins>{c.after}</ins> <span>{c.note} · {c.by}, {fmt(c.at)}</span></p>)}</aside>}
+                </div>
+              );
+            }
             if (p.kind === "part") return <h3 key={p.eid} id={p.eid} className="lw-part"><span>Part {p.num}</span>{p.heading}</h3>;
             const corr = corrBy.get(p.eid) ?? [];
             return (
@@ -127,7 +135,8 @@ export default async function LawReader({ params, searchParams }: { params: Prom
                   <span className="lw-art-tools">
                     <a href={`#${p.eid}`} className="lw-anchor" aria-label={`Link to ${unit(p.kind)} ${p.num ?? ""}`}>#</a>
                     <CiteButton cite={citeOf(p)} />
-                    {keeper && law.version.status !== "withdrawn" && <CorrectText slug={slug} versionId={law.version.id} eid={p.eid} title={p.kind === "preamble" ? "Preamble" : p.kind === "longtitle" ? "Long title" : `${kindWord(p.kind)} ${p.num}`} blocks={p.blocks} />}
+                    {(p.kind === "article" || p.kind === "section") && p.parent !== "sch" && <Link className="lw-cite lw-amend" href={`/law/${slug}/amend/${p.eid}${preview ? "?preview=1" : ""}`}>Amend</Link>}
+                    {keeper && law.version.status !== "withdrawn" && <CorrectText slug={slug} versionId={law.version.id} eid={p.eid} title={p.kind === "preamble" ? "Preamble" : p.kind === "longtitle" ? "Long title" : `${kindWord(p.kind)} ${p.num}`} blocks={p.blocks} heading={p.heading} />}
                   </span>
                 </header>
                 <Blocks eid={p.eid} blocks={p.blocks} />

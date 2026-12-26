@@ -1317,6 +1317,8 @@ model LawVersion {
   sourceUrl      String
   /// SHA-256 of the source file the text was taken from.
   sourceSha256   String
+  /// SHA-256 of the parsed provisions: a better parse of the same source replaces a version still waiting for review.
+  contentSha256  String          @default("")
   sourceNote     String          @default("")
   /// pending | published | withdrawn
   status         String          @default("pending")

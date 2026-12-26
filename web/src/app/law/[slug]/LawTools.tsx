@@ -34,11 +34,12 @@ export function PublishLaw({ slug, versionId, example }: { slug: string; version
   );
 }
 
-export function CorrectText({ slug, versionId, eid, title, blocks }: { slug: string; versionId: string; eid: string; title: string; blocks: LawBlock[] }) {
+export function CorrectText({ slug, versionId, eid, title, blocks, heading, label = "Correct text" }: { slug: string; versionId: string; eid: string; title: string; blocks: LawBlock[]; heading?: string | null; label?: string }) {
   const router = useRouter(); const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [i, setI] = useState(0);
-  const [text, setText] = useState(blocks[0]?.text ?? "");
+  // -1 is the heading.
+  const [i, setI] = useState(blocks.length ? 0 : -1);
+  const [text, setText] = useState(blocks[0]?.text ?? heading ?? "");
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -52,13 +53,14 @@ export function CorrectText({ slug, versionId, eid, title, blocks }: { slug: str
   });
   return (
     <>
-      <button type="button" className="lw-cite" onClick={() => setOpen(true)}>Correct text</button>
+      <button type="button" className="lw-cite" onClick={() => setOpen(true)}>{label}</button>
       {open && (
         <Modal title={`Correct ${title}`} eyebrow="Against the official print" onClose={() => setOpen(false)}
           footer={<><button className="btn" onClick={() => setOpen(false)}>Cancel</button><button className="btn primary" disabled={pending} onClick={save}>Record correction</button></>}>
           <div className="field">
             <label htmlFor="lc-b">Which part</label>
-            <select id="lc-b" value={i} onChange={(e) => { const n = Number(e.target.value); setI(n); setText(blocks[n]?.text ?? ""); }}>
+            <select id="lc-b" value={i} onChange={(e) => { const n = Number(e.target.value); setI(n); setText(n === -1 ? heading ?? "" : blocks[n]?.text ?? ""); }}>
+              {heading && <option value={-1}>Heading: {heading.slice(0, 60)}</option>}
               {blocks.map((b, n) => <option key={n} value={n}>{b.label ? `(${b.label}) ` : ""}{b.text.slice(0, 70)}{b.text.length > 70 ? "…" : ""}</option>)}
             </select>
             <label htmlFor="lc-t">Text as in the official print</label>

@@ -78,3 +78,39 @@ describe("Acts in the law library", () => {
     expect((await L.searchLaw("right-to-information-act", "information officer")).length).toBeGreaterThan(0);
   });
 });
+
+describe("The Office of the Special Prosecutor Act", () => {
+  const d = JSON.parse(readFileSync("data/law/office-of-the-special-prosecutor-act-2017.json", "utf8")) as L.LawDoc;
+  it("has all 81 sections, its 11 group headings and both oaths", () => {
+    const secs = d.provisions.filter((p) => p.kind === "section" && p.parent !== "sch").map((p) => Number(p.num));
+    expect(secs).toEqual(Array.from({ length: 81 }, (_, i) => i + 1));
+    expect(d.provisions.filter((p) => p.kind === "part")).toHaveLength(11);
+    expect(d.provisions.filter((p) => p.parent === "sch").map((p) => p.num)).toEqual(["A", "B"]);
+    expect(d.provisions.every((p) => p.kind !== "section" || p.heading)).toBe(true);
+  });
+  it("labels the Board's members (a) to (i), whatever OCR read", () => {
+    const s5 = d.provisions.find((p) => p.eid === "sec_5")!;
+    expect(s5.blocks.filter((b) => b.level === 2).slice(0, 9).map((b) => b.label)).toEqual(["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
+    expect(d.version.sourceNote).toMatch(/OCR/);
+  });
+  it("lets a librarian correct a heading", async () => {
+    const { versionId } = await L.importLaw(d);
+    const clerk = await user("clerk");
+    await L.correctLawText(clerk, { versionId, eid: "part_3", blockIndex: -1, text: "Administrative and Financial Provisions", note: "Official print, arrangement of sections." });
+    const t = (await L.lawText("office-of-the-special-prosecutor-act", { preview: true }))!;
+    expect(t.provisions.find((p) => p.eid === "part_3")!.heading).toBe("Administrative and Financial Provisions");
+    expect(t.corrections[0]).toMatchObject({ blockIndex: -1, after: "Administrative and Financial Provisions" });
+  });
+});
+
+describe("Re-reading a source", () => {
+  const doc = JSON.parse(readFileSync("data/law/right-to-information-act-2019.json", "utf8")) as L.LawDoc;
+  const better = { ...doc, provisions: doc.provisions.map((p) => (p.eid === "sec_1" ? { ...p, heading: "Right of access to information (re-read)" } : p)) };
+  it("refreshes a version still waiting for review, but not one that has corrections or is published", async () => {
+    const { versionId } = await L.importLaw(doc);
+    expect(await L.importLaw(better)).toMatchObject({ created: false, refreshed: true, versionId });
+    expect((await L.lawText("right-to-information-act", { preview: true }))!.provisions.find((p) => p.eid === "sec_1")!.heading).toMatch(/re-read/);
+    await L.correctLawText(await user("clerk"), { versionId, eid: "sec_1", blockIndex: 0, text: "A person has the right to information, subject to this Act.", note: "Testing the refresh rule." });
+    expect(await L.importLaw(doc)).toMatchObject({ refreshed: false });
+  });
+});

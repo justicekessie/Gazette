@@ -8,6 +8,7 @@ import { DomainError } from "../errors";
 import { ensure } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
+import { createHash } from "node:crypto";
 
 export type LawBlock = { level: number; label: string | null; text: string };
 export type LawDoc = {
@@ -28,11 +29,23 @@ export async function importLaw(doc: LawDoc, by?: User | null) {
     create: { ...doc.work },
     update: { title: doc.work.title, shortTitle: doc.work.shortTitle, citation: doc.work.citation },
   });
-  const existing = await db.lawVersion.findUnique({ where: { workId_sourceSha256: { workId: work.id, sourceSha256: doc.version.sourceSha256 } } });
-  if (existing) return { created: false, versionId: existing.id, slug: work.slug };
+  const contentSha256 = createHash("sha256").update(JSON.stringify(doc.provisions)).digest("hex");
+  const existing = await db.lawVersion.findUnique({ where: { workId_sourceSha256: { workId: work.id, sourceSha256: doc.version.sourceSha256 } }, include: { _count: { select: { corrections: true } } } });
+  if (existing) {
+    // Same source, better parse: refresh a version nobody has published or corrected yet. Otherwise leave it.
+    if (existing.contentSha256 !== contentSha256 && existing.status === "pending" && existing._count.corrections === 0) {
+      await db.$transaction(async (tx) => {
+        await tx.lawProvision.deleteMany({ where: { versionId: existing.id } });
+        await tx.lawProvision.createMany({ data: doc.provisions.map((p) => ({ versionId: existing.id, order: p.order, eid: p.eid, kind: p.kind, num: p.num ?? null, heading: p.heading ?? null, parentEid: p.parent ?? null, blocks: JSON.stringify(p.blocks), text: p.text })) });
+        await tx.lawVersion.update({ where: { id: existing.id }, data: { contentSha256, sourceNote: doc.version.sourceNote ?? "", asAtLabel: doc.version.asAtLabel, sourceName: doc.version.sourceName, sourceUrl: doc.version.sourceUrl } });
+      }, { timeout: 60_000 });
+      return { created: false, refreshed: true, versionId: existing.id, slug: work.slug };
+    }
+    return { created: false, refreshed: false, versionId: existing.id, slug: work.slug };
+  }
   const version = await db.$transaction(async (tx) => {
     const v = await tx.lawVersion.create({
-      data: { workId: work.id, asAtLabel: doc.version.asAtLabel, sourceName: doc.version.sourceName, sourceUrl: doc.version.sourceUrl, sourceSha256: doc.version.sourceSha256, sourceNote: doc.version.sourceNote ?? "", importedById: by?.id ?? null },
+      data: { workId: work.id, contentSha256, asAtLabel: doc.version.asAtLabel, sourceName: doc.version.sourceName, sourceUrl: doc.version.sourceUrl, sourceSha256: doc.version.sourceSha256, sourceNote: doc.version.sourceNote ?? "", importedById: by?.id ?? null },
     });
     await tx.lawProvision.createMany({
       data: doc.provisions.map((p) => ({ versionId: v.id, order: p.order, eid: p.eid, kind: p.kind, num: p.num ?? null, heading: p.heading ?? null, parentEid: p.parent ?? null, blocks: JSON.stringify(p.blocks), text: p.text })),
@@ -65,16 +78,18 @@ export async function correctLawText(u: User, input: { versionId: string; eid: s
   if (!p) throw new DomainError("Provision not found.", "not_found");
   if (p.version.status === "withdrawn") throw new DomainError("This text has been replaced. Correct the current one.", "conflict");
   const blocks = JSON.parse(p.blocks) as LawBlock[];
-  const b = blocks[input.blockIndex];
-  if (!b) throw new DomainError("That part of the text was not found.", "not_found");
+  // blockIndex -1 is the heading; others are the blocks of text.
+  const heading = input.blockIndex === -1;
+  const b = heading ? { text: p.heading ?? "" } : blocks[input.blockIndex];
+  if (!b || (heading && !p.heading)) throw new DomainError("That part of the text was not found.", "not_found");
   const after = normaliseSpace(input.text), note = normaliseSpace(input.note);
   if (!after) throw new DomainError("The corrected text is empty.");
   if (after === b.text) throw new DomainError("Nothing has changed.");
   if (note.length < 10) throw new DomainError("Say what the correction is based on, e.g. the page of the official print.");
   const before = b.text;
-  blocks[input.blockIndex] = { ...b, text: after };
+  if (!heading) blocks[input.blockIndex] = { ...blocks[input.blockIndex], text: after };
   await db.$transaction(async (tx) => {
-    await tx.lawProvision.update({ where: { id: p.id }, data: { blocks: JSON.stringify(blocks), text: blocks.map((x) => x.text).join(" ") } });
+    await tx.lawProvision.update({ where: { id: p.id }, data: heading ? { heading: after } : { blocks: JSON.stringify(blocks), text: blocks.map((x) => x.text).join(" ") } });
     await tx.lawCorrection.create({ data: { versionId: input.versionId, eid: input.eid, blockIndex: input.blockIndex, before, after, note, byId: u.id, byName: u.fullName ?? "Office of the Clerk" } });
     await audit(u.id, "law.correct", `law:${p.version.work.slug}`, { label: `${p.kind} ${p.num ?? ""}`.trim() }, tx);
   });

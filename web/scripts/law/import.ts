@@ -15,7 +15,7 @@ import { db } from "../../src/lib/db";
   for (const f of files) {
     const doc = JSON.parse(readFileSync(f, "utf8")) as LawDoc;
     const r = await importLaw(doc);
-    console.log(`[law] ${doc.work.title}, ${doc.version.asAtLabel}: ${r.created ? "imported, waiting for review" : "already imported"}`);
+    console.log(`[law] ${doc.work.title}, ${doc.version.asAtLabel}: ${r.created ? "imported, waiting for review" : "refreshed" in r && r.refreshed ? "re-read from the same source, still waiting for review" : "already imported"}`);
   }
   await db.$disconnect();
 })().catch((e) => { console.error(e); process.exit(1); });
