@@ -10,6 +10,7 @@ tokens.
 | `letterhead.css` | The stylesheet. Tokens carried over from `web/src/app/globals.css` |
 | `letterhead.html` | The template. Every block is a worked example of one part of the style |
 | `ghana-row.webp` | One row of the sign-in skin, cut from `web/public/ghana-skin.webp` |
+| `fonts.css`, `fonts/` | Static cuts of Inter, Newsreader and UnifrakturMaguntia |
 
 ## Making a document
 
@@ -17,8 +18,15 @@ tokens.
 2. Replace the content and delete the blocks you do not need.
 3. Open it in a browser. Print, or save as PDF, for A4.
 
-No build step and no dependencies. The three fonts load from Google Fonts, so
-the first open needs a network connection; after that the browser caches them.
+No build step, no dependencies and no network: the three fonts are served with
+the document from `fonts/`.
+
+They are **static** cuts, one file per weight, and that is deliberate. Chromium
+cannot embed a variable-font instance in a PDF; it falls back to Type 3 glyph
+procedures, which print soft and distort at small sizes. Google Fonts serves
+Inter and Newsreader as variable fonts, so a document that loads them from
+there prints badly however good it looks on screen. The files here come from
+`@fontsource` 5.3.1 and are licensed under the OFL.
 
 ## What the style gives you
 
