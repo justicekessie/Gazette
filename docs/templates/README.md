@@ -60,6 +60,10 @@ appears in before it reaches Parliament. Do not rename that, or *gazetted*.
 - Every sheet carries a `.foot` with the mark and a page number. A sheet taller
   than one page silently becomes two, and the numbers then lie: check the
   printed PDF's page count against the labels before sending.
+- Print runs a tighter type scale than the screen, set in the `@media print`
+  block. A sheet fits one A4 page at up to about 1,100px measured in print
+  media at 794px wide; past that, cut words rather than shrink the scale
+  further.
 - Anything the sender must replace before sending is wrapped in `.fill`, which
   renders in gold and is hard to miss.
 - `.note` is for a caveat worth flagging. Used more than once or twice in a
