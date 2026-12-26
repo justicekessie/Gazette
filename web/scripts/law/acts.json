@@ -1,0 +1,28 @@
+{
+  "data-protection-act": {
+    "profile": "margin-headings",
+    "work": { "slug": "data-protection-act", "kind": "act", "title": "Data Protection Act, 2012 (Act 843)", "shortTitle": "the Data Protection Act, 2012 (Act 843)", "citation": "Act 843", "frbr": "/akn/gh/act/2012/843" },
+    "version": {
+      "asAtLabel": "As assented to on 10 May 2012",
+      "sourceName": "Data Protection Commission of Ghana, “Data Protection Act, 2012 (Act 843)” (PDF)",
+      "sourceUrl": "https://dataprotection.org.gh/wp-content/uploads/2025/05/Data-Protection-Act-2012-Act-843.pdf",
+      "sourceNote": "The Commission's published copy. Check in particular section 1, which has two subsections in this copy, and the Schedule, which the arrangement lists but this copy does not print."
+    },
+    "bodyStart": "PASSED by Parliament and assented to by the President:",
+    "bodyEnd": "Date of Gazette notification",
+    "longTitle": ["AN ACT to establish", "DATE OF ASSENT"]
+  },
+  "right-to-information-act": {
+    "profile": "inline-headings",
+    "work": { "slug": "right-to-information-act", "kind": "act", "title": "Right to Information Act, 2019 (Act 989)", "shortTitle": "the Right to Information Act, 2019 (Act 989)", "citation": "Act 989", "frbr": "/akn/gh/act/2019/989" },
+    "version": {
+      "asAtLabel": "As at 24 May 2019 (Ghana Gazette 81); commenced 1 January 2020",
+      "sourceName": "Laws.Africa, “Right to Information Act, 2019 (Act 989 of 2019)”, PDF hosted by the Ghana Tertiary Education Commission",
+      "sourceUrl": "https://gtec.edu.gh/wp-content/uploads/2026/05/Right-to-Information-Act-2019.pdf",
+      "sourceNote": "Laws.Africa reproduces the Government Gazette with “minor typographical errors corrected”; its contents list omits section 83, which the body includes. Licensed CC BY 4.0; no copyright in the legislative text."
+    },
+    "bodyStart": "[This is the version of this document from",
+    "bodyEnd": null,
+    "longTitle": ["AN ACT to provide", null]
+  }
+}

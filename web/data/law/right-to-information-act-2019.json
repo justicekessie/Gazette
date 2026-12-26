@@ -1,0 +1,3773 @@
+{
+ "work": {
+  "slug": "right-to-information-act",
+  "kind": "act",
+  "title": "Right to Information Act, 2019 (Act 989)",
+  "shortTitle": "the Right to Information Act, 2019 (Act 989)",
+  "citation": "Act 989",
+  "frbr": "/akn/gh/act/2019/989"
+ },
+ "version": {
+  "asAtLabel": "As at 24 May 2019 (Ghana Gazette 81); commenced 1 January 2020",
+  "sourceName": "Laws.Africa, “Right to Information Act, 2019 (Act 989 of 2019)”, PDF hosted by the Ghana Tertiary Education Commission",
+  "sourceUrl": "https://gtec.edu.gh/wp-content/uploads/2026/05/Right-to-Information-Act-2019.pdf",
+  "sourceNote": "Laws.Africa reproduces the Government Gazette with “minor typographical errors corrected”; its contents list omits section 83, which the body includes. Licensed CC BY 4.0; no copyright in the legislative text.",
+  "sourceSha256": "b7b18d45ad245a4de2596fbce1d119f48ec946604407a29d0824e051deaa6776"
+ },
+ "provisions": [
+  {
+   "eid": "longtitle",
+   "kind": "longtitle",
+   "num": null,
+   "heading": "Long title",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "AN ACT to provide for the implementation of the constitutional right to information held by a public institution, subject to the exemptions that are necessary and consistent with the protection of the public interest in a democratic society, to foster a culture of transparency and accountability in public affairs and to provide for related matters."
+    }
+   ],
+   "parent": null,
+   "order": 0,
+   "text": "AN ACT to provide for the implementation of the constitutional right to information held by a public institution, subject to the exemptions that are necessary and consistent with the protection of the public interest in a democratic society, to foster a culture of transparency and accountability in public affairs and to provide for related matters."
+  },
+  {
+   "eid": "part_1",
+   "kind": "part",
+   "num": null,
+   "heading": "Access to official information",
+   "blocks": [],
+   "parent": null,
+   "order": 1,
+   "text": ""
+  },
+  {
+   "eid": "sec_1",
+   "kind": "section",
+   "num": "1",
+   "heading": "Right of access to information",
+   "parent": "part_1",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A person has the right to information, subject to the provisions of this Act."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The right may be exercised through an application made in accordance with section 18."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "A person may apply for information without giving a reason for the application."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "Despite subsection (3), where an applicant requests that the application be treated as urgent, the applicant shall state the reason for the urgency."
+    }
+   ],
+   "order": 2,
+   "text": "A person has the right to information, subject to the provisions of this Act. The right may be exercised through an application made in accordance with section 18. A person may apply for information without giving a reason for the application. Despite subsection (3), where an applicant requests that the application be treated as urgent, the applicant shall state the reason for the urgency."
+  },
+  {
+   "eid": "sec_2",
+   "kind": "section",
+   "num": "2",
+   "heading": "Responsibility of Government to provide information",
+   "parent": "part_1",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "The Government shall make available to the public, general information on governance without an application from a specific person."
+    }
+   ],
+   "order": 3,
+   "text": "The Government shall make available to the public, general information on governance without an application from a specific person."
+  },
+  {
+   "eid": "part_2",
+   "kind": "part",
+   "num": null,
+   "heading": "Compilation and publication of manual on information of a public institution",
+   "blocks": [],
+   "parent": null,
+   "order": 4,
+   "text": ""
+  },
+  {
+   "eid": "sec_3",
+   "kind": "section",
+   "num": "3",
+   "heading": "Responsibility of public institution in respect of access",
+   "parent": "part_2",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A public institution shall, within twelve months from the date of the coming into force of this Act, and every twelve months after that date, compile and publish an up-to-date information in the form of a manual."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The manual shall contain"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "a list of departments or agencies under that public institution and a description of the organisational structure and responsibilities of each public institution including details of the activities of each division or branch of the public institution;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "a list of the various classes of information which are prepared by or are in the custody or under the control of each public institution;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "a list of the types of information that may be accessed or inspected free of charge or subject to a fee payable in respect of an access to information as specified under section 75;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "the name, address and any other contact details of the information officer or a designated officer of the public institution where a request to access information may be made;"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "the telephone number, fax, e-mail, postal address and any other contact detail of the information unit in the public institution where information which is accessible under this Act or any other enactment, can be accessed; and"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "the arrangements made or procedures established by the public institution to enable a member of the public to seek amendment of that member's personal official records with the public institution."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "A public institution shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "generate, process, maintain and preserve information which is accurate and authentic; and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "establish an information unit headed by an information officer who shall facilitate access to information."
+    }
+   ],
+   "order": 5,
+   "text": "A public institution shall, within twelve months from the date of the coming into force of this Act, and every twelve months after that date, compile and publish an up-to-date information in the form of a manual. The manual shall contain a list of departments or agencies under that public institution and a description of the organisational structure and responsibilities of each public institution including details of the activities of each division or branch of the public institution; a list of the various classes of information which are prepared by or are in the custody or under the control of each public institution; a list of the types of information that may be accessed or inspected free of charge or subject to a fee payable in respect of an access to information as specified under section 75; the name, address and any other contact details of the information officer or a designated officer of the public institution where a request to access information may be made; the telephone number, fax, e-mail, postal address and any other contact detail of the information unit in the public institution where information which is accessible under this Act or any other enactment, can be accessed; and the arrangements made or procedures established by the public institution to enable a member of the public to seek amendment of that member's personal official records with the public institution. A public institution shall generate, process, maintain and preserve information which is accurate and authentic; and establish an information unit headed by an information officer who shall facilitate access to information."
+  },
+  {
+   "eid": "sec_4",
+   "kind": "section",
+   "num": "4",
+   "heading": "Provision of guidelines for manual",
+   "parent": "part_2",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "The Right to Information Commission shall, in consultation with the Minister issue guidelines for the preparation under section 3 of the manual by a public institution."
+    }
+   ],
+   "order": 6,
+   "text": "The Right to Information Commission shall, in consultation with the Minister issue guidelines for the preparation under section 3 of the manual by a public institution."
+  },
+  {
+   "eid": "part_3",
+   "kind": "part",
+   "num": null,
+   "heading": "Exempt information",
+   "blocks": [],
+   "parent": null,
+   "order": 7,
+   "text": ""
+  },
+  {
+   "eid": "sec_5",
+   "kind": "section",
+   "num": "5",
+   "heading": "Information for the President or the Vice-President",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information is exempt from disclosure where the information"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "is prepared for submission or has been submitted to the President or Vice-President for consideration; or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "contains matters the disclosure of which would reveal information concerning opinion,"
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "advice, deliberation, recommendation, minutes or consultation made or given to the President or the Vice-President and is likely to"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "undermine the deliberative process on the part of the President or of the VicePresident; or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "prejudice national security. Information which contains factual or statistical data is not exempt information."
+    }
+   ],
+   "order": 8,
+   "text": "Information is exempt from disclosure where the information is prepared for submission or has been submitted to the President or Vice-President for consideration; or contains matters the disclosure of which would reveal information concerning opinion, advice, deliberation, recommendation, minutes or consultation made or given to the President or the Vice-President and is likely to undermine the deliberative process on the part of the President or of the VicePresident; or prejudice national security. Information which contains factual or statistical data is not exempt information."
+  },
+  {
+   "eid": "sec_6",
+   "kind": "section",
+   "num": "6",
+   "heading": "Information relating to Cabinet",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information is exempt from disclosure where the information"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "is prepared for submission to Cabinet or submitted to Cabinet for consideration, or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "is at Cabinet, not published or released to the public, and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "contains matters the disclosure of which would reveal information concerning opinion, advice, deliberation, recommendation, minutes or consultation made and is likely to"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "prejudice the effective formulation or development of government policy;"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "frustrate the success of a policy by premature disclosure of that policy;"
+    },
+    {
+     "level": 3,
+     "label": "iii",
+     "text": "undermine the deliberative process in Cabinet; or"
+    },
+    {
+     "level": 3,
+     "label": "iv",
+     "text": "prejudice national security."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Information which contains factual or statistical data is not exempt information."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "Cabinet may publish or grant access to information that is otherwise exempt under this section."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "For the purposes of this section, Cabinet includes a committee or sub-committee of Cabinet."
+    }
+   ],
+   "order": 9,
+   "text": "Information is exempt from disclosure where the information is prepared for submission to Cabinet or submitted to Cabinet for consideration, or is at Cabinet, not published or released to the public, and contains matters the disclosure of which would reveal information concerning opinion, advice, deliberation, recommendation, minutes or consultation made and is likely to prejudice the effective formulation or development of government policy; frustrate the success of a policy by premature disclosure of that policy; undermine the deliberative process in Cabinet; or prejudice national security. Information which contains factual or statistical data is not exempt information. Cabinet may publish or grant access to information that is otherwise exempt under this section. For the purposes of this section, Cabinet includes a committee or sub-committee of Cabinet."
+  },
+  {
+   "eid": "sec_7",
+   "kind": "section",
+   "num": "7",
+   "heading": "Information relating to law enforcement and public safety",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information is exempt from disclosure where the information contains matters which if disclosed can reasonably be expected to"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "interfere with the prevention, detection or curtailment of a contravention or possible contravention of an enactment,"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "prejudice the investigation of a contravention or possible contravention of an enactment,"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "reveal investigation techniques and procedures in use or likely to be used in law enforcement,"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "disclose the identity of a confidential source of information, matter or the information given by a confidential source in respect of law enforcement,"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "impede the prosecution of an offence,"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "endanger the life or physical safety of a person,"
+    },
+    {
+     "level": 2,
+     "label": "g",
+     "text": "prejudice the fair trial of a person or the impartial adjudication of a case,"
+    },
+    {
+     "level": 2,
+     "label": "h",
+     "text": "reveal a record of information that has been confiscated from a person by a police officer or a person authorised to effect the confiscation in accordance with an enactment,"
+    },
+    {
+     "level": 2,
+     "label": "i",
+     "text": "interfere with the maintenance or enforcement of a lawful method or procedure for protecting the safety of the public,"
+    },
+    {
+     "level": 2,
+     "label": "j",
+     "text": "endanger the security of a building, structure or means of transport or a system including computer and communication systems for which security is reasonably required,"
+    },
+    {
+     "level": 2,
+     "label": "k",
+     "text": "prejudice the security of a prison or place for lawful detention,"
+    },
+    {
+     "level": 2,
+     "label": "l",
+     "text": "facilitate the escape of a person from lawful custody, or"
+    },
+    {
+     "level": 2,
+     "label": "m",
+     "text": "prejudice a system or procedure for witness protection or any other procedure for the protection of persons or property where the protection is required."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Despite subsection (1), information is not exempt from disclosure where that information"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "consists merely of a report on the outcome of a programme adopted by a public institution to deal with a contravention or possible contravention of an enactment;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "contains a general outline of the structures of a programme adopted by a public institution to deal with a contravention or possible contravention of an enactment; or"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "consists merely of a report on a law enforcement investigation that has already been disclosed to the person who is the subject of the investigation."
+    }
+   ],
+   "order": 10,
+   "text": "Information is exempt from disclosure where the information contains matters which if disclosed can reasonably be expected to interfere with the prevention, detection or curtailment of a contravention or possible contravention of an enactment, prejudice the investigation of a contravention or possible contravention of an enactment, reveal investigation techniques and procedures in use or likely to be used in law enforcement, disclose the identity of a confidential source of information, matter or the information given by a confidential source in respect of law enforcement, impede the prosecution of an offence, endanger the life or physical safety of a person, prejudice the fair trial of a person or the impartial adjudication of a case, reveal a record of information that has been confiscated from a person by a police officer or a person authorised to effect the confiscation in accordance with an enactment, interfere with the maintenance or enforcement of a lawful method or procedure for protecting the safety of the public, endanger the security of a building, structure or means of transport or a system including computer and communication systems for which security is reasonably required, prejudice the security of a prison or place for lawful detention, facilitate the escape of a person from lawful custody, or prejudice a system or procedure for witness protection or any other procedure for the protection of persons or property where the protection is required. Despite subsection (1), information is not exempt from disclosure where that information consists merely of a report on the outcome of a programme adopted by a public institution to deal with a contravention or possible contravention of an enactment; contains a general outline of the structures of a programme adopted by a public institution to deal with a contravention or possible contravention of an enactment; or consists merely of a report on a law enforcement investigation that has already been disclosed to the person who is the subject of the investigation."
+  },
+  {
+   "eid": "sec_8",
+   "kind": "section",
+   "num": "8",
+   "heading": "Information affecting international relations",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information is exempt from disclosure if the disclosure of that information can reasonably be expected to"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "damage or prejudice the relations between the Government and the government of any other country,"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "reveal information communicated in confidence to a public institution by or on behalf of another government,"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "reveal information communicated in confidence to a public institution by an international organisation or a body of that organisation,"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "(2) reveal information communicated in confidence by a public institution to"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "another public institution in another country or another government; or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "an international organisation or a body of that organisation. Despite subsection (1), the exempt information may be disclosed if the President gives prior approval for the disclosure."
+    }
+   ],
+   "order": 11,
+   "text": "Information is exempt from disclosure if the disclosure of that information can reasonably be expected to damage or prejudice the relations between the Government and the government of any other country, reveal information communicated in confidence to a public institution by or on behalf of another government, reveal information communicated in confidence to a public institution by an international organisation or a body of that organisation, (2) reveal information communicated in confidence by a public institution to another public institution in another country or another government; or an international organisation or a body of that organisation. Despite subsection (1), the exempt information may be disclosed if the President gives prior approval for the disclosure."
+  },
+  {
+   "eid": "sec_9",
+   "kind": "section",
+   "num": "9",
+   "heading": "Information that affects the security of the State",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information is exempt from disclosure if the disclosure of that information can reasonably be expected to"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "damage or prejudice the defence of the Republic or a foreign State allied to or friendly with the Republic, or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "be prejudicial to the detection, prevention or suppression of terrorism, sabotage or"
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "espionage, Subject to article 135 of the 1992 Constitution, information created by or in the custody of the Ghana Armed Forces or the security and intelligence agencies established under the Security and Intelligence Agencies Act, 1996 (Act 526) which is likely to threaten the security of the State is exempt information."
+    }
+   ],
+   "order": 12,
+   "text": "Information is exempt from disclosure if the disclosure of that information can reasonably be expected to damage or prejudice the defence of the Republic or a foreign State allied to or friendly with the Republic, or be prejudicial to the detection, prevention or suppression of terrorism, sabotage or espionage, Subject to article 135 of the 1992 Constitution, information created by or in the custody of the Ghana Armed Forces or the security and intelligence agencies established under the Security and Intelligence Agencies Act, 1996 (Act 526) which is likely to threaten the security of the State is exempt information."
+  },
+  {
+   "eid": "sec_10",
+   "kind": "section",
+   "num": "10",
+   "heading": "Economic and any other interests",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "Information is exempt from disclosure prior to official publication where"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "the information contains trade secrets or financial, commercial, scientific or technical information that belongs to the State or public institution and the information has monetary or a potential monetary value;"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "the disclosure of the information can reasonably be expected to affect the integrity or stability of the financial system or, damage the financial interests of the State or public institution or the ability of the State to manage the national economy;"
+    },
+    {
+     "level": 1,
+     "label": "c",
+     "text": "the disclosure of the information can reasonably be expected to cause a disruption of business or trade in the country;"
+    },
+    {
+     "level": 1,
+     "label": "d",
+     "text": "the disclosure of the information can unduly benefit or be injurious to a person because it provides prior information about future economic or financial measures to be introduced by the Government or public institution;"
+    },
+    {
+     "level": 1,
+     "label": "e",
+     "text": "the information contains criterion, procedure, position or instruction that relates to negotiations being carried on or to be carried on by or on behalf of the State or public institution, the disclosure of which shall be injurious to national security and economic development; or"
+    },
+    {
+     "level": 1,
+     "label": "f",
+     "text": "the information contains questions or methodology to be used in an examination, recruitment or selection process and the release is likely to jeopardise the integrity of that examination, recruitment or selection process."
+    }
+   ],
+   "order": 13,
+   "text": "Information is exempt from disclosure prior to official publication where the information contains trade secrets or financial, commercial, scientific or technical information that belongs to the State or public institution and the information has monetary or a potential monetary value; the disclosure of the information can reasonably be expected to affect the integrity or stability of the financial system or, damage the financial interests of the State or public institution or the ability of the State to manage the national economy; the disclosure of the information can reasonably be expected to cause a disruption of business or trade in the country; the disclosure of the information can unduly benefit or be injurious to a person because it provides prior information about future economic or financial measures to be introduced by the Government or public institution; the information contains criterion, procedure, position or instruction that relates to negotiations being carried on or to be carried on by or on behalf of the State or public institution, the disclosure of which shall be injurious to national security and economic development; or the information contains questions or methodology to be used in an examination, recruitment or selection process and the release is likely to jeopardise the integrity of that examination, recruitment or selection process."
+  },
+  {
+   "eid": "sec_11",
+   "kind": "section",
+   "num": "11",
+   "heading": "Economic information of third parties",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information which would reveal a trade secret, research, scientific, technical, commercial, financial or labour related information supplied in confidence is exempt from disclosure if the disclosure of that information can reasonably be expected to"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "prejudice the competitive position of a person, a group of persons or an organisation;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "adversely affect negotiations with a third party;"
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "(c) result in undue loss or gain to a person, a group, a financial institution or any other body; or"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "result in a public institution not being supplied with similar information where it is in the public interest that the similar information be supplied to the public institution. Information which has already been made available to the public by the appropriate person, authority or body is not exempt from disclosure under subsection (1)."
+    }
+   ],
+   "order": 14,
+   "text": "Information which would reveal a trade secret, research, scientific, technical, commercial, financial or labour related information supplied in confidence is exempt from disclosure if the disclosure of that information can reasonably be expected to prejudice the competitive position of a person, a group of persons or an organisation; adversely affect negotiations with a third party; (c) result in undue loss or gain to a person, a group, a financial institution or any other body; or result in a public institution not being supplied with similar information where it is in the public interest that the similar information be supplied to the public institution. Information which has already been made available to the public by the appropriate person, authority or body is not exempt from disclosure under subsection (1)."
+  },
+  {
+   "eid": "sec_12",
+   "kind": "section",
+   "num": "12",
+   "heading": "Information relating to tax",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information obtained, from a tax return or gathered for the purposes of determining tax liability is exempt from disclosure."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Exempt information under subsection (1), may be disclosed if the person to whom the information relates, agrees to the disclosure."
+    }
+   ],
+   "order": 15,
+   "text": "Information obtained, from a tax return or gathered for the purposes of determining tax liability is exempt from disclosure. Exempt information under subsection (1), may be disclosed if the person to whom the information relates, agrees to the disclosure."
+  },
+  {
+   "eid": "sec_13",
+   "kind": "section",
+   "num": "13",
+   "heading": "Internal working information of public institutions",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information is exempt from disclosure where the disclosure of the information will reveal"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "an opinion, or an advice given, or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "a recommendation, consultation or deliberation made to the public institution and is likely"
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "to undermine the deliberative process in that public institution. Information which"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "merely contains material that has been publicly mentioned as the basis of a public policy or for formulating public policy, or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "contains only factual or statistical data, is not exempt from disclosure."
+    }
+   ],
+   "order": 16,
+   "text": "Information is exempt from disclosure where the disclosure of the information will reveal an opinion, or an advice given, or a recommendation, consultation or deliberation made to the public institution and is likely to undermine the deliberative process in that public institution. Information which merely contains material that has been publicly mentioned as the basis of a public policy or for formulating public policy, or contains only factual or statistical data, is not exempt from disclosure."
+  },
+  {
+   "eid": "sec_14",
+   "kind": "section",
+   "num": "14",
+   "heading": "Parliamentary privilege, fair trial, contempt of court",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "Information is exempt from disclosure if its disclosure can reasonably be expected to"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "infringe or contravene a parliamentary privilege,"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "prejudice the fair trial of a person or the impartial adjudication of a case before a court or a quasijudicial body, or"
+    },
+    {
+     "level": 1,
+     "label": "c",
+     "text": "constitute contempt of court or of a quasi-judicial body."
+    }
+   ],
+   "order": 17,
+   "text": "Information is exempt from disclosure if its disclosure can reasonably be expected to infringe or contravene a parliamentary privilege, prejudice the fair trial of a person or the impartial adjudication of a case before a court or a quasijudicial body, or constitute contempt of court or of a quasi-judicial body."
+  },
+  {
+   "eid": "sec_15",
+   "kind": "section",
+   "num": "15",
+   "heading": "Privileged information",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information is exempt from disclosure where"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "it is privileged on grounds of"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "(2) (i) lawyer and client professional relationship,"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "communication between spouses whether married under an enactment or under the common law as defined in clause (2) of article 11 of the Constitution; or"
+    },
+    {
+     "level": 3,
+     "label": "iii",
+     "text": "the Evidence Act, 1975 (N.R.C.D. 323); or the disclosure of the information reveals confidential communication between a doctor and a patient or any other medical expert in connection with the medical diagnosis or treatment of the patient. Subsection (1) does not apply where the person entitled to the privilege knowingly waives the privilege."
+    }
+   ],
+   "order": 18,
+   "text": "Information is exempt from disclosure where it is privileged on grounds of (2) (i) lawyer and client professional relationship, communication between spouses whether married under an enactment or under the common law as defined in clause (2) of article 11 of the Constitution; or the Evidence Act, 1975 (N.R.C.D. 323); or the disclosure of the information reveals confidential communication between a doctor and a patient or any other medical expert in connection with the medical diagnosis or treatment of the patient. Subsection (1) does not apply where the person entitled to the privilege knowingly waives the privilege."
+  },
+  {
+   "eid": "sec_16",
+   "kind": "section",
+   "num": "16",
+   "heading": "Disclosure of personal matters",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information, the disclosure of which is unreasonable concerning the personal affairs of an individual whether living or deceased is exempt from disclosure."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Disclosure is unreasonable if it reveals or is likely to reveal information about the individual's"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "physical or mental health;"
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "(b) business or trade secrets of commercial value; or"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "confidential professional, commercial or financial affairs. Disclosure is reasonable if"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the individual to whom the information relates gives prior consent;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the disclosure is required to promote public health or public safety;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "the disclosure is necessary in order to subject government activities to public scrutiny;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "the disclosure does not unjustifiably damage the reputation of any other person referred to in the information;"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "the disclosure is made to the individual to whom the information relates;"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "the disclosure does not contravene a provision on exempt information specified in this Act;"
+    },
+    {
+     "level": 2,
+     "label": "g",
+     "text": "the disclosure would not have an adverse effect on the affairs of the individual;"
+    },
+    {
+     "level": 2,
+     "label": "h",
+     "text": "the disclosure would not prejudice the future supply of information;"
+    },
+    {
+     "level": 2,
+     "label": "i",
+     "text": "the information has already been made available to the public by the appropriate person, authority or body;"
+    },
+    {
+     "level": 2,
+     "label": "j",
+     "text": "the individual to whom the information relates was informed or made aware prior to supplying the information or that the information belongs to a class of information that will or might be made available to the public;"
+    },
+    {
+     "level": 2,
+     "label": "k",
+     "text": "in the case of a deceased person, the applicant is the next of kin or represents the next of kin or is the personal representative of the deceased; or"
+    },
+    {
+     "level": 2,
+     "label": "l",
+     "text": "the disclosure is about the physical or mental health or well-being of the individual who is under the care of the applicant and who is"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "under the age of eighteen years, or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "incapable of understanding the nature of the request and giving access would be in the best interest of the individual."
+    }
+   ],
+   "order": 19,
+   "text": "Information, the disclosure of which is unreasonable concerning the personal affairs of an individual whether living or deceased is exempt from disclosure. Disclosure is unreasonable if it reveals or is likely to reveal information about the individual's physical or mental health; (b) business or trade secrets of commercial value; or confidential professional, commercial or financial affairs. Disclosure is reasonable if the individual to whom the information relates gives prior consent; the disclosure is required to promote public health or public safety; the disclosure is necessary in order to subject government activities to public scrutiny; the disclosure does not unjustifiably damage the reputation of any other person referred to in the information; the disclosure is made to the individual to whom the information relates; the disclosure does not contravene a provision on exempt information specified in this Act; the disclosure would not have an adverse effect on the affairs of the individual; the disclosure would not prejudice the future supply of information; the information has already been made available to the public by the appropriate person, authority or body; the individual to whom the information relates was informed or made aware prior to supplying the information or that the information belongs to a class of information that will or might be made available to the public; in the case of a deceased person, the applicant is the next of kin or represents the next of kin or is the personal representative of the deceased; or the disclosure is about the physical or mental health or well-being of the individual who is under the care of the applicant and who is under the age of eighteen years, or incapable of understanding the nature of the request and giving access would be in the best interest of the individual."
+  },
+  {
+   "eid": "sec_17",
+   "kind": "section",
+   "num": "17",
+   "heading": "Disclosure for the protection of public interest",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Despite a provision of this Act on information exempt from disclosure, information is not exempt from disclosure if the disclosure of the information reveals evidence of"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "a contravention of, or a failure to comply with a law;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "an imminent and serious threat to public safety, public health or morals, the prevention of disorder or crime or the protection of the rights or freedoms of others."
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "a miscarriage of justice;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "an abuse of authority or a neglect in the performance of an official function; or"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "any other matter of public interest and the benefits of disclosure clearly outweigh the harm"
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "or danger that the disclosure will cause. A person who discloses information or authorises the disclosure of information under this section is not liable in criminal or civil proceedings for the disclosure or authorisation of the disclosure of information under this section."
+    }
+   ],
+   "order": 20,
+   "text": "Despite a provision of this Act on information exempt from disclosure, information is not exempt from disclosure if the disclosure of the information reveals evidence of a contravention of, or a failure to comply with a law; an imminent and serious threat to public safety, public health or morals, the prevention of disorder or crime or the protection of the rights or freedoms of others. a miscarriage of justice; an abuse of authority or a neglect in the performance of an official function; or any other matter of public interest and the benefits of disclosure clearly outweigh the harm or danger that the disclosure will cause. A person who discloses information or authorises the disclosure of information under this section is not liable in criminal or civil proceedings for the disclosure or authorisation of the disclosure of information under this section."
+  },
+  {
+   "eid": "sec_18",
+   "kind": "section",
+   "num": "18",
+   "heading": "Application to access information",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "An application to access information held by a public institution shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "be made in writing to the public institution;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "contain sufficient description or particulars to enable the information to be identified,"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "indicate the form and manner of access required,"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "state the capacity of the applicant to the satisfaction of the information officer to whom the application is made, if the application is made on behalf of another person,"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "state the name of the applicant, an address to which a communication or notice can be sent,"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "provide identification of the applicant; and"
+    },
+    {
+     "level": 2,
+     "label": "g",
+     "text": "be signed by the applicant."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where an applicant is unable to make the application in writing due to illiteracy or a disability, the applicant may make the request orally."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "Where a request is made orally under subsection (2), the request shall be reduced into writing by the information officer to whom the application is made, who shall give a copy of the written request as recorded and as duly authenticated to the applicant."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "Where the applicant is illiterate, and the request has been reduced into writing, the information officer shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "clearly and correctly read and explain the written request to the understanding of the applicant in accordance with the Illiterates' Protection Act, 1912 (Cap 262);"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "ask a witness to endorse on the face of the request that \"the request was read to the applicant in the language the applicant understands and the applicant appeared to have understood the content of the request\"; and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "ask the applicant to make a thumbprint or a mark on the request."
+    },
+    {
+     "level": 1,
+     "label": "5",
+     "text": "Where an application does not sufficiently describe the information required, the public institution to which the application is made shall so inform the applicant and offer the applicant the necessary assistance to identify the information."
+    },
+    {
+     "level": 1,
+     "label": "6",
+     "text": "Where a public institution receives an application for access, part of which is exempt, the information officer shall disclose to the applicant as much of the information as can reasonably be separated without disclosing the exempt part."
+    },
+    {
+     "level": 1,
+     "label": "7",
+     "text": "For the purposes of this section, the reference to \"writing\" in subsection (3) includes electronic form and \"Braille\"."
+    }
+   ],
+   "order": 21,
+   "text": "An application to access information held by a public institution shall be made in writing to the public institution; contain sufficient description or particulars to enable the information to be identified, indicate the form and manner of access required, state the capacity of the applicant to the satisfaction of the information officer to whom the application is made, if the application is made on behalf of another person, state the name of the applicant, an address to which a communication or notice can be sent, provide identification of the applicant; and be signed by the applicant. Where an applicant is unable to make the application in writing due to illiteracy or a disability, the applicant may make the request orally. Where a request is made orally under subsection (2), the request shall be reduced into writing by the information officer to whom the application is made, who shall give a copy of the written request as recorded and as duly authenticated to the applicant. Where the applicant is illiterate, and the request has been reduced into writing, the information officer shall clearly and correctly read and explain the written request to the understanding of the applicant in accordance with the Illiterates' Protection Act, 1912 (Cap 262); ask a witness to endorse on the face of the request that \"the request was read to the applicant in the language the applicant understands and the applicant appeared to have understood the content of the request\"; and ask the applicant to make a thumbprint or a mark on the request. Where an application does not sufficiently describe the information required, the public institution to which the application is made shall so inform the applicant and offer the applicant the necessary assistance to identify the information. Where a public institution receives an application for access, part of which is exempt, the information officer shall disclose to the applicant as much of the information as can reasonably be separated without disclosing the exempt part. For the purposes of this section, the reference to \"writing\" in subsection (3) includes electronic form and \"Braille\"."
+  },
+  {
+   "eid": "sec_19",
+   "kind": "section",
+   "num": "19",
+   "heading": "Person to deal with application",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "An application to access information shall be dealt with by the information officer of the public institution."
+    }
+   ],
+   "order": 22,
+   "text": "An application to access information shall be dealt with by the information officer of the public institution."
+  },
+  {
+   "eid": "sec_20",
+   "kind": "section",
+   "num": "20",
+   "heading": "Transfer of application",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Where a public institution is unable to deal with an application because the information requested"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "is not in the custody or control of the public institution, but to the knowledge of the public institution, it is held by another public institution, or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "is in the custody of the public institution but it is more closely related to the functions of another public institution, the information officer shall, within two days of the receipt of the application,"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "refer the applicant to the relevant public institution; or"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "transfer the application to the relevant public institution and give written notice of the transfer to the applicant."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where a public institution receives a transfer of application under paragraph (b) of subsection (1), the public institution shall notify the applicant [sic] of the receipt of the application within three days after the receipt of the application."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "Where an application for access is made and the public institution to which the application is made does not have the information it its custody, the information officer shall, within a period of not more than ten days,"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "make the necessary enquiry to establish whether any other public institution has the information, and"
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "transfer the application to that other public institution if that public institution has the"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "information, and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "notify the applicant accordingly. A notice of transfer shall state,"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the date of the transfer,"
+    },
+    {
+     "level": 1,
+     "label": "5",
+     "text": "(b) the public institution to which the transfer is made, and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "the reason for the transfer. An application transferred from one public institution to another is a request for access to information made to the public institution to which the application is transferred on the date the transfer is received."
+    }
+   ],
+   "order": 23,
+   "text": "Where a public institution is unable to deal with an application because the information requested is not in the custody or control of the public institution, but to the knowledge of the public institution, it is held by another public institution, or is in the custody of the public institution but it is more closely related to the functions of another public institution, the information officer shall, within two days of the receipt of the application, refer the applicant to the relevant public institution; or transfer the application to the relevant public institution and give written notice of the transfer to the applicant. Where a public institution receives a transfer of application under paragraph (b) of subsection (1), the public institution shall notify the applicant [sic] of the receipt of the application within three days after the receipt of the application. Where an application for access is made and the public institution to which the application is made does not have the information it its custody, the information officer shall, within a period of not more than ten days, make the necessary enquiry to establish whether any other public institution has the information, and transfer the application to that other public institution if that public institution has the information, and notify the applicant accordingly. A notice of transfer shall state, the date of the transfer, (b) the public institution to which the transfer is made, and the reason for the transfer. An application transferred from one public institution to another is a request for access to information made to the public institution to which the application is transferred on the date the transfer is received."
+  },
+  {
+   "eid": "sec_21",
+   "kind": "section",
+   "num": "21",
+   "heading": "Information readily available in official publication",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "Where a public institution receives an application for access to information which to the knowledge of the public institution is readily available in official publication held by another public institution, the public institution shall"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "direct the application to that public institution having custody of the official publication containing the information sought; and"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "notify that public institution of the request by the applicant."
+    }
+   ],
+   "order": 24,
+   "text": "Where a public institution receives an application for access to information which to the knowledge of the public institution is readily available in official publication held by another public institution, the public institution shall direct the application to that public institution having custody of the official publication containing the information sought; and notify that public institution of the request by the applicant."
+  },
+  {
+   "eid": "sec_22",
+   "kind": "section",
+   "num": "22",
+   "heading": "Deferred access",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A public institution may defer access to information if it is information"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "which is required to be published within ninety days from the date of receipt of the application or the transfer of the application, or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "which has been prepared for submission to any person and is yet to be submitted,"
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where an application for access is deferred for any of the reasons stated in subsection (1), the information officer shall, within three days after the deferment notify the applicant in writing of"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the reason for the deferment; and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the likely period of the deferment."
+    }
+   ],
+   "order": 25,
+   "text": "A public institution may defer access to information if it is information which is required to be published within ninety days from the date of receipt of the application or the transfer of the application, or which has been prepared for submission to any person and is yet to be submitted, Where an application for access is deferred for any of the reasons stated in subsection (1), the information officer shall, within three days after the deferment notify the applicant in writing of the reason for the deferment; and the likely period of the deferment."
+  },
+  {
+   "eid": "sec_23",
+   "kind": "section",
+   "num": "23",
+   "heading": "Decision on application",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Where an application for access is received by a public institution, the information officer shall take a decision on the application and send a written notice to the applicant within fourteen days from the date of receipt of the application."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The notice shall state"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "whether or not access to the information will be given, and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "whether access to only a part of the information can be given and the reason for giving only a"
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "part. Where the information officer decides to give access, the notice shall state"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the form or manner in which the access will be given;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "whether access is to only a part of the information because the other part is exempt information;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "the day on which the public institution expects the information to be published or submitted, in the case of a deferred access under section 22; and"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "the prescribed fee for the reproduction of information."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "Where the information officer decides to refuse access, the notice shall state the reason for the refusal and the provision under which the decision for the refusal is based."
+    },
+    {
+     "level": 1,
+     "label": "5",
+     "text": "Where an information officer fails to determine an application within fourteen days after the application is received by the public institution, the application is deemed to have been refused and the applicant has the right to seek redress under sections 31 to 39."
+    },
+    {
+     "level": 1,
+     "label": "6",
+     "text": "Subsection (5) does not apply to an application which has been transferred to another public institution or which the public institution has refused to continue to process for failure to pay the prescribed deposit or fee."
+    },
+    {
+     "level": 1,
+     "label": "7",
+     "text": "Where an application relates to information which reasonably appears to be necessary to safeguard the life or liberty of a person, the information officer shall, within forty-eight hours,"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "determine whether or not to grant the application,"
+    },
+    {
+     "level": 1,
+     "label": "8",
+     "text": "(b) notify the applicant of the decision in writing, and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "give the applicant access to the information where the application is granted. Despite subsection (7), where the information requested contains third party information, an applicant may not be granted access to that information until"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the time that the right of a party to appeal against the release of the information has expired, or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "an appeal lodged by the third party has been determined."
+    },
+    {
+     "level": 1,
+     "label": "9",
+     "text": "Where upon the perusal of an application, it does not appear to the information officer that the information requested reasonably appears to be necessary to safeguard the life or liberty of a person, the information officer shall within forty-eight hours of receipt of the application"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "give notice of the decision and reasons for the decision to the applicant, and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "inform the applicant that, subject to the right of the applicant to apply to the Commission, for a review, the information officer shall make a decision with respect to whether to grant access to the requested information within fourteen days."
+    },
+    {
+     "level": 1,
+     "label": "10",
+     "text": "Where information sought by an application does not exist because a duty is not placed on a public institution by any law to hold or collect the information, or the information has been destroyed in accordance with law, the information officer shall give notice to the applicant stating the reasons."
+    }
+   ],
+   "order": 26,
+   "text": "Where an application for access is received by a public institution, the information officer shall take a decision on the application and send a written notice to the applicant within fourteen days from the date of receipt of the application. The notice shall state whether or not access to the information will be given, and whether access to only a part of the information can be given and the reason for giving only a part. Where the information officer decides to give access, the notice shall state the form or manner in which the access will be given; whether access is to only a part of the information because the other part is exempt information; the day on which the public institution expects the information to be published or submitted, in the case of a deferred access under section 22; and the prescribed fee for the reproduction of information. Where the information officer decides to refuse access, the notice shall state the reason for the refusal and the provision under which the decision for the refusal is based. Where an information officer fails to determine an application within fourteen days after the application is received by the public institution, the application is deemed to have been refused and the applicant has the right to seek redress under sections 31 to 39. Subsection (5) does not apply to an application which has been transferred to another public institution or which the public institution has refused to continue to process for failure to pay the prescribed deposit or fee. Where an application relates to information which reasonably appears to be necessary to safeguard the life or liberty of a person, the information officer shall, within forty-eight hours, determine whether or not to grant the application, (b) notify the applicant of the decision in writing, and give the applicant access to the information where the application is granted. Despite subsection (7), where the information requested contains third party information, an applicant may not be granted access to that information until the time that the right of a party to appeal against the release of the information has expired, or an appeal lodged by the third party has been determined. Where upon the perusal of an application, it does not appear to the information officer that the information requested reasonably appears to be necessary to safeguard the life or liberty of a person, the information officer shall within forty-eight hours of receipt of the application give notice of the decision and reasons for the decision to the applicant, and inform the applicant that, subject to the right of the applicant to apply to the Commission, for a review, the information officer shall make a decision with respect to whether to grant access to the requested information within fourteen days. Where information sought by an application does not exist because a duty is not placed on a public institution by any law to hold or collect the information, or the information has been destroyed in accordance with law, the information officer shall give notice to the applicant stating the reasons."
+  },
+  {
+   "eid": "sec_24",
+   "kind": "section",
+   "num": "24",
+   "heading": "Non-existent information",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Where reasonable and practical steps have been taken to find the information requested and there are reasonable grounds to believe that the information does not exist, the information officer shall, by a written declaration signed by that information officer, notify the applicant that it is not possible to give access for the stated reason."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The notice shall state the steps taken to find the document or to determine its existence."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "A notice under this section is a refusal to give access to the information and the applicant may take the steps that are open to the applicant under sections 31 to 39."
+    }
+   ],
+   "order": 27,
+   "text": "Where reasonable and practical steps have been taken to find the information requested and there are reasonable grounds to believe that the information does not exist, the information officer shall, by a written declaration signed by that information officer, notify the applicant that it is not possible to give access for the stated reason. The notice shall state the steps taken to find the document or to determine its existence. A notice under this section is a refusal to give access to the information and the applicant may take the steps that are open to the applicant under sections 31 to 39."
+  },
+  {
+   "eid": "sec_25",
+   "kind": "section",
+   "num": "25",
+   "heading": "Extension of time to deal with an application",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The head of the institution may extend the time provided for dealing with the application for a further period if"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the application is for a large volume of information or necessitates a search through a large number of records and compliance with the original time limit would unreasonably interfere with the operations of the public institution,"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the information requested has to be gathered from more than one source, or"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "consultations with a person outside the public institution are required and cannot reasonably be complied with within the time limit"
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The period of extension shall not exceed seven days from the date when a decision on the application should have been made."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "Where an extension of time is granted under this section, an information officer shall, within seven days of the receipt of the application, notify the applicant in writing stating,"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the period of the extension,"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the reason for the extension, and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "the right of the applicant to lodge an application for a review under sections 31 to 39 within the prescribed period."
+    }
+   ],
+   "order": 28,
+   "text": "The head of the institution may extend the time provided for dealing with the application for a further period if the application is for a large volume of information or necessitates a search through a large number of records and compliance with the original time limit would unreasonably interfere with the operations of the public institution, the information requested has to be gathered from more than one source, or consultations with a person outside the public institution are required and cannot reasonably be complied with within the time limit The period of extension shall not exceed seven days from the date when a decision on the application should have been made. Where an extension of time is granted under this section, an information officer shall, within seven days of the receipt of the application, notify the applicant in writing stating, the period of the extension, the reason for the extension, and the right of the applicant to lodge an application for a review under sections 31 to 39 within the prescribed period."
+  },
+  {
+   "eid": "sec_26",
+   "kind": "section",
+   "num": "26",
+   "heading": "Refusal to process",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A public institution may refuse to continue to process an application where the applicant has not paid the prescribed processing fee for the reproduction of information within the period of time specified in the notice."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "A public institution that refuses to continue to process an application shall immediately notify the applicant in writing of the refusal."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "A refusal to continue to process an application under this section is subject to review and appeal under sections 31 to 39."
+    }
+   ],
+   "order": 29,
+   "text": "A public institution may refuse to continue to process an application where the applicant has not paid the prescribed processing fee for the reproduction of information within the period of time specified in the notice. A public institution that refuses to continue to process an application shall immediately notify the applicant in writing of the refusal. A refusal to continue to process an application under this section is subject to review and appeal under sections 31 to 39."
+  },
+  {
+   "eid": "sec_27",
+   "kind": "section",
+   "num": "27",
+   "heading": "Refusal of access",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A public institution may refuse access to information if"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the application is manifestly frivolous or vexatious; or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the information is an exempt information."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where an information officer refuses to grant access to information for any of the reasons stated in subsection (1), the information officer shall notify the applicant in writing of the reason upon which the refusal is based."
+    }
+   ],
+   "order": 30,
+   "text": "A public institution may refuse access to information if the application is manifestly frivolous or vexatious; or the information is an exempt information. Where an information officer refuses to grant access to information for any of the reasons stated in subsection (1), the information officer shall notify the applicant in writing of the reason upon which the refusal is based."
+  },
+  {
+   "eid": "sec_28",
+   "kind": "section",
+   "num": "28",
+   "heading": "Manner of access",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Access to information may be given to an applicant"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "by giving the applicant"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "a reasonable opportunity to inspect the information, or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "a copy of the information,"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "by making arrangements for the applicant to hear the sounds or view the visual images, in the case of information from which sounds or visual images are capable of being reproduced, whether or not with the aid of another device,"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "by giving the applicant a written transcript of the words recorded in a document, in the case of information in which words are recorded in a manner in which they are capable of being reproduced in the form of sound,"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "by giving the applicant a written transcript of the words in the case of information in which words are contained in the form of shorthand writing or in coded form,"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "by giving the applicant the written form, in the case of information in which words are recorded in a manner in which they are capable of being reproduced in a written form, or"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "in any other form, electronic, magnetic, optical or otherwise, including a computer printout, various computer storage devices and web portals."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where a request for access to information has been made in a particular form, access to information"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "shall be given in that form, or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "(3) may be refused if"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "it is likely to be detrimental to the preservation of the information; or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "having regard to the physical nature of the information, it is not appropriate to grant access in that form. Where access cannot be given in the form specified by the applicant but can be given in some other form,"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "access shall be given in that other form; and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the applicant shall be provided with a reason why access cannot be given in the specified"
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "form. For the purposes of subsection (3), the applicant shall not be required to pay a fee which is greater than the fee that the applicant would have paid had access been given in the form requested."
+    }
+   ],
+   "order": 31,
+   "text": "Access to information may be given to an applicant by giving the applicant a reasonable opportunity to inspect the information, or a copy of the information, by making arrangements for the applicant to hear the sounds or view the visual images, in the case of information from which sounds or visual images are capable of being reproduced, whether or not with the aid of another device, by giving the applicant a written transcript of the words recorded in a document, in the case of information in which words are recorded in a manner in which they are capable of being reproduced in the form of sound, by giving the applicant a written transcript of the words in the case of information in which words are contained in the form of shorthand writing or in coded form, by giving the applicant the written form, in the case of information in which words are recorded in a manner in which they are capable of being reproduced in a written form, or in any other form, electronic, magnetic, optical or otherwise, including a computer printout, various computer storage devices and web portals. Where a request for access to information has been made in a particular form, access to information shall be given in that form, or (3) may be refused if it is likely to be detrimental to the preservation of the information; or having regard to the physical nature of the information, it is not appropriate to grant access in that form. Where access cannot be given in the form specified by the applicant but can be given in some other form, access shall be given in that other form; and the applicant shall be provided with a reason why access cannot be given in the specified form. For the purposes of subsection (3), the applicant shall not be required to pay a fee which is greater than the fee that the applicant would have paid had access been given in the form requested."
+  },
+  {
+   "eid": "sec_29",
+   "kind": "section",
+   "num": "29",
+   "heading": "Amendment of personal records",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "A person given access to information contained in the records of a public institution may apply for an amendment of the information if"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "the information represents the personal records of that person, and"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "in the opinion of that person, the information is incorrect, misleading, incomplete or out of date."
+    }
+   ],
+   "order": 32,
+   "text": "A person given access to information contained in the records of a public institution may apply for an amendment of the information if the information represents the personal records of that person, and in the opinion of that person, the information is incorrect, misleading, incomplete or out of date."
+  },
+  {
+   "eid": "sec_30",
+   "kind": "section",
+   "num": "30",
+   "heading": "Application for amendment of information",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "An application for the amendment of information contained in the records of a public institution shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "be in writing,"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "indicate name and proof of identity,"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "contain particulars which will enable the records of the public institution, to which the applicant has been given access, to be identified,"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "specify the area in which the applicant claims the information contained in the records is incorrect, misleading, incomplete or out of date, and"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "be signed by the applicant."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where the applicant claims that the information contained Ltd. the records is incomplete or out of date, the application shall be accompanied with the relevant information which the applicant considers necessary to complete the records of the public institution or bring them up to date."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "An application shall indicate an address to which a notice under this Act should be sent and the application shall be submitted at the office of the public institution."
+    }
+   ],
+   "order": 33,
+   "text": "An application for the amendment of information contained in the records of a public institution shall be in writing, indicate name and proof of identity, contain particulars which will enable the records of the public institution, to which the applicant has been given access, to be identified, specify the area in which the applicant claims the information contained in the records is incorrect, misleading, incomplete or out of date, and be signed by the applicant. Where the applicant claims that the information contained Ltd. the records is incomplete or out of date, the application shall be accompanied with the relevant information which the applicant considers necessary to complete the records of the public institution or bring them up to date. An application shall indicate an address to which a notice under this Act should be sent and the application shall be submitted at the office of the public institution."
+  },
+  {
+   "eid": "sec_31",
+   "kind": "section",
+   "num": "31",
+   "heading": "Right to internal review",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "Except as otherwise provided in this Act, a person aggrieved by a decision of the information officer of a public institution may submit an application for internal review of that decision to the head of the public institution."
+    }
+   ],
+   "order": 34,
+   "text": "Except as otherwise provided in this Act, a person aggrieved by a decision of the information officer of a public institution may submit an application for internal review of that decision to the head of the public institution."
+  },
+  {
+   "eid": "sec_32",
+   "kind": "section",
+   "num": "32",
+   "heading": "Application for internal review",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "An application for internal review shall be made within thirty days of the receipt of the decision of an information officer."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "An application for internal review"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "may be in writing;"
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "(b) may be made orally;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "shall be addressed to the head of the public institution; and"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "shall state the request and the decision of the information officer which is the subject of the application for internal review,"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "Where an applicant makes a request for internal review, the information officer shall put the oral request into writing and provide a copy of the written request to the applicant. Where the applicant is illiterate, and the request has been reduced into writing, the information officer shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "clearly and correctly read and explain the request to the understanding of the applicant in accordance with the Illiterates' Protection Act, 1912 (CAP 262);"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "cause a witness to endorse on the face of the request that \"the request was read to the applicant in the language the applicant understands and the applicant appeared to have understood the content of the request\"; and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "require the applicant to make a thumbprint or a mark on the request."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "Where a request for internal review referred to in subsection (1) is lodged after the expiry of thirty days, the information officer may, upon good cause shown, allow the late lodging of the request."
+    },
+    {
+     "level": 1,
+     "label": "5",
+     "text": "On the receipt of a request for internal review, the information officer shall, as soon as practicable, but in any event within five days after receipt of the request,"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "submit to the head of the public institution"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "(i) the request for internal review;"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "the reasons of the information officer for the decision; and"
+    },
+    {
+     "level": 3,
+     "label": "iii",
+     "text": "the application that is the subject of the review; and notify the applicant and other interested persons in writing of the submission of the records to the head of the public institution."
+    }
+   ],
+   "order": 35,
+   "text": "An application for internal review shall be made within thirty days of the receipt of the decision of an information officer. An application for internal review may be in writing; (b) may be made orally; shall be addressed to the head of the public institution; and shall state the request and the decision of the information officer which is the subject of the application for internal review, Where an applicant makes a request for internal review, the information officer shall put the oral request into writing and provide a copy of the written request to the applicant. Where the applicant is illiterate, and the request has been reduced into writing, the information officer shall clearly and correctly read and explain the request to the understanding of the applicant in accordance with the Illiterates' Protection Act, 1912 (CAP 262); cause a witness to endorse on the face of the request that \"the request was read to the applicant in the language the applicant understands and the applicant appeared to have understood the content of the request\"; and require the applicant to make a thumbprint or a mark on the request. Where a request for internal review referred to in subsection (1) is lodged after the expiry of thirty days, the information officer may, upon good cause shown, allow the late lodging of the request. On the receipt of a request for internal review, the information officer shall, as soon as practicable, but in any event within five days after receipt of the request, submit to the head of the public institution (i) the request for internal review; the reasons of the information officer for the decision; and the application that is the subject of the review; and notify the applicant and other interested persons in writing of the submission of the records to the head of the public institution."
+  },
+  {
+   "eid": "sec_33",
+   "kind": "section",
+   "num": "33",
+   "heading": "Decision on internal review",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The head of the public institution to whom a request for internal review is made shall, as soon as reasonably practicable, but in any event within fifteen days of receipt of the request"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "make a decision; and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "notify the applicant of that decision in writing."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where the head of the public institution determines that access should be granted, the notice referred to in subsection (1) shall state"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the fee payable; and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the form in which access will be given."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "Subject to subsection (4), where the applicant has been notified that access to the information has been granted, that applicant shall, upon payment of the prescribed fee or where no fee is payable, be given access to the information."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "Where the head of the public institution decides to release information that contains third party information, the applicant shall not be granted access to that information unless"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the third party has been notified of the request and has consented to the release of the information; or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "any appeal lodged against the release of the information by the applicant has been determined."
+    },
+    {
+     "level": 1,
+     "label": "5",
+     "text": "Where the head of the public institution decides to release the information despite the disapproval of the third party, the head of the public institution shall inform the third 'party in writing."
+    },
+    {
+     "level": 1,
+     "label": "6",
+     "text": "Where the head of the public institution refuses access to the information, the head of the public institution shall notify the applicant in writing."
+    },
+    {
+     "level": 1,
+     "label": "7",
+     "text": "The notice to the applicant shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "state the reason for the refusal based on the"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "contents of the request; and"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "the information considered by the head of the public institution;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "contain a reference to the specific provision of this Act, relied on; and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "inform the applicant of the right to apply to the Commission for a review of the decision in accordance with section 65 arid the process of lodging that appeal."
+    }
+   ],
+   "order": 36,
+   "text": "The head of the public institution to whom a request for internal review is made shall, as soon as reasonably practicable, but in any event within fifteen days of receipt of the request make a decision; and notify the applicant of that decision in writing. Where the head of the public institution determines that access should be granted, the notice referred to in subsection (1) shall state the fee payable; and the form in which access will be given. Subject to subsection (4), where the applicant has been notified that access to the information has been granted, that applicant shall, upon payment of the prescribed fee or where no fee is payable, be given access to the information. Where the head of the public institution decides to release information that contains third party information, the applicant shall not be granted access to that information unless the third party has been notified of the request and has consented to the release of the information; or any appeal lodged against the release of the information by the applicant has been determined. Where the head of the public institution decides to release the information despite the disapproval of the third party, the head of the public institution shall inform the third 'party in writing. Where the head of the public institution refuses access to the information, the head of the public institution shall notify the applicant in writing. The notice to the applicant shall state the reason for the refusal based on the contents of the request; and the information considered by the head of the public institution; contain a reference to the specific provision of this Act, relied on; and inform the applicant of the right to apply to the Commission for a review of the decision in accordance with section 65 arid the process of lodging that appeal."
+  },
+  {
+   "eid": "sec_34",
+   "kind": "section",
+   "num": "34",
+   "heading": "Notice to third parties",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Where the head of a public institution receives a notice from the Commission of a hearing or an investigation pending before the Commission, the head of the public institution shall inform the Commission of all third parties to whom the information relates."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Subject to subsection (3), the Commission shall issue the directions that are necessary to ensure, to the extent reasonably possible that, third parties whose matters are before the Commission are notified of hearings or investigations."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Commission may dispense with the notification to third parties where the Commission considers it necessary."
+    }
+   ],
+   "order": 37,
+   "text": "Where the head of a public institution receives a notice from the Commission of a hearing or an investigation pending before the Commission, the head of the public institution shall inform the Commission of all third parties to whom the information relates. Subject to subsection (3), the Commission shall issue the directions that are necessary to ensure, to the extent reasonably possible that, third parties whose matters are before the Commission are notified of hearings or investigations. The Commission may dispense with the notification to third parties where the Commission considers it necessary."
+  },
+  {
+   "eid": "sec_35",
+   "kind": "section",
+   "num": "35",
+   "heading": "Affirmation of decision",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "Where the head of the public institution fails to give a decision on a request for internal review within fifteen days, the head of that public institution is deemed to have affirmed the original decision of the information officer."
+    }
+   ],
+   "order": 38,
+   "text": "Where the head of the public institution fails to give a decision on a request for internal review within fifteen days, the head of that public institution is deemed to have affirmed the original decision of the information officer."
+  },
+  {
+   "eid": "sec_36",
+   "kind": "section",
+   "num": "36",
+   "heading": "Application to High Court for judicial review",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Where an applicant is refused access to information by a public institution"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "because the disclosure will be"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "(i) prejudicial to the security of the State, or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "injurious to the public interest, or for any other reason, the applicant may apply to the High Court for a judicial review of the decision."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The application for judicial review shall be lodged within twenty-one days after refusal of the application."
+    }
+   ],
+   "order": 39,
+   "text": "Where an applicant is refused access to information by a public institution because the disclosure will be (i) prejudicial to the security of the State, or injurious to the public interest, or for any other reason, the applicant may apply to the High Court for a judicial review of the decision. The application for judicial review shall be lodged within twenty-one days after refusal of the application."
+  },
+  {
+   "eid": "sec_37",
+   "kind": "section",
+   "num": "37",
+   "heading": "Powers of the High Court",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "In addition to its powers under the Constitution, the High Court may, in respect of an application for judicial review under section 36,"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "require the relevant information under the control of the public institution to be produced before it for examination and scrutiny,"
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "enter and inspect premises occupied by the public institution concerned in the judicial"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "review,"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "require to see original documents, and"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "summon and examine on oath a person who the High Court considers may have information relevant to the judicial review The proceedings of the High Court shall be held in camera and the High Court may prohibit the publication of information relating to the proceedings."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The High Court shall not, in the course of a review, disclose to a party other than the representative of the public institution and the Attorney-General, information which is exempt from disclosure under, this Act."
+    }
+   ],
+   "order": 40,
+   "text": "In addition to its powers under the Constitution, the High Court may, in respect of an application for judicial review under section 36, require the relevant information under the control of the public institution to be produced before it for examination and scrutiny, enter and inspect premises occupied by the public institution concerned in the judicial review, require to see original documents, and summon and examine on oath a person who the High Court considers may have information relevant to the judicial review The proceedings of the High Court shall be held in camera and the High Court may prohibit the publication of information relating to the proceedings. The High Court shall not, in the course of a review, disclose to a party other than the representative of the public institution and the Attorney-General, information which is exempt from disclosure under, this Act."
+  },
+  {
+   "eid": "sec_38",
+   "kind": "section",
+   "num": "38",
+   "heading": "Ruling of the High Court",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The High Court may, after hearing the application and presentations made before it, make an appropriate order."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where the High Court orders that the applicant be given access to information, the High Court shall specify the period within which the access shall be given."
+    }
+   ],
+   "order": 41,
+   "text": "The High Court may, after hearing the application and presentations made before it, make an appropriate order. Where the High Court orders that the applicant be given access to information, the High Court shall specify the period within which the access shall be given."
+  },
+  {
+   "eid": "sec_39",
+   "kind": "section",
+   "num": "39",
+   "heading": "Appearance before the Commission",
+   "parent": "part_3",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "A person who applies for access to information, the public institution concerned and a person affected by any proceedings under this Act whether before a Minister or a Court, may"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "be represented by a lawyer; or"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "call an expert witness."
+    }
+   ],
+   "order": 42,
+   "text": "A person who applies for access to information, the public institution concerned and a person affected by any proceedings under this Act whether before a Minister or a Court, may be represented by a lawyer; or call an expert witness."
+  },
+  {
+   "eid": "part_4",
+   "kind": "part",
+   "num": null,
+   "heading": "Establishment of the Right to Information Commission",
+   "blocks": [],
+   "parent": null,
+   "order": 43,
+   "text": ""
+  },
+  {
+   "eid": "sec_40",
+   "kind": "section",
+   "num": "40",
+   "heading": "Establishment of the Commission",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "There is established by this Act a body corporate to be known as the Right to Information Commission."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "For the performance of its functions, the Commission may acquire and hold movable and immovable property, dispose of property and enter into a contract or any other related transaction."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "Where there is hindrance to the acquisition of immovable property, the property may be acquired for the Commission under the State Lands Act, 1962 (Act 125) and the cost shall be borne by the Commission."
+    }
+   ],
+   "order": 44,
+   "text": "There is established by this Act a body corporate to be known as the Right to Information Commission. For the performance of its functions, the Commission may acquire and hold movable and immovable property, dispose of property and enter into a contract or any other related transaction. Where there is hindrance to the acquisition of immovable property, the property may be acquired for the Commission under the State Lands Act, 1962 (Act 125) and the cost shall be borne by the Commission."
+  },
+  {
+   "eid": "sec_41",
+   "kind": "section",
+   "num": "41",
+   "heading": "Object of the Commission",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "The object of the Commission is to"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "promote,"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "monitor,"
+    },
+    {
+     "level": 1,
+     "label": "c",
+     "text": "protect, and"
+    },
+    {
+     "level": 1,
+     "label": "d",
+     "text": "enforce the right to information that is granted to a person under paragraph (f) of clause (1) of article 21 of the Constitution and the provisions of this Act."
+    }
+   ],
+   "order": 45,
+   "text": "The object of the Commission is to promote, monitor, protect, and enforce the right to information that is granted to a person under paragraph (f) of clause (1) of article 21 of the Constitution and the provisions of this Act."
+  },
+  {
+   "eid": "sec_42",
+   "kind": "section",
+   "num": "42",
+   "heading": "Independence of the Commission",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Subject to the Constitution, the Commission shall be independent in the performance of the functions of the Commission."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The Commission shall not be subject to the direction or control of any person or authority in the performance of the functions of the Commission."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Commission shall through the Minister responsible for Finance, submit the budget of the Commission to Parliament for approval annually."
+    }
+   ],
+   "order": 46,
+   "text": "Subject to the Constitution, the Commission shall be independent in the performance of the functions of the Commission. The Commission shall not be subject to the direction or control of any person or authority in the performance of the functions of the Commission. The Commission shall through the Minister responsible for Finance, submit the budget of the Commission to Parliament for approval annually."
+  },
+  {
+   "eid": "sec_43",
+   "kind": "section",
+   "num": "43",
+   "heading": "Powers of the Commission",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Commission may determine the nature, process and undertakings necessary for the effective performance of its functions under this Act."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The Commission shall have the power to"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "resolve complaints through negotiation, conciliation, mediation or arbitration;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "determine the need for the nature and form of investigation required for the determination of a matter before the Commission;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "make any determination as the Commission considers just and equitable including issuing recommendations or penalties in matters before the Commission;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "dismiss an application for access to information if it considers the application to be frivolous or vexatious;"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "dismiss a complaint relating to an application for access to information by an applicant where the applicant has failed to comply with a provision of this Act;"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "require the production of information to which access has been refused on the basis of an exemption for the purpose of deciding whether it is an information exempt from disclosure;"
+    },
+    {
+     "level": 2,
+     "label": "g",
+     "text": "limit access to information by parties in terms of this Act;"
+    },
+    {
+     "level": 2,
+     "label": "h",
+     "text": "determine and issue general directions for the hearing of a matter including notice to parties;"
+    },
+    {
+     "level": 2,
+     "label": "i",
+     "text": "issue specific directions where sensitive matters relating to the State are concerned;"
+    },
+    {
+     "level": 2,
+     "label": "j",
+     "text": "issue specific directions in matters concerning confidential information, minors, or circumstances which the Commission considers appropriate for that action;"
+    },
+    {
+     "level": 2,
+     "label": "k",
+     "text": "decide on relating to the need for and the form of, issuing and serving of notices and communications;"
+    },
+    {
+     "level": 2,
+     "label": "l",
+     "text": "decide on issues of representation where necessary; and"
+    },
+    {
+     "level": 2,
+     "label": "m",
+     "text": "consider the needs of persons who wish to make protected disclosures, minors and vulnerable groups."
+    }
+   ],
+   "order": 47,
+   "text": "The Commission may determine the nature, process and undertakings necessary for the effective performance of its functions under this Act. The Commission shall have the power to resolve complaints through negotiation, conciliation, mediation or arbitration; determine the need for the nature and form of investigation required for the determination of a matter before the Commission; make any determination as the Commission considers just and equitable including issuing recommendations or penalties in matters before the Commission; dismiss an application for access to information if it considers the application to be frivolous or vexatious; dismiss a complaint relating to an application for access to information by an applicant where the applicant has failed to comply with a provision of this Act; require the production of information to which access has been refused on the basis of an exemption for the purpose of deciding whether it is an information exempt from disclosure; limit access to information by parties in terms of this Act; determine and issue general directions for the hearing of a matter including notice to parties; issue specific directions where sensitive matters relating to the State are concerned; issue specific directions in matters concerning confidential information, minors, or circumstances which the Commission considers appropriate for that action; decide on relating to the need for and the form of, issuing and serving of notices and communications; decide on issues of representation where necessary; and consider the needs of persons who wish to make protected disclosures, minors and vulnerable groups."
+  },
+  {
+   "eid": "sec_44",
+   "kind": "section",
+   "num": "44",
+   "heading": "Functions of the Commission",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "To achieve its object, the Commission shall"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "issue written orders requesting for the production of information;"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "examine, reproduce, take extracts from or hold information for unlimited periods, including information found in any premises entered pursuant to an inspection conducted by the Commission in the performance of the monitoring function of the Commission;"
+    },
+    {
+     "level": 1,
+     "label": "c",
+     "text": "take appropriate action that is necessary to enable the Commission resolve a complaint before it;"
+    },
+    {
+     "level": 1,
+     "label": "d",
+     "text": "conduct matters with as little technicality or formality and as expeditiously as possible;"
+    },
+    {
+     "level": 1,
+     "label": "e",
+     "text": "hold hearings in public unless it is considered inappropriate to do so;"
+    },
+    {
+     "level": 1,
+     "label": "f",
+     "text": "publish its findings, recommendations, orders, decisions and directives quarterly; and"
+    },
+    {
+     "level": 1,
+     "label": "g",
+     "text": "undertake any other action that the Commission considers necessary for the effective performance of its functions."
+    }
+   ],
+   "order": 48,
+   "text": "To achieve its object, the Commission shall issue written orders requesting for the production of information; examine, reproduce, take extracts from or hold information for unlimited periods, including information found in any premises entered pursuant to an inspection conducted by the Commission in the performance of the monitoring function of the Commission; take appropriate action that is necessary to enable the Commission resolve a complaint before it; conduct matters with as little technicality or formality and as expeditiously as possible; hold hearings in public unless it is considered inappropriate to do so; publish its findings, recommendations, orders, decisions and directives quarterly; and undertake any other action that the Commission considers necessary for the effective performance of its functions."
+  },
+  {
+   "eid": "sec_45",
+   "kind": "section",
+   "num": "45",
+   "heading": "Promotion of right to information",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Commission shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "promote and sustain awareness within the country, and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "in collaboration with other State institutions educate the public on the right to information."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "In promoting awareness of the right to information, the Commission shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "assess all implementation plans required to be submitted by public institutions to the Commission to ensure public institutions have clear obligations and processes which support awareness raising and education interventions at community level including disadvantaged groups;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "consult and collaborate with civil society organisations and interest groups;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "provide recommendations and guidelines to a public institution for internal training of personnel, and provide training on request;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "monitor internal training of staff within public institutions and issue notices for mandatory training where necessary;"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "assist an applicant and public institution on matters of interpretation of the Act;"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "develop the material that it considers necessary to advance promotion of access to information; and"
+    },
+    {
+     "level": 2,
+     "label": "g",
+     "text": "make public and widely disseminate its annual report."
+    }
+   ],
+   "order": 49,
+   "text": "The Commission shall promote and sustain awareness within the country, and in collaboration with other State institutions educate the public on the right to information. In promoting awareness of the right to information, the Commission shall assess all implementation plans required to be submitted by public institutions to the Commission to ensure public institutions have clear obligations and processes which support awareness raising and education interventions at community level including disadvantaged groups; consult and collaborate with civil society organisations and interest groups; provide recommendations and guidelines to a public institution for internal training of personnel, and provide training on request; monitor internal training of staff within public institutions and issue notices for mandatory training where necessary; assist an applicant and public institution on matters of interpretation of the Act; develop the material that it considers necessary to advance promotion of access to information; and make public and widely disseminate its annual report."
+  },
+  {
+   "eid": "sec_46",
+   "kind": "section",
+   "num": "46",
+   "heading": "Research and law reform",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Commission may conduct or cause to be conducted any research it considers necessary or appropriate for the attainment of the objects of this Act."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The Commission shall in its annual report to Parliament include a report covering reports of recommendations for any research [sic] and reform undertaken by the Commission."
+    }
+   ],
+   "order": 50,
+   "text": "The Commission may conduct or cause to be conducted any research it considers necessary or appropriate for the attainment of the objects of this Act. The Commission shall in its annual report to Parliament include a report covering reports of recommendations for any research [sic] and reform undertaken by the Commission."
+  },
+  {
+   "eid": "sec_47",
+   "kind": "section",
+   "num": "47",
+   "heading": "Monitoring powers of the Commission",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A public institution or a relevant private body shall provide the reports that are required under this Act to the Commission."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The Commission shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "monitor compliance by a public institution or a relevant private body with this Act;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "give reasonable notice to a public institution or a relevant private body before taking an action under subsection (4);"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "issue directives to a public institution or a relevant private body;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "monitor implementation of its directives; and"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "following public consultation, develop and publicise guidelines which detail the reporting requirements that apply to a public institution or a relevant private body."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The reporting requirements referred to in paragraph (e) of subsection (2) include the manner, means and time frames that apply to a public institution or a relevant private body."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "The Commission may, in the performance of its monitoring function,"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "conduct an inspection;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "undertake an investigation that the Commission considers appropriate in furtherance of the inspection;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "engage a public institution or a relevant private body;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "request a public institution or a relevant private body to provide to the Commission information to facilitate and enhance its monitoring activities;"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "issue an order compelling the provision of further information; and"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "access any information to undertake the monitoring."
+    },
+    {
+     "level": 1,
+     "label": "5",
+     "text": "Where a public institution or a relevant private body fails to comply with the notice issued by the Commission in paragraph (b) of subsection (2), the Commission may impose an administrative penalty that the Commission considers necessary."
+    }
+   ],
+   "order": 51,
+   "text": "A public institution or a relevant private body shall provide the reports that are required under this Act to the Commission. The Commission shall monitor compliance by a public institution or a relevant private body with this Act; give reasonable notice to a public institution or a relevant private body before taking an action under subsection (4); issue directives to a public institution or a relevant private body; monitor implementation of its directives; and following public consultation, develop and publicise guidelines which detail the reporting requirements that apply to a public institution or a relevant private body. The reporting requirements referred to in paragraph (e) of subsection (2) include the manner, means and time frames that apply to a public institution or a relevant private body. The Commission may, in the performance of its monitoring function, conduct an inspection; undertake an investigation that the Commission considers appropriate in furtherance of the inspection; engage a public institution or a relevant private body; request a public institution or a relevant private body to provide to the Commission information to facilitate and enhance its monitoring activities; issue an order compelling the provision of further information; and access any information to undertake the monitoring. Where a public institution or a relevant private body fails to comply with the notice issued by the Commission in paragraph (b) of subsection (2), the Commission may impose an administrative penalty that the Commission considers necessary."
+  },
+  {
+   "eid": "sec_48",
+   "kind": "section",
+   "num": "48",
+   "heading": "Governing body of the Commission",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The governing body of the Commission is a Board consisting of"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "a chairperson;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "one deputy chairperson;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "four other persons, two of whom are women; and"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "the Executive Secretary."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The members of the Board shall be appointed by the President in accordance with article 70 of the Constitution."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The President shall, in appointing a member of the Board, have regard to the expertise of the person."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "The Board shall ensure the proper and effective performance of the functions of the Commission."
+    },
+    {
+     "level": 1,
+     "label": "5",
+     "text": "The members of the Board shall take and subscribe to the Official Oath and Oath of Secrecy specified in the Schedule."
+    }
+   ],
+   "order": 52,
+   "text": "The governing body of the Commission is a Board consisting of a chairperson; one deputy chairperson; four other persons, two of whom are women; and the Executive Secretary. The members of the Board shall be appointed by the President in accordance with article 70 of the Constitution. The President shall, in appointing a member of the Board, have regard to the expertise of the person. The Board shall ensure the proper and effective performance of the functions of the Commission. The members of the Board shall take and subscribe to the Official Oath and Oath of Secrecy specified in the Schedule."
+  },
+  {
+   "eid": "sec_49",
+   "kind": "section",
+   "num": "49",
+   "heading": "Tenure of office of members of the Board of the Commission",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A member of the Board shall hold office for five years and is eligible for re-appointment for another term only."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "A member of the Board may, at any time, by notice in writing to the President resign from office."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Commission shall notify the President of vacancies which occur in the membership of the Board within two months of the occurrence of the vacancy."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "The President may, by a letter addressed to a member of the Board, terminate the appointment of that member where that member"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "is mentally or physically incapable of performing the functions and duties of the office;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "is declared insolvent;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "has engaged in gross misconduct or has been involved in actions that bring the Commission into disrepute;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "is convicted of a serious offence; or"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "is grossly incompetent."
+    },
+    {
+     "level": 1,
+     "label": "5",
+     "text": "The President shall not terminate the appointment of a member of the Board unless the President has caused to be investigated an allegation made against that member and the allegation has been proven."
+    }
+   ],
+   "order": 53,
+   "text": "A member of the Board shall hold office for five years and is eligible for re-appointment for another term only. A member of the Board may, at any time, by notice in writing to the President resign from office. The Commission shall notify the President of vacancies which occur in the membership of the Board within two months of the occurrence of the vacancy. The President may, by a letter addressed to a member of the Board, terminate the appointment of that member where that member is mentally or physically incapable of performing the functions and duties of the office; is declared insolvent; has engaged in gross misconduct or has been involved in actions that bring the Commission into disrepute; is convicted of a serious offence; or is grossly incompetent. The President shall not terminate the appointment of a member of the Board unless the President has caused to be investigated an allegation made against that member and the allegation has been proven."
+  },
+  {
+   "eid": "sec_50",
+   "kind": "section",
+   "num": "50",
+   "heading": "Meetings of the Board",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Board shall meet at least once every three months for the despatch of business at the time and in the places determined by the chairperson."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The chairperson shall at the request in writing of not less than five members of the Board convene an extraordinary meeting of the Board at the place and time determined by the chairperson."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The quorum at a meeting of the Board is five members."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "The chairperson shall preside at meetings of the Board and in the absence of the chairperson, the deputy chairperson shall preside and in the absence of the deputy chairperson, a member of the Board elected by the members present from among their number shall preside."
+    }
+   ],
+   "order": 54,
+   "text": "The Board shall meet at least once every three months for the despatch of business at the time and in the places determined by the chairperson. The chairperson shall at the request in writing of not less than five members of the Board convene an extraordinary meeting of the Board at the place and time determined by the chairperson. The quorum at a meeting of the Board is five members. The chairperson shall preside at meetings of the Board and in the absence of the chairperson, the deputy chairperson shall preside and in the absence of the deputy chairperson, a member of the Board elected by the members present from among their number shall preside."
+  },
+  {
+   "eid": "sec_51",
+   "kind": "section",
+   "num": "51",
+   "heading": "Disclosure of interest",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A member of the Board who has an interest in a matter for consideration shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "disclose the nature of the interest and the disclosure shall form part of the record of the consideration of the matter; and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "not participate in the deliberations of the Board in respect of the matter."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "A member ceases to be a member of the Board, if that member has an interest in a matter before the Board and fails to"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "disclose that interest; or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "recuse that member's self from the deliberations on the matter."
+    }
+   ],
+   "order": 55,
+   "text": "A member of the Board who has an interest in a matter for consideration shall disclose the nature of the interest and the disclosure shall form part of the record of the consideration of the matter; and not participate in the deliberations of the Board in respect of the matter. A member ceases to be a member of the Board, if that member has an interest in a matter before the Board and fails to disclose that interest; or recuse that member's self from the deliberations on the matter."
+  },
+  {
+   "eid": "sec_52",
+   "kind": "section",
+   "num": "52",
+   "heading": "Establishment of committees",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Board may, establish committees consisting of members of the Board or non-members or both to perform a function of the Board."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "A committee may be chaired by a member of the Board."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Board may assign to a committee a function determined by the Board but a committee composed of non-members is advisory only."
+    }
+   ],
+   "order": 56,
+   "text": "The Board may, establish committees consisting of members of the Board or non-members or both to perform a function of the Board. A committee may be chaired by a member of the Board. The Board may assign to a committee a function determined by the Board but a committee composed of non-members is advisory only."
+  },
+  {
+   "eid": "sec_53",
+   "kind": "section",
+   "num": "53",
+   "heading": "Allowances",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "Members of the Board and members of a committee of the Board shall be paid allowances approved by the Minister in consultation with the Minister responsible for Finance."
+    }
+   ],
+   "order": 57,
+   "text": "Members of the Board and members of a committee of the Board shall be paid allowances approved by the Minister in consultation with the Minister responsible for Finance."
+  },
+  {
+   "eid": "sec_54",
+   "kind": "section",
+   "num": "54",
+   "heading": "Limitation on outside work",
+   "parent": "part_4",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "A member of the Board shall not, while in office, occupy any office of profit or engage in any partisan political activity."
+    }
+   ],
+   "order": 58,
+   "text": "A member of the Board shall not, while in office, occupy any office of profit or engage in any partisan political activity."
+  },
+  {
+   "eid": "part_5",
+   "kind": "part",
+   "num": null,
+   "heading": "Administrative and financial provisions",
+   "blocks": [],
+   "parent": null,
+   "order": 59,
+   "text": ""
+  },
+  {
+   "eid": "sec_55",
+   "kind": "section",
+   "num": "55",
+   "heading": "Appointment of Executive Secretary",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Commission shall have an Executive Secretary."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The President shall, in accordance with article 195 of the Constitution appoint the Executive Secretary for the Commission."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Executive Secretary shall hold office on the terms and conditions specified in the letter of appointment."
+    }
+   ],
+   "order": 60,
+   "text": "The Commission shall have an Executive Secretary. The President shall, in accordance with article 195 of the Constitution appoint the Executive Secretary for the Commission. The Executive Secretary shall hold office on the terms and conditions specified in the letter of appointment."
+  },
+  {
+   "eid": "sec_56",
+   "kind": "section",
+   "num": "56",
+   "heading": "Functions of the Executive Secretary",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Executive Secretary"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "is responsible for the day to day administration of the Commission and is answerable to the Board in the performance of the functions under the Act; and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "shall perform any other function determined by the Board."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The Executive Secretary may delegate a function to an officer of the Commission but shall not be relieved of the ultimate responsibility for the performance of the delegated function."
+    }
+   ],
+   "order": 61,
+   "text": "The Executive Secretary is responsible for the day to day administration of the Commission and is answerable to the Board in the performance of the functions under the Act; and shall perform any other function determined by the Board. The Executive Secretary may delegate a function to an officer of the Commission but shall not be relieved of the ultimate responsibility for the performance of the delegated function."
+  },
+  {
+   "eid": "sec_57",
+   "kind": "section",
+   "num": "57",
+   "heading": "Appointment of other staff",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "The President may, in accordance with article 195 of the Constitution, appoint officers and other employees that are necessary for the effective implementation of the functions of the Commission."
+    }
+   ],
+   "order": 62,
+   "text": "The President may, in accordance with article 195 of the Constitution, appoint officers and other employees that are necessary for the effective implementation of the functions of the Commission."
+  },
+  {
+   "eid": "sec_58",
+   "kind": "section",
+   "num": "58",
+   "heading": "Secretary to the Board",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The President shall, in accordance with article 195 of the Constitution, appoint a Secretary to the Board."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The Secretary shall perform the functions directed by the Executive Secretary or the Board."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Secretary is, in the performance of functions, answerable to the Executive Secretary and the Board."
+    }
+   ],
+   "order": 63,
+   "text": "The President shall, in accordance with article 195 of the Constitution, appoint a Secretary to the Board. The Secretary shall perform the functions directed by the Executive Secretary or the Board. The Secretary is, in the performance of functions, answerable to the Executive Secretary and the Board."
+  },
+  {
+   "eid": "sec_59",
+   "kind": "section",
+   "num": "59",
+   "heading": "Engagement of expert",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "The Commission may engage the services of an expert for the purpose of exercising a power, duty or function under this Act."
+    }
+   ],
+   "order": 64,
+   "text": "The Commission may engage the services of an expert for the purpose of exercising a power, duty or function under this Act."
+  },
+  {
+   "eid": "sec_60",
+   "kind": "section",
+   "num": "60",
+   "heading": "Funds of the Commission",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "The funds of the Commission include"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "moneys approved by Parliament;"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "administrative penalties imposed by the Commission; and"
+    },
+    {
+     "level": 1,
+     "label": "c",
+     "text": "donations, gifts and grants."
+    }
+   ],
+   "order": 65,
+   "text": "The funds of the Commission include moneys approved by Parliament; administrative penalties imposed by the Commission; and donations, gifts and grants."
+  },
+  {
+   "eid": "sec_61",
+   "kind": "section",
+   "num": "61",
+   "heading": "Bank account",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "The moneys for the Commission shall be paid into a bank account opened for that purpose with the approval of the Controller and Accountant-General."
+    }
+   ],
+   "order": 66,
+   "text": "The moneys for the Commission shall be paid into a bank account opened for that purpose with the approval of the Controller and Accountant-General."
+  },
+  {
+   "eid": "sec_62",
+   "kind": "section",
+   "num": "62",
+   "heading": "Expenses of the Commission",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "The expenses of the Commission shall be paid from moneys provided for the Commission under section 60."
+    }
+   ],
+   "order": 67,
+   "text": "The expenses of the Commission shall be paid from moneys provided for the Commission under section 60."
+  },
+  {
+   "eid": "sec_63",
+   "kind": "section",
+   "num": "63",
+   "heading": "Accounts and audit",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Commission shall keep the books, records, returns and other documents relating to the accounts of the Commission in the form approved by the Auditor-General."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The Commission shall submit the accounts of the Commission to the Auditor-General for audit within six months after the end of the financial year."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Auditor-General shall, not later than six months, after the receipt of the accounts, audit the accounts and forward a copy of the audit report to the Commission and the Board."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "The financial year of the Commission shall be the same as the financial year of the Government."
+    }
+   ],
+   "order": 68,
+   "text": "The Commission shall keep the books, records, returns and other documents relating to the accounts of the Commission in the form approved by the Auditor-General. The Commission shall submit the accounts of the Commission to the Auditor-General for audit within six months after the end of the financial year. The Auditor-General shall, not later than six months, after the receipt of the accounts, audit the accounts and forward a copy of the audit report to the Commission and the Board. The financial year of the Commission shall be the same as the financial year of the Government."
+  },
+  {
+   "eid": "sec_64",
+   "kind": "section",
+   "num": "64",
+   "heading": "Annual report and other reports",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Commission shall within thirty days after the receipt of the audit report submit to the Minister an annual report covering the activities and the operations of the Commission for the year to which the report relates."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The annual report shall include the report of the Auditor-General."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Minister shall, within one month after the receipt of the annual report, submit the annual report to Parliament with a statement that the Minister considers necessary."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "The Commission shall also submit to the Minister any other report which the Minister may require in writing."
+    }
+   ],
+   "order": 69,
+   "text": "The Commission shall within thirty days after the receipt of the audit report submit to the Minister an annual report covering the activities and the operations of the Commission for the year to which the report relates. The annual report shall include the report of the Auditor-General. The Minister shall, within one month after the receipt of the annual report, submit the annual report to Parliament with a statement that the Minister considers necessary. The Commission shall also submit to the Minister any other report which the Minister may require in writing."
+  },
+  {
+   "eid": "sec_65",
+   "kind": "section",
+   "num": "65",
+   "heading": "Application for review",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A person who is dissatisfied with a decision of a public institution or a relevant private body, may apply to the Commission for a review of the decision."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "An application to the Commission may be made orally or in writing."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "Where an application is made orally, the Commission, shall reduce the oral application into writing and provide a copy of the written record to the applicant."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "Where the applicant is illiterate and the application has been reduced into writing, the information officer at the commission shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "clearly and correctly read and explain the request to the understanding of the applicant in accordance with the Illiterates' Protection Act, 1912 (Cap 262);"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "cause a witness to endorse on the face of the request that \"the request was read to the applicant in the language the applicant understands and the applicant appeared to have understood the content of the request\" and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "ask the applicant to make a thumbprint or mark on the request."
+    }
+   ],
+   "order": 70,
+   "text": "A person who is dissatisfied with a decision of a public institution or a relevant private body, may apply to the Commission for a review of the decision. An application to the Commission may be made orally or in writing. Where an application is made orally, the Commission, shall reduce the oral application into writing and provide a copy of the written record to the applicant. Where the applicant is illiterate and the application has been reduced into writing, the information officer at the commission shall clearly and correctly read and explain the request to the understanding of the applicant in accordance with the Illiterates' Protection Act, 1912 (Cap 262); cause a witness to endorse on the face of the request that \"the request was read to the applicant in the language the applicant understands and the applicant appeared to have understood the content of the request\" and ask the applicant to make a thumbprint or mark on the request."
+  },
+  {
+   "eid": "sec_66",
+   "kind": "section",
+   "num": "66",
+   "heading": "Exhaustion of internal review procedure",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "Subject to subsections (1) and (2) of section 65, an application to"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "the Commission for a review of the decision of a public institution shall only be made to the Commission after the applicant has exhausted all rights of internal review offered by the public institution or relevant private body, or"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "the High Court for a review of the decision of a public institution shall only be made after the applicant has exhausted all rights of review by the Commission."
+    }
+   ],
+   "order": 71,
+   "text": "Subject to subsections (1) and (2) of section 65, an application to the Commission for a review of the decision of a public institution shall only be made to the Commission after the applicant has exhausted all rights of internal review offered by the public institution or relevant private body, or the High Court for a review of the decision of a public institution shall only be made after the applicant has exhausted all rights of review by the Commission."
+  },
+  {
+   "eid": "sec_67",
+   "kind": "section",
+   "num": "67",
+   "heading": "Direct access",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Despite section 66, a person may make an application to the Commission without exhausting the internal review procedure under this Act where"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the information requested is the personal information of the applicant and the initial request to a public institution or a relevant private body has been refused;"
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "(b) the information requested was previously in the public domain;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "the head of the public institution or the relevant private body is the information officer of that institution or body; or"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "the request for information is time bound. An applicant who requests access to information which is reasonably believed to be necessary to safeguard the life or liberty of a person may apply directly to the Commission for a review of the decision if that person"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "is refused access to the information; or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "receives no notice of the decision of the public institution or the relevant private body within"
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "forty-eight hours of the request. Where the Commission receives an application under subsection (2), the Commission may on an assessment of the facts"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "determine the matter summarily; or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "remit the application to the information officer to undertake further investigation before"
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "making a determination. A staff member or a public institution or a relevant private body, who wishes to report a wrongdoing under this Act, may contact the Commission without exhausting any applicable internal procedures."
+    }
+   ],
+   "order": 72,
+   "text": "Despite section 66, a person may make an application to the Commission without exhausting the internal review procedure under this Act where the information requested is the personal information of the applicant and the initial request to a public institution or a relevant private body has been refused; (b) the information requested was previously in the public domain; the head of the public institution or the relevant private body is the information officer of that institution or body; or the request for information is time bound. An applicant who requests access to information which is reasonably believed to be necessary to safeguard the life or liberty of a person may apply directly to the Commission for a review of the decision if that person is refused access to the information; or receives no notice of the decision of the public institution or the relevant private body within forty-eight hours of the request. Where the Commission receives an application under subsection (2), the Commission may on an assessment of the facts determine the matter summarily; or remit the application to the information officer to undertake further investigation before making a determination. A staff member or a public institution or a relevant private body, who wishes to report a wrongdoing under this Act, may contact the Commission without exhausting any applicable internal procedures."
+  },
+  {
+   "eid": "sec_68",
+   "kind": "section",
+   "num": "68",
+   "heading": "Right to make representations",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "In a matter before the Commission, reasonable opportunity shall be given to"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the applicant;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the head of the public institution or relevant private body concerned; and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "a third party, if the information requested contains third party information and the third party can be reasonably located."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The Commission shall uphold the right of the public to be present during a hearing except when, in the view of the Commission, the circumstances dictate that the hearing should be held in camera."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "With respect to any matter before it, the Commission may"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "summon witnesses, heads of organs of State, or any person where necessary;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "allow an interested party on application to join proceedings;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "provide assistance to an applicant where appropriate;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "allow a relevant person to participate in hearings through any medium that person chooses; or"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "administer oath and receive any evidence that it considers necessary under oath or on affidavit."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "The Commission shall have the power, rights and privileges of the High Court or a Justice of the High Court at a trial for"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "enforcing the attendance of witnesses and examining them on oath, affirmation or otherwise;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "compelling the production of documents; and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "issuing a commission or request to examine witnesses abroad."
+    }
+   ],
+   "order": 73,
+   "text": "In a matter before the Commission, reasonable opportunity shall be given to the applicant; the head of the public institution or relevant private body concerned; and a third party, if the information requested contains third party information and the third party can be reasonably located. The Commission shall uphold the right of the public to be present during a hearing except when, in the view of the Commission, the circumstances dictate that the hearing should be held in camera. With respect to any matter before it, the Commission may summon witnesses, heads of organs of State, or any person where necessary; allow an interested party on application to join proceedings; provide assistance to an applicant where appropriate; allow a relevant person to participate in hearings through any medium that person chooses; or administer oath and receive any evidence that it considers necessary under oath or on affidavit. The Commission shall have the power, rights and privileges of the High Court or a Justice of the High Court at a trial for enforcing the attendance of witnesses and examining them on oath, affirmation or otherwise; compelling the production of documents; and issuing a commission or request to examine witnesses abroad."
+  },
+  {
+   "eid": "sec_69",
+   "kind": "section",
+   "num": "69",
+   "heading": "Notices and communications",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Commission shall serve notice on all relevant parties of"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "its findings on"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "an investigation, or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "monitoring,"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "its summary findings,"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "an application,"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "a decision on a hearing, or"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "a referral to an appropriate Court, including a right of appeal."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where in the view of the Commission, service of the notice of the finding will cause prejudice as a result of the sensitive nature of the exempt information, the Commission shall amend the finding in the appropriate manner."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Commission may decide to dispense with notification where giving notice may"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "prejudice the conduct of an investigation of a breach or possible breach of the law;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "prejudice the enforcement or administration of the law;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "endanger the life or physical safety of a person;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "cause substantial prejudice to the commercial interests of a private individual or a private business; or"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "impair relations between Ghana and other States."
+    }
+   ],
+   "order": 74,
+   "text": "The Commission shall serve notice on all relevant parties of its findings on an investigation, or monitoring, its summary findings, an application, a decision on a hearing, or a referral to an appropriate Court, including a right of appeal. Where in the view of the Commission, service of the notice of the finding will cause prejudice as a result of the sensitive nature of the exempt information, the Commission shall amend the finding in the appropriate manner. The Commission may decide to dispense with notification where giving notice may prejudice the conduct of an investigation of a breach or possible breach of the law; prejudice the enforcement or administration of the law; endanger the life or physical safety of a person; cause substantial prejudice to the commercial interests of a private individual or a private business; or impair relations between Ghana and other States."
+  },
+  {
+   "eid": "sec_70",
+   "kind": "section",
+   "num": "70",
+   "heading": "Duty to assist Commission",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "A public institution, a relevant private body or an interested party shall assist the Commission in the course of an application or investigation."
+    }
+   ],
+   "order": 75,
+   "text": "A public institution, a relevant private body or an interested party shall assist the Commission in the course of an application or investigation."
+  },
+  {
+   "eid": "sec_71",
+   "kind": "section",
+   "num": "71",
+   "heading": "Orders, decisions and directives",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Commission shall issue binding orders or make recommendations on a matter before the Commission."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "A decision of the Commission may include"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "an affirmation of the decision of the information holder;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "a variation of the type of access originally granted or requested;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "setting aside the decision of the public institution or relevant private body;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "making a ruling;"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "requiring the public institution or relevant private body to take the steps that are necessary to ensure that the public institution or relevant private body has complied with the obligations under this Act;"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "imposition of an administrative penalty against the public institution or relevant private body where the public institution or relevant private body fails to comply with an obligation under this Act;"
+    },
+    {
+     "level": 2,
+     "label": "g",
+     "text": "mandating negotiation, conciliation and arbitration for the purpose of the resolution of a complaint; or"
+    },
+    {
+     "level": 2,
+     "label": "h",
+     "text": "any other summary order it considers just and equitable."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Commission shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "produce a statement of facts, findings and reasoning for decisions on matters before it, and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "make a copy of the statement, findings and reasoning available to parties to the matter free"
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "of charge. The Commission may issue directives that the Commission considers necessary for the enforcement of its decisions."
+    }
+   ],
+   "order": 76,
+   "text": "The Commission shall issue binding orders or make recommendations on a matter before the Commission. A decision of the Commission may include an affirmation of the decision of the information holder; a variation of the type of access originally granted or requested; setting aside the decision of the public institution or relevant private body; making a ruling; requiring the public institution or relevant private body to take the steps that are necessary to ensure that the public institution or relevant private body has complied with the obligations under this Act; imposition of an administrative penalty against the public institution or relevant private body where the public institution or relevant private body fails to comply with an obligation under this Act; mandating negotiation, conciliation and arbitration for the purpose of the resolution of a complaint; or any other summary order it considers just and equitable. The Commission shall produce a statement of facts, findings and reasoning for decisions on matters before it, and make a copy of the statement, findings and reasoning available to parties to the matter free of charge. The Commission may issue directives that the Commission considers necessary for the enforcement of its decisions."
+  },
+  {
+   "eid": "sec_72",
+   "kind": "section",
+   "num": "72",
+   "heading": "Burden of proof",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Subject to subsection (3), the public institution or relevant private body shall bear the burden of proof."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Where the public institution or relevant private body refuses to grant access to information, that public institution or relevant private body shall be required to prove that"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the information requested is exempt from disclosure under this Act; and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "more harm would be caused by the release of the information to the applicant over and above"
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "the public interest in the release of the information. The applicant bears the burden of proof where"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "a request to a relevant private body is refused on the basis that the information requested does not assist in the exercise or protection of a right; or"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the applicant asserts that"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "the reproduction fee is not payable on the basis that the information requested is in the public interest; or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "the applicant is indigent."
+    }
+   ],
+   "order": 77,
+   "text": "Subject to subsection (3), the public institution or relevant private body shall bear the burden of proof. Where the public institution or relevant private body refuses to grant access to information, that public institution or relevant private body shall be required to prove that the information requested is exempt from disclosure under this Act; and more harm would be caused by the release of the information to the applicant over and above the public interest in the release of the information. The applicant bears the burden of proof where a request to a relevant private body is refused on the basis that the information requested does not assist in the exercise or protection of a right; or the applicant asserts that the reproduction fee is not payable on the basis that the information requested is in the public interest; or the applicant is indigent."
+  },
+  {
+   "eid": "sec_73",
+   "kind": "section",
+   "num": "73",
+   "heading": "Information officers",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "For the purposes of this Act, an information officer of a public institution or an officer designated as an information officer shall perform the functions assigned to an information officer under this Act."
+    }
+   ],
+   "order": 78,
+   "text": "For the purposes of this Act, an information officer of a public institution or an officer designated as an information officer shall perform the functions assigned to an information officer under this Act."
+  },
+  {
+   "eid": "sec_74",
+   "kind": "section",
+   "num": "74",
+   "heading": "Immunities",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "An information officer is not liable to any action, claim, suit or demand whether criminal or civil for an omission or action taken by that information officer who, in the course of duty provides information to an applicant or in compliance with the provisions of this Act."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The giving of information under this Act or the making of a decision to give information does not constitute, for the purposes of the law relating to defamation or breach of confidence, an authorisation or approval of the publication of the information by the person to whom information is given."
+    }
+   ],
+   "order": 79,
+   "text": "An information officer is not liable to any action, claim, suit or demand whether criminal or civil for an omission or action taken by that information officer who, in the course of duty provides information to an applicant or in compliance with the provisions of this Act. The giving of information under this Act or the making of a decision to give information does not constitute, for the purposes of the law relating to defamation or breach of confidence, an authorisation or approval of the publication of the information by the person to whom information is given."
+  },
+  {
+   "eid": "sec_75",
+   "kind": "section",
+   "num": "75",
+   "heading": "Fees and charges of public institution",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "An applicant seeking access to information under this Act shall pay the fee or charge approved by Parliament in accordance with the Fees and Charges (Miscellaneous Provisions) Act, 2009 (Act 793)."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "Despite subsection (1), a fee or charge shall not be payable for"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the reproduction of personal information of the applicant;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the reproduction of personal information of a person on whose behalf an application is made;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "the reproduction of information which is in the public interest;"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "information that should have been provided within the stipulated time under this Act;"
+    },
+    {
+     "level": 2,
+     "label": "e",
+     "text": "information to an applicant who is indigent;"
+    },
+    {
+     "level": 2,
+     "label": "f",
+     "text": "information to a person with disability;"
+    },
+    {
+     "level": 2,
+     "label": "g",
+     "text": "time spent by an information officer or information reviewing officer in reviewing the information requested;"
+    },
+    {
+     "level": 2,
+     "label": "h",
+     "text": "time spent by an information officer or information reviewing officer in examining whether the information requested is exempt information; or"
+    },
+    {
+     "level": 2,
+     "label": "i",
+     "text": "preparing the information for which access is to be provided."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "Where a request is made for information to be provided in a language other than the language in which the information is held, the information officer may request the applicant to pay the reasonable costs for translating the information into the language requested by the applicant."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "Where a request is made for a written transcript of the information held by a public institution, the information officer may request the applicant to pay the reasonable cost of the transcription."
+    },
+    {
+     "level": 1,
+     "label": "5",
+     "text": "Where a request is made for information to be provided in a medium or format in which the information is held, the information officer may request the applicant to pay the reasonable cost of media conversion of reformatting."
+    }
+   ],
+   "order": 80,
+   "text": "An applicant seeking access to information under this Act shall pay the fee or charge approved by Parliament in accordance with the Fees and Charges (Miscellaneous Provisions) Act, 2009 (Act 793). Despite subsection (1), a fee or charge shall not be payable for the reproduction of personal information of the applicant; the reproduction of personal information of a person on whose behalf an application is made; the reproduction of information which is in the public interest; information that should have been provided within the stipulated time under this Act; information to an applicant who is indigent; information to a person with disability; time spent by an information officer or information reviewing officer in reviewing the information requested; time spent by an information officer or information reviewing officer in examining whether the information requested is exempt information; or preparing the information for which access is to be provided. Where a request is made for information to be provided in a language other than the language in which the information is held, the information officer may request the applicant to pay the reasonable costs for translating the information into the language requested by the applicant. Where a request is made for a written transcript of the information held by a public institution, the information officer may request the applicant to pay the reasonable cost of the transcription. Where a request is made for information to be provided in a medium or format in which the information is held, the information officer may request the applicant to pay the reasonable cost of media conversion of reformatting."
+  },
+  {
+   "eid": "sec_76",
+   "kind": "section",
+   "num": "76",
+   "heading": "Retention of charges",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Subject to the Constitution, a public institution is authorised to retain charges received by that public institution under this Act."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The charges retained by the public institution under subsection (1), shall"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "only be used to defray expenses incurred by the public institution in the performance of functions under this Act; and"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "be paid into a bank account opened for the purpose with the approval of the Controller and Accountant-General."
+    }
+   ],
+   "order": 81,
+   "text": "Subject to the Constitution, a public institution is authorised to retain charges received by that public institution under this Act. The charges retained by the public institution under subsection (1), shall only be used to defray expenses incurred by the public institution in the performance of functions under this Act; and be paid into a bank account opened for the purpose with the approval of the Controller and Accountant-General."
+  },
+  {
+   "eid": "sec_77",
+   "kind": "section",
+   "num": "77",
+   "heading": "Annual reports by public institutions",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A public institution shall, within sixty days after the 31st of December each year, submit a written report on the activities of the public institution under this Act during the preceding year to the Commission."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The report shall include"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the number of applications for information during the reporting period;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the number of applications approved and the number rejected together with the reasons for the rejection;"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "the number of reviews requested, the number granted and the number dismissed together with reasons; and"
+    },
+    {
+     "level": 2,
+     "label": "d",
+     "text": "the number of applications to the Court for judicial review and the results of the reviews, if any."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The Minister may in writing request for any other information which the Minister considers necessary for the purposes of submitting a comprehensive report to Parliament."
+    },
+    {
+     "level": 1,
+     "label": "4",
+     "text": "The Minister shall by the 30th of June each year, lay before Parliament, an annual report on the activities of public institutions and the Commission in respect of the preceding year based on the annual reports of the public institutions."
+    }
+   ],
+   "order": 82,
+   "text": "A public institution shall, within sixty days after the 31st of December each year, submit a written report on the activities of the public institution under this Act during the preceding year to the Commission. The report shall include the number of applications for information during the reporting period; the number of applications approved and the number rejected together with the reasons for the rejection; the number of reviews requested, the number granted and the number dismissed together with reasons; and the number of applications to the Court for judicial review and the results of the reviews, if any. The Minister may in writing request for any other information which the Minister considers necessary for the purposes of submitting a comprehensive report to Parliament. The Minister shall by the 30th of June each year, lay before Parliament, an annual report on the activities of public institutions and the Commission in respect of the preceding year based on the annual reports of the public institutions."
+  },
+  {
+   "eid": "sec_78",
+   "kind": "section",
+   "num": "78",
+   "heading": "Limitation of period for information exempt from disclosure",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "Information classified as exempt information under sections 5 to 16 ceases to be exempt information on the expiry of thirty years calculated from the end of the calendar year in which the information came into existence."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "On the expiry of the period specified in subsection (1), a person may seek access to the information and the public institution which has custody of the information shall give access in accordance with the procedure established under this Act, except that where disclosure of the information will endanger the life or physical safety of an individual, public safety, national security, national economic interest and international relations with any other country the information shall not be disclosed."
+    }
+   ],
+   "order": 83,
+   "text": "Information classified as exempt information under sections 5 to 16 ceases to be exempt information on the expiry of thirty years calculated from the end of the calendar year in which the information came into existence. On the expiry of the period specified in subsection (1), a person may seek access to the information and the public institution which has custody of the information shall give access in accordance with the procedure established under this Act, except that where disclosure of the information will endanger the life or physical safety of an individual, public safety, national security, national economic interest and international relations with any other country the information shall not be disclosed."
+  },
+  {
+   "eid": "sec_79",
+   "kind": "section",
+   "num": "79",
+   "heading": "Information held by the national archives, museums and libraries",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "This Act does not apply to information held by the national archives, libraries and museums to which the public have access."
+    }
+   ],
+   "order": 84,
+   "text": "This Act does not apply to information held by the national archives, libraries and museums to which the public have access."
+  },
+  {
+   "eid": "sec_80",
+   "kind": "section",
+   "num": "80",
+   "heading": "Application of Act to existing and future information",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "This Act applies to information which came into existence before, or comes into existence after, the commencement of this Act."
+    }
+   ],
+   "order": 85,
+   "text": "This Act applies to information which came into existence before, or comes into existence after, the commencement of this Act."
+  },
+  {
+   "eid": "sec_81",
+   "kind": "section",
+   "num": "81",
+   "heading": "Offence of disclosure of exempt information",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "A person who willfully discloses information which is exempt from disclosure under this Act commits an offence and is liable on summary conviction to a fine of not less than two hundred and fifty penalty units and not more than five hundred penalty units or to a term of imprisonment of not less than six months and not more than three years or to both."
+    }
+   ],
+   "order": 86,
+   "text": "A person who willfully discloses information which is exempt from disclosure under this Act commits an offence and is liable on summary conviction to a fine of not less than two hundred and fifty penalty units and not more than five hundred penalty units or to a term of imprisonment of not less than six months and not more than three years or to both."
+  },
+  {
+   "eid": "sec_82",
+   "kind": "section",
+   "num": "82",
+   "heading": "Other offences",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "A failure or neglect by an information officer or other public officer to perform a function authorised by this Act where the occasion arises to perform that function constitutes a gross misconduct."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "A person who"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "seeks or gains access to the personal record of another person under false pretences,"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "willfully makes a false statement"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "to mislead any other person in order to gain access, or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "to gain access to information, or"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "with intent to deny right to information,"
+    },
+    {
+     "level": 3,
+     "label": "i",
+     "text": "destroys, damages, alters or conceals a document, or"
+    },
+    {
+     "level": 3,
+     "label": "ii",
+     "text": "makes a false entry in a document, commits an offence and is liable on summary conviction to a fine of not less than two hundred and fifty penalty units and not more than five hundred penalty units or to a term of imprisonment of not less than one year and not more than three years or to both the fine and the term of imprisonment."
+    }
+   ],
+   "order": 87,
+   "text": "A failure or neglect by an information officer or other public officer to perform a function authorised by this Act where the occasion arises to perform that function constitutes a gross misconduct. A person who seeks or gains access to the personal record of another person under false pretences, willfully makes a false statement to mislead any other person in order to gain access, or to gain access to information, or with intent to deny right to information, destroys, damages, alters or conceals a document, or makes a false entry in a document, commits an offence and is liable on summary conviction to a fine of not less than two hundred and fifty penalty units and not more than five hundred penalty units or to a term of imprisonment of not less than one year and not more than three years or to both the fine and the term of imprisonment."
+  },
+  {
+   "eid": "sec_83",
+   "kind": "section",
+   "num": "83",
+   "heading": "Regulations",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 1,
+     "label": "1",
+     "text": "The Minister may, in consultation with the Board, by legislative instrument, make Regulations"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "making it obligatory for public institutions and private organisations to maintain their records in good and accessible condition in order to facilitate access to information;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "for further procedures for access to information under this Act; and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "to provide for matters that are necessary to give full effect to this Act."
+    },
+    {
+     "level": 1,
+     "label": "2",
+     "text": "The Minister may, in consultation with the Board, by legislative instrument, extend the application of this Act to the private sector."
+    },
+    {
+     "level": 1,
+     "label": "3",
+     "text": "The legislative instrument made under subsection (1) shall specify"
+    },
+    {
+     "level": 2,
+     "label": "a",
+     "text": "the provision of the Act which shall apply to the private sector;"
+    },
+    {
+     "level": 2,
+     "label": "b",
+     "text": "the type of information to which access should be given; and"
+    },
+    {
+     "level": 2,
+     "label": "c",
+     "text": "the exemptions which shall apply to the private sector as they apply in the public sector."
+    }
+   ],
+   "order": 88,
+   "text": "The Minister may, in consultation with the Board, by legislative instrument, make Regulations making it obligatory for public institutions and private organisations to maintain their records in good and accessible condition in order to facilitate access to information; for further procedures for access to information under this Act; and to provide for matters that are necessary to give full effect to this Act. The Minister may, in consultation with the Board, by legislative instrument, extend the application of this Act to the private sector. The legislative instrument made under subsection (1) shall specify the provision of the Act which shall apply to the private sector; the type of information to which access should be given; and the exemptions which shall apply to the private sector as they apply in the public sector."
+  },
+  {
+   "eid": "sec_84",
+   "kind": "section",
+   "num": "84",
+   "heading": "Interpretation",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "In this Act, unless the context otherwise requires, \"access\" means right to information; \"access to information\" means the right to obtain information from a public institution; \"Attorney-General\" means the Attorney-General appointed under article 88 of the Constitution; \"Commission\" means the Right to Information Commission established under section 40 of this Act; \"contact details\" means the information by which an applicant and an information officer may be contacted for the purposes of obtaining or providing access to information under this Act; \"contractor\" means a person who has agreed to provide goods or services to another person under a set of agreed terms with that other person; \"Court\" means a court of competent jurisdiction; \"designated officer\" means an officer so designated for the purposes of this Act; \"exempt information\" means information which falls within any of the exemptions specified in sections 5 to 16; \"function\" includes powers and duties; \"Government\" means any authority by which the executive authority of the Republic of Ghana is duly exercised; \"information\" includes recorded matter or material,"
+    },
+    {
+     "level": 1,
+     "label": "a",
+     "text": "regardless of form or medium,"
+    },
+    {
+     "level": 1,
+     "label": "b",
+     "text": "in the possession or under the control or custody of a public institution, and"
+    },
+    {
+     "level": 1,
+     "label": "c",
+     "text": "whether or not it was created or made by a public institution and, in the case of a private body, relates to the performance of a public function; \"information officer\" includes the information officer of the public institution or the officer designated as an information officer to whom an application is made;' \"international organisation\" includes an organisation of States or Government of States or an organ of that organisation; \"Minister\" means the Minister responsible for Information; \"public institution\" includes a private institution or a private organisation that receives public resources or provides a, public function; \"relevant private body\" means a private body that the Minister may by legislative instrument add to the list of private bodies performing a public function; \"right to information\" means the right assigned to access information; \"State secret\" includes information considered confidential by the Government which if disclosed would be prejudicial to the security of the State or injurious to the public interest; and \"trade secret\" means a secret formula or technique, process, programme, device or product known and used to the advantage of only one manufacturer and the disclosure of which would cause significant economic loss to the owner or manufacturer."
+    }
+   ],
+   "order": 89,
+   "text": "In this Act, unless the context otherwise requires, \"access\" means right to information; \"access to information\" means the right to obtain information from a public institution; \"Attorney-General\" means the Attorney-General appointed under article 88 of the Constitution; \"Commission\" means the Right to Information Commission established under section 40 of this Act; \"contact details\" means the information by which an applicant and an information officer may be contacted for the purposes of obtaining or providing access to information under this Act; \"contractor\" means a person who has agreed to provide goods or services to another person under a set of agreed terms with that other person; \"Court\" means a court of competent jurisdiction; \"designated officer\" means an officer so designated for the purposes of this Act; \"exempt information\" means information which falls within any of the exemptions specified in sections 5 to 16; \"function\" includes powers and duties; \"Government\" means any authority by which the executive authority of the Republic of Ghana is duly exercised; \"information\" includes recorded matter or material, regardless of form or medium, in the possession or under the control or custody of a public institution, and whether or not it was created or made by a public institution and, in the case of a private body, relates to the performance of a public function; \"information officer\" includes the information officer of the public institution or the officer designated as an information officer to whom an application is made;' \"international organisation\" includes an organisation of States or Government of States or an organ of that organisation; \"Minister\" means the Minister responsible for Information; \"public institution\" includes a private institution or a private organisation that receives public resources or provides a, public function; \"relevant private body\" means a private body that the Minister may by legislative instrument add to the list of private bodies performing a public function; \"right to information\" means the right assigned to access information; \"State secret\" includes information considered confidential by the Government which if disclosed would be prejudicial to the security of the State or injurious to the public interest; and \"trade secret\" means a secret formula or technique, process, programme, device or product known and used to the advantage of only one manufacturer and the disclosure of which would cause significant economic loss to the owner or manufacturer."
+  },
+  {
+   "eid": "sec_85",
+   "kind": "section",
+   "num": "85",
+   "heading": "Application to and modification of existing enactments",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "Where an enactment in existence immediately before the coming into force of this Act, provides for the disclosure of information by a person or an authority, the disclosure of the information is subject to this Act."
+    }
+   ],
+   "order": 90,
+   "text": "Where an enactment in existence immediately before the coming into force of this Act, provides for the disclosure of information by a person or an authority, the disclosure of the information is subject to this Act."
+  },
+  {
+   "eid": "sec_86",
+   "kind": "section",
+   "num": "86",
+   "heading": "Commencement",
+   "parent": "part_5",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "This Act shall come into force at the commencement of the next financial year."
+    }
+   ],
+   "order": 91,
+   "text": "This Act shall come into force at the commencement of the next financial year."
+  },
+  {
+   "eid": "sch",
+   "kind": "schedule",
+   "num": null,
+   "heading": "Schedule",
+   "blocks": [],
+   "parent": null,
+   "order": 92,
+   "text": ""
+  },
+  {
+   "eid": "sch__part_A",
+   "kind": "section",
+   "num": "A",
+   "heading": "Official oath (Section 48(5))",
+   "parent": "sch",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "I, ____________________________ do (in the name of the Almighty God (swear) (solemnly affirm) that I will at all times well and truly serve the Republic of Ghana in the office of ________________________ and that I will uphold, preserve, protect and defend the Constitution of the Republic of Ghana as by law established (So help me God)."
+    }
+   ],
+   "order": 93,
+   "text": "I, ____________________________ do (in the name of the Almighty God (swear) (solemnly affirm) that I will at all times well and truly serve the Republic of Ghana in the office of ________________________ and that I will uphold, preserve, protect and defend the Constitution of the Republic of Ghana as by law established (So help me God)."
+  },
+  {
+   "eid": "sch__part_B",
+   "kind": "section",
+   "num": "B",
+   "heading": "Oath of secrecy (Section 48(5))",
+   "parent": "sch",
+   "blocks": [
+    {
+     "level": 0,
+     "label": null,
+     "text": "I __________________________________ holding the office of ______________________ do (in the name of the Almighty God swear / solemnly affirm) that I will not directly or indirectly communicate or reveal to any person any matter which shall be brought under my consideration or shall come to my knowledge in the discharge of my official duties except as may be required for the discharge of my official duties or as may be specially permitted by law. (So help me God). (To be sworn before the President or such other person as the President may designate)."
+    }
+   ],
+   "order": 94,
+   "text": "I __________________________________ holding the office of ______________________ do (in the name of the Almighty God swear / solemnly affirm) that I will not directly or indirectly communicate or reveal to any person any matter which shall be brought under my consideration or shall come to my knowledge in the discharge of my official duties except as may be required for the discharge of my official duties or as may be specially permitted by law. (So help me God). (To be sworn before the President or such other person as the President may designate)."
+  }
+ ]
+}

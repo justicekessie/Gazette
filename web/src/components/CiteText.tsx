@@ -1,9 +1,11 @@
-import { constitutionCitations } from "@/lib/law-cite";
+import { lawCitations } from "@/lib/law-cite";
 
-/** Text with its citations of the Constitution turned into links to the law library. */
-export function CiteText({ text, inside = false, linkTo = "/law/constitution" }: { text: string; inside?: boolean; linkTo?: string | null }) {
-  if (!linkTo) return <>{text}</>;
-  const parts = constitutionCitations(text, { inside });
-  if (parts.length === 1 && !parts[0].article) return <>{text}</>;
-  return <>{parts.map((p, i) => p.article ? <a key={i} className="cite-link" href={`${inside ? "" : linkTo}#art_${p.article}`} title={`Article ${p.article} of the Constitution`}>{p.text}</a> : <span key={i}>{p.text}</span>)}</>;
+/**
+ * Text with its citations of the Constitution and of Acts in the law library turned into links.
+ * `linkTo` is the Constitution's page (null when it is not published); `acts` maps published Acts' numbers to slugs.
+ */
+export function CiteText({ text, inside = false, linkTo = "/law/constitution", acts }: { text: string; inside?: boolean; linkTo?: string | null; acts?: Record<string, string> }) {
+  const parts = lawCitations(text, { inside, constitution: linkTo, acts });
+  if (parts.length === 1 && !parts[0].href) return <>{text}</>;
+  return <>{parts.map((p, i) => p.href ? <a key={i} className="cite-link" href={p.href} title={p.title}>{p.text}</a> : <span key={i}>{p.text}</span>)}</>;
 }

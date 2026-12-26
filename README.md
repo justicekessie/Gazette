@@ -144,9 +144,10 @@ The **Leadership dashboard** works on a phone too. It has a 2×2 grid of headlin
 
 ### Law library
 
-`/law` holds the laws of Ghana to read and cite, starting with the **Constitution of the Republic of Ghana, 1992** (as amended to 1996). Each text is imported from a named source with a fingerprint of the exact file used, waits for the Office of the Clerk to check it against the official print, and is published with the checker's name and date. Corrections are made openly and shown beside the text. Copies are unofficial: the authoritative text is the official print.
+`/law` holds the laws of Ghana to read and cite, starting with the **Constitution of the Republic of Ghana, 1992** (as amended to 1996) and two Acts. Each text is imported from a named source with a fingerprint of the exact file used, waits for the Office of the Clerk to check it against the official print, and is published with the checker's name and date. Corrections are made openly and shown beside the text. Copies are unofficial: the authoritative text is the official print.
 
 - `web/scripts/law/parse_constitute_pdf.py` turns the Constitute Project PDF into `web/data/law/constitution-1992.json` (needs `pdftotext` from poppler-utils).
+- `web/scripts/law/parse_act_pdf.py` does the same for Acts, with each source's settings in `web/scripts/law/acts.json`. The library has the **Data Protection Act, 2012 (Act 843)**, from the Data Protection Commission's published copy, and the **Right to Information Act, 2019 (Act 989)**, from Laws.Africa's CC BY 4.0 edition. Anything the import could not settle is listed in the version's note for the reviewer.
 - `npm run law:import` loads new data files for review; each Vercel build runs it, and a source already imported is skipped.
 - Citations such as "article 108 of the Constitution" in bills link to the article once the Constitution is published, and the legal editor can insert and check them.
 

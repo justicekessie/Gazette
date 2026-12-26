@@ -53,3 +53,28 @@ describe("The Constitution in the law library", () => {
     expect(hits.some((h) => h.eid === "art_108")).toBe(true);
   });
 });
+
+describe("Acts in the law library", () => {
+  const load = (f: string) => JSON.parse(readFileSync(f, "utf8")) as L.LawDoc;
+  const sections = (d: L.LawDoc) => d.provisions.filter((p) => p.kind === "section" && p.parent !== "sch").map((p) => Number(p.num));
+  it("has every section of the Data Protection Act, 2012 (Act 843)", () => {
+    const d = load("data/law/data-protection-act-2012.json");
+    expect(sections(d)).toEqual(Array.from({ length: 99 }, (_, i) => i + 1));
+    expect(d.provisions.filter((p) => p.kind === "part")).toHaveLength(12);
+    expect(d.provisions.find((p) => p.eid === "sec_17")!.blocks.map((b) => b.label)).toEqual([null, "a", "b", "c", "d", "e", "f", "g", "h"]);
+    expect(d.version.sourceNote).toMatch(/section 61/);
+  });
+  it("has every section of the Right to Information Act, 2019 (Act 989), including 83, and its Schedule", () => {
+    const d = load("data/law/right-to-information-act-2019.json");
+    expect(sections(d)).toEqual(Array.from({ length: 86 }, (_, i) => i + 1));
+    expect(d.provisions.find((p) => p.eid === "sec_83")!.heading).toBe("Regulations");
+    expect(d.provisions.filter((p) => p.parent === "sch").map((p) => p.num)).toEqual(["A", "B"]);
+  });
+  it("imports an Act for review like any other law", async () => {
+    const { versionId, created } = await L.importLaw(load("data/law/right-to-information-act-2019.json"));
+    expect(created).toBe(true);
+    await L.publishLawVersion(await user("clerk"), versionId, "Checked against the Government Gazette print.");
+    expect(await L.publishedActs()).toEqual({ "989": "right-to-information-act" });
+    expect((await L.searchLaw("right-to-information-act", "information officer")).length).toBeGreaterThan(0);
+  });
+});

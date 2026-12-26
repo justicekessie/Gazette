@@ -38,3 +38,48 @@ export function constitutionCitations(text: string, opts: { inside?: boolean } =
     return a;
   }, []);
 }
+
+export type LawSegment = { text: string; href?: string; title?: string };
+const SEC_RE = /\b(sections?)\s+(\d{1,3}(?:\s*\(\d+\))?(?:\s*\([a-z]{1,4}\))*(?:\s*(?:,|and|or|to)\s*\d{1,3}(?:\s*\(\d+\))?(?:\s*\([a-z]{1,4}\))*)*)\s+of\s+the\s+([A-Z][^()]{2,90}?,\s*\d{4})\s*\(Act\s+(\d{2,4})\)/g;
+const ACT_RE = /\(Act\s+(\d{2,4})\)/g;
+
+/**
+ * Citations of the Constitution and of Acts in the library, as links. `acts` maps an Act's number to its slug,
+ * for Acts that are published; `constitution` is the Constitution's page, or null when it is not published.
+ */
+export function lawCitations(text: string, opts: { inside?: boolean; constitution?: string | null; acts?: Record<string, string> } = {}): LawSegment[] {
+  // Mark every span to link, then cut the text at the marks.
+  const marks: { at: number; end: number; href: string; title: string }[] = [];
+  if (opts.constitution !== null) {
+    let pos = 0;
+    for (const seg of constitutionCitations(text, { inside: opts.inside })) {
+      if (seg.article) marks.push({ at: pos, end: pos + seg.text.length, href: `${opts.inside ? "" : opts.constitution ?? "/law/constitution"}#art_${seg.article}`, title: `Article ${seg.article} of the Constitution` });
+      pos += seg.text.length;
+    }
+  }
+  const acts = opts.acts ?? {};
+  for (const m of text.matchAll(SEC_RE)) {
+    const slug = acts[m[4]];
+    if (!slug) continue;
+    const numsAt = m.index! + m[0].indexOf(m[2], m[1].length);
+    for (const n of m[2].matchAll(/\(\d+\)|\([a-z]{1,4}\)|\d{1,3}/g)) {
+      if (n[0].startsWith("(")) continue;
+      marks.push({ at: numsAt + n.index!, end: numsAt + n.index! + n[0].length, href: `/law/${slug}#sec_${n[0]}`, title: `Section ${n[0]} of Act ${m[4]}` });
+    }
+  }
+  for (const m of text.matchAll(ACT_RE)) {
+    const slug = acts[m[1]];
+    if (slug) marks.push({ at: m.index! + 1, end: m.index! + m[0].length - 1, href: `/law/${slug}`, title: `Act ${m[1]} in the law library` });
+  }
+  marks.sort((a, b) => a.at - b.at);
+  const out: LawSegment[] = [];
+  let last = 0;
+  for (const k of marks) {
+    if (k.at < last) continue;
+    if (k.at > last) out.push({ text: text.slice(last, k.at) });
+    out.push({ text: text.slice(k.at, k.end), href: k.href, title: k.title });
+    last = k.end;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}

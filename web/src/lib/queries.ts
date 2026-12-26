@@ -143,6 +143,7 @@ export async function billView(slug: string, user: User | null) {
     aiAvailable: !!user && !!process.env.OPENAI_API_KEY && bill.track==="gazetted",
     // Citations of the Constitution link to the law library once its text is published.
     constitutionLinks: !!(await db.lawVersion.findFirst({ where: { status: "published", work: { slug: "constitution" } }, select: { id: true } })),
+    actLinks: await (await import("./services/law")).publishedActs(),
     plainSummary: summaries.bill,
     clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: summaries.clauses.get(c.key) ?? null })),
     notice: bill.gazetteNotice ? { number: bill.gazetteNotice.number, documentUrl: bill.gazetteNotice.documentUrl } : null,

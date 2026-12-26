@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth";
-import { canKeepLibrary, lawText, searchLaw, type LawBlock } from "@/lib/services/law";
+import { canKeepLibrary, lawText, publishedActs, searchLaw, type LawBlock } from "@/lib/services/law";
 import { CiteButton, CorrectText, PublishLaw } from "./LawTools";
 import { CiteText } from "@/components/CiteText";
 
@@ -21,24 +21,32 @@ export default async function LawReader({ params, searchParams }: { params: Prom
   const preview = keeper && sp.preview === "1";
   const law = await lawText(slug, { preview });
   if (!law) notFound();
+  // Citations link only to texts the public can read.
+  const [acts, constPublished] = await Promise.all([publishedActs(), lawText("constitution").then(Boolean)]);
+  const constLink = constPublished ? "/law/constitution" : null;
   const q = (sp.q ?? "").trim().slice(0, 100);
   const hits = q ? await searchLaw(slug, q, { preview }) : [];
   const pending = law.version.status === "pending";
   const isConst = law.work.kind === "constitution";
   const unit = (k: string) => (k === "section" ? "section" : "article");
-  const citeOf = (p: { kind: string; num: string | null; parent: string | null }) => p.kind === "article" ? `article ${p.num} of ${law.work.shortTitle}` : p.kind === "section" ? `section ${p.num} of the ${p.parent?.startsWith("sch_2") ? "Second" : "First"} Schedule to ${law.work.shortTitle}` : law.work.shortTitle;
+  const citeOf = (p: { kind: string; num: string | null; parent: string | null }) =>
+    p.kind === "article" ? `article ${p.num} of ${law.work.shortTitle}`
+    : p.kind === "section" && isConst ? `section ${p.num} of the ${p.parent?.startsWith("sch_2") ? "Second" : "First"} Schedule to ${law.work.shortTitle}`
+    : p.kind === "section" && p.parent === "sch" ? `Part ${p.num} of the Schedule to ${law.work.shortTitle}`
+    : p.kind === "section" ? `section ${p.num} of ${law.work.shortTitle}`
+    : law.work.shortTitle;
   const corrBy = new Map<string, typeof law.corrections>();
   for (const c of law.corrections) corrBy.set(c.eid, [...(corrBy.get(c.eid) ?? []), c]);
 
   // Contents: chapters (and schedules), their parts, and the articles under each.
-  const tops = law.provisions.filter((p) => ["preamble", "chapter", "schedule"].includes(p.kind));
+  const tops = law.provisions.filter((p) => ["preamble", "longtitle", "chapter", "schedule"].includes(p.kind) || (p.kind === "part" && !p.parent));
   const under = (eid: string) => law.provisions.filter((p) => p.parent === eid);
 
   const Blocks = ({ eid, blocks }: { eid: string; blocks: LawBlock[] }) => (
     <div className="lw-blocks">
       {blocks.map((b, i) => (
         <p key={i} id={b.label && b.level === 1 ? `${eid}__${b.label}` : undefined} className={`lw-b l${b.level}${b.label ? " lab" : ""}`}>
-          {b.label && <span className="lw-lab">({b.label})</span>}<span>{isConst ? <CiteText text={b.text} inside /> : b.text}</span>
+          {b.label && <span className="lw-lab">({b.label})</span>}<span>{isConst ? <CiteText text={b.text} inside acts={acts} /> : <CiteText text={b.text} linkTo={constLink} acts={acts} />}</span>
         </p>
       ))}
     </div>
@@ -52,7 +60,7 @@ export default async function LawReader({ params, searchParams }: { params: Prom
           <h1>{law.work.title}</h1>
           <p className="lw-asat">{law.version.asAtLabel} · <span className="lw-unofficial">Unofficial copy</span></p>
         </div>
-        {isConst && <div className="lw-seal" aria-hidden><span>Republic of Ghana</span><b>1992</b><span>Constitution</span></div>}
+        <div className="lw-seal" aria-hidden><span>Republic of Ghana</span><b>{isConst ? "1992" : law.work.citation.replace(/^Act\s*/, "")}</b><span>{isConst ? "Constitution" : "Act of Parliament"}</span></div>
       </header>
 
       {pending ? (
@@ -63,7 +71,7 @@ export default async function LawReader({ params, searchParams }: { params: Prom
             <p>Imported {fmt(law.version.importedAt)} from {law.version.sourceName}. {law.version.sourceNote} Fix any differences with “Correct text” on the article; each correction is kept and shown.</p>
             <p className="lw-prov"><a href={law.version.sourceUrl} rel="noreferrer">Source file ↗</a> · SHA-256 <code>{law.version.sourceSha256.slice(0, 16)}…</code> · {law.corrections.length} correction{law.corrections.length === 1 ? "" : "s"} so far</p>
           </div>
-          <PublishLaw slug={slug} versionId={law.version.id} />
+          <PublishLaw slug={slug} versionId={law.version.id} example={isConst ? "e.g. Checked in full against the official print of the 1992 Constitution as amended by the Constitution of the Republic of Ghana (Amendment) Act, 1996 (Act 527)." : `e.g. Checked in full against the Government Gazette print of the ${law.work.title}.`} />
         </section>
       ) : (
         <p className="lw-provline">Checked against the official print by {law.version.reviewedByName}{law.version.reviewedAt ? `, ${fmt(law.version.reviewedAt)}` : ""}{law.version.reviewNote ? `: “${law.version.reviewNote}”` : ""}. Source: <a href={law.version.sourceUrl} rel="noreferrer">{law.version.sourceName}</a>.{law.corrections.length ? ` ${law.corrections.length} correction${law.corrections.length === 1 ? "" : "s"} made against the official print, shown beside the text.` : ""}{keeper && <> <Link href={`/law/${slug}?preview=1`}>Review desk</Link></>}</p>
@@ -78,12 +86,12 @@ export default async function LawReader({ params, searchParams }: { params: Prom
           <nav>
             {tops.map((t) => {
               const kids = under(t.eid);
-              const label = t.kind === "preamble" ? "Preamble" : t.kind === "chapter" ? `Chapter ${t.num}` : t.heading?.split(".")[0];
-              const title = t.kind === "chapter" ? t.heading : t.kind === "schedule" ? t.heading?.split(". ").slice(1).join(". ") : "";
-              return t.kind === "preamble" ? <a key={t.eid} href={`#${t.eid}`} className="lw-toc-top">Preamble</a> : (
+              const label = t.kind === "chapter" ? `Chapter ${t.num}` : t.kind === "part" ? "" : t.kind === "schedule" && !isConst ? "Schedule" : t.heading?.split(".")[0];
+              const title = t.kind === "chapter" || t.kind === "part" ? t.heading : t.kind === "schedule" ? (isConst ? t.heading?.split(". ").slice(1).join(". ") : "") : "";
+              return t.kind === "preamble" || t.kind === "longtitle" ? <a key={t.eid} href={`#${t.eid}`} className="lw-toc-top">{t.kind === "preamble" ? "Preamble" : "Long title"}</a> : (
                 <details key={t.eid} className="lw-toc-ch">
                   <summary><span>{label}</span>{title}</summary>
-                  {kids.map((k) => k.kind === "part"
+                  {kids.map((k) => k.kind === "part" && isConst
                     ? <div key={k.eid} className="lw-toc-part"><a href={`#${k.eid}`}>Part {k.num}. {k.heading}</a>{under(k.eid).map((a) => <a key={a.eid} href={`#${a.eid}`} className="lw-toc-art"><b>{a.num}</b>{a.heading}</a>)}</div>
                     : <a key={k.eid} href={`#${k.eid}`} className="lw-toc-art"><b>{k.num}</b>{k.heading}</a>)}
                 </details>
@@ -98,26 +106,28 @@ export default async function LawReader({ params, searchParams }: { params: Prom
               <div className="lw-hits-h"><b>{hits.length} {hits.length === 1 ? "result" : "results"}</b> for “{q}” <Link href={`/law/${slug}${preview ? "?preview=1" : ""}`}>Clear</Link></div>
               {hits.map((h) => (
                 <a key={h.eid} href={`#${h.eid}`} className="lw-hit">
-                  <span>{h.kind === "preamble" ? "Preamble" : `${kindWord(h.kind)} ${h.num}`} · {h.heading}</span>
+                  <span>{h.kind === "preamble" ? "Preamble" : h.kind === "longtitle" ? "Long title" : `${kindWord(h.kind)} ${h.num}`} · {h.heading}</span>
                   {h.excerpt && <em>{h.excerpt.before}<mark>{h.excerpt.hit}</mark>{h.excerpt.after}</em>}
                 </a>
               ))}
             </section>
           )}
           {law.provisions.map((p) => {
-            if (p.kind === "chapter" || p.kind === "schedule") return (
+            if (p.kind === "chapter" || (p.kind === "schedule" && isConst)) return (
               <h2 key={p.eid} id={p.eid} className="lw-chapter"><span>{p.kind === "chapter" ? `Chapter ${p.num}` : p.heading?.split(". ")[0]}</span>{p.kind === "chapter" ? p.heading : p.heading?.split(". ").slice(1).join(". ")}</h2>
             );
+            if (p.kind === "schedule") return <h2 key={p.eid} id={p.eid} className="lw-chapter"><span>Schedule</span></h2>;
+            if (p.kind === "part" && !isConst) return <h3 key={p.eid} id={p.eid} className="lw-part lw-group">{p.heading}</h3>;
             if (p.kind === "part") return <h3 key={p.eid} id={p.eid} className="lw-part"><span>Part {p.num}</span>{p.heading}</h3>;
             const corr = corrBy.get(p.eid) ?? [];
             return (
               <section key={p.eid} id={p.eid} className={`lw-art ${p.kind}`}>
                 <header>
-                  {p.kind === "preamble" ? <h4>Preamble</h4> : <h4><span className="lw-num">{p.num}.</span>{p.heading}</h4>}
+                  {p.kind === "preamble" || p.kind === "longtitle" ? <h4>{p.kind === "preamble" ? "Preamble" : "Long title"}</h4> : <h4><span className="lw-num">{p.parent === "sch" ? `Part ${p.num}` : `${p.num}.`}</span>{p.heading}</h4>}
                   <span className="lw-art-tools">
                     <a href={`#${p.eid}`} className="lw-anchor" aria-label={`Link to ${unit(p.kind)} ${p.num ?? ""}`}>#</a>
                     <CiteButton cite={citeOf(p)} />
-                    {keeper && law.version.status !== "withdrawn" && <CorrectText slug={slug} versionId={law.version.id} eid={p.eid} title={p.kind === "preamble" ? "Preamble" : `${kindWord(p.kind)} ${p.num}`} blocks={p.blocks} />}
+                    {keeper && law.version.status !== "withdrawn" && <CorrectText slug={slug} versionId={law.version.id} eid={p.eid} title={p.kind === "preamble" ? "Preamble" : p.kind === "longtitle" ? "Long title" : `${kindWord(p.kind)} ${p.num}`} blocks={p.blocks} />}
                   </span>
                 </header>
                 <Blocks eid={p.eid} blocks={p.blocks} />

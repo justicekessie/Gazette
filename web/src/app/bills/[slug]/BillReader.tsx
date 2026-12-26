@@ -330,7 +330,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
                           onClick={() => select(c.key, { openSheet: true })} onKeyDown={(e) => e.key === "Enter" && select(c.key, { openSheet: true })}>
                           <div className="badges">{n > 0 && <span className="pill gold">{n} proposal{n > 1 ? "s" : ""}</span>}</div>
                           <h3 className="c-head"><span className="n">{c.num}.</span>{c.heading}</h3>
-                          <div className="c-text">{subsections(asGazetted ? c.gazettedText : c.text).filter((t, i) => !(i === 0 && new RegExp(`^\\s*${c.num}\\.?\\s*$`).test(t))).map((t, i) => <p key={i}><CiteText text={t} linkTo={view.constitutionLinks ? "/law/constitution" : null} /></p>)}</div>
+                          <div className="c-text">{subsections(asGazetted ? c.gazettedText : c.text).filter((t, i) => !(i === 0 && new RegExp(`^\\s*${c.num}\\.?\\s*$`).test(t))).map((t, i) => <p key={i}><CiteText text={t} linkTo={view.constitutionLinks ? "/law/constitution" : null} acts={view.actLinks} /></p>)}</div>
                           {/* Summaries describe the working draft; next to amended gazetted text they would mislead. */}
                           {plain && c.plain && !(asGazetted && c.text !== c.gazettedText) && (
                             <div className="plain"><Icon name="spark" size={14} /><span>

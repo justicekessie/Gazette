@@ -84,6 +84,8 @@ export async function correctLawText(u: User, input: { versionId: string; eid: s
 
 export async function libraryIndex(opts: { withPending?: boolean } = {}) {
   const works = await db.lawWork.findMany({ orderBy: [{ kind: "asc" }, { title: "asc" }], include: { versions: { orderBy: { importedAt: "desc" }, select: { id: true, status: true, asAtLabel: true, reviewedAt: true, importedAt: true, _count: { select: { provisions: true, corrections: true } } } } } });
+  // The Constitution first, then Acts by title.
+  works.sort((a, b) => (a.kind === "constitution" ? 0 : 1) - (b.kind === "constitution" ? 0 : 1) || a.title.localeCompare(b.title));
   return works
     .map((w) => ({ slug: w.slug, kind: w.kind, title: w.title, citation: w.citation, published: w.versions.find((v) => v.status === "published") ?? null, pending: w.versions.find((v) => v.status === "pending") ?? null }))
     .filter((w) => w.published || (opts.withPending && w.pending));
@@ -121,7 +123,7 @@ export async function searchLaw(slug: string, q: string, opts: { preview?: boole
     ?? await db.lawVersion.findFirst({ where: { workId: work.id, status: "published" } });
   if (!v) return [];
   const rows = await db.lawProvision.findMany({
-    where: { versionId: v.id, kind: { in: ["article", "section", "preamble"] }, OR: [{ text: { contains: term, mode: "insensitive" } }, { heading: { contains: term, mode: "insensitive" } }] },
+    where: { versionId: v.id, kind: { in: ["article", "section", "preamble", "longtitle"] }, OR: [{ text: { contains: term, mode: "insensitive" } }, { heading: { contains: term, mode: "insensitive" } }] },
     orderBy: { order: "asc" }, take: 60, select: { eid: true, kind: true, num: true, heading: true, text: true },
   });
   return rows.map((r) => {
@@ -138,4 +140,10 @@ export async function constitutionArticles() {
   if (!v) return [];
   const rows = await db.lawProvision.findMany({ where: { versionId: v.id, kind: "article" }, orderBy: { order: "asc" }, select: { num: true, heading: true } });
   return rows.map((r) => ({ num: r.num ?? "", heading: r.heading ?? "" }));
+}
+
+/** Published Acts by number ("843" → its slug), for linking citations such as "section 18 of … (Act 989)". */
+export async function publishedActs(): Promise<Record<string, string>> {
+  const works = await db.lawWork.findMany({ where: { kind: "act", versions: { some: { status: "published" } } }, select: { slug: true, citation: true } });
+  return Object.fromEntries(works.map((w) => [w.citation.replace(/^Act\s*/, ""), w.slug]));
 }

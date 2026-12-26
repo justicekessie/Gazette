@@ -12,7 +12,7 @@ export function CiteButton({ cite }: { cite: string }) {
   return <button type="button" className="lw-cite" onClick={() => navigator.clipboard?.writeText(cite).then(() => toast(`Copied: ${cite}`), () => toast("Copy failed", "info"))}>Copy citation</button>;
 }
 
-export function PublishLaw({ slug, versionId }: { slug: string; versionId: string }) {
+export function PublishLaw({ slug, versionId, example }: { slug: string; versionId: string; example: string }) {
   const router = useRouter(); const toast = useToast();
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
@@ -27,7 +27,7 @@ export function PublishLaw({ slug, versionId }: { slug: string; versionId: strin
   return (
     <div className="lw-pub">
       <label htmlFor="lw-note" className="lw-k">What you checked it against</label>
-      <textarea id="lw-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Checked in full against the official print of the 1992 Constitution as amended by the Constitution of the Republic of Ghana (Amendment) Act, 1996 (Act 527)." />
+      <textarea id="lw-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={example} />
       {error && <div className="err" role="alert">{error}</div>}
       <button type="button" className="btn primary" disabled={pending} onClick={go}>Publish for everyone to read</button>
     </div>
