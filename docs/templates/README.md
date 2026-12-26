@@ -9,6 +9,7 @@ tokens.
 |---|---|
 | `letterhead.css` | The stylesheet. Tokens carried over from `web/src/app/globals.css` |
 | `letterhead.html` | The template. Every block is a worked example of one part of the style |
+| `ghana-rule.svg` | One row of art: the sign-in skin reduced to outlines |
 
 ## Making a document
 
@@ -31,8 +32,20 @@ the first open needs a network connection; after that the browser caches them.
   Backgrounds and the stripe are set to print rather than drop out.
 - **Status pills** (`.state.built`, `.partial`, `.no`, `.stop`) matching the
   application's own pill colours.
+- **One row of art.** `ghana-rule.svg` takes the motifs from the sign-in and
+  registration skin (`web/public/ghana-skin.webp`) and draws them as outlines:
+  adinkra, atumpan drum, aben horn, Independence Arch, gyil, Golden Stool,
+  linguist staff, agogo bells and a leaf sprig. It repeats across the row and
+  scales to the sheet. First sheet only, between the letterhead and the title.
 - **A dark-mode desk.** The sheet stays paper in either theme; only the
   background around it darkens.
+
+## The name
+
+*Ghazette* is a distortion of *gazette*, with Ghana folded into the first
+syllable. The `.namenote` block states it once, under the masthead, for readers
+who meet the name cold. The repository, the application and the masthead all
+still read **Gazette**.
 
 ## Conventions
 

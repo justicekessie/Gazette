@@ -2,6 +2,8 @@
 
 **Read the bills. Shape the law.**
 
+*Ghazette* is a distortion of *gazette*, with Ghana folded into the first syllable.
+
 Gazette is a citizen legislative participation and collaborative drafting platform designed for the Parliament of Ghana. Any verified Ghanaian can read a gazetted bill and propose changes clause by clause. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into version-controlled change requests. The Office of the Clerk decides each change, and every decision comes with a public reason.
 
 > **Status:** working MVP in `web/` (demo data and a mock identity provider), plus the interactive prototype. All bills, people, organisations and figures shown are **fictional sample data**. This is not an official Parliament of Ghana service.

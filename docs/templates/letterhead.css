@@ -61,7 +61,7 @@ body{
 /* ---------- letterhead: first sheet only ---------- */
 .letterhead{
   display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap;
-  padding-bottom:16px; border-bottom:1px solid var(--line-strong); margin-bottom:26px;
+  padding-bottom:16px; border-bottom:1px solid var(--line-strong); margin-bottom:18px;
 }
 .brandline{display:flex; align-items:center; gap:12px}
 .brandline img{width:42px; height:42px; display:block; flex:none; mix-blend-mode:multiply}
@@ -72,6 +72,13 @@ body{
   letter-spacing:.06em; text-transform:uppercase;
 }
 .docmeta b{display:block; color:var(--brand-ink); font-weight:700}
+
+/* One row of art: the sign-in and registration skin reduced to outlines.
+   Sits between the letterhead and the title, on the first sheet. */
+.art-rule{
+  display:block; width:100%; height:auto; margin:0 0 24px; opacity:.62;
+  print-color-adjust:exact; -webkit-print-color-adjust:exact;
+}
 
 /* ---------- type ---------- */
 h1{
@@ -159,6 +166,9 @@ td.when{white-space:nowrap; color:var(--muted); width:7.5em}
 .sources{font:400 12px/1.6 var(--sans); columns:2; column-gap:30px; margin:12px 0 0; padding-left:18px}
 .sources li{margin-bottom:6px; break-inside:avoid}
 .disclaimer{font:400 11.5px/1.5 var(--sans); color:var(--muted); margin-top:14px; max-width:none}
+/* The name, explained once, where the masthead can be seen. */
+.namenote{font:400 11.5px/1.5 var(--sans); color:var(--faint); margin:0 0 20px; max-width:none}
+.namenote em{font-style:italic; color:var(--muted)}
 
 /* Screen-only controls (a copy button, a toolbar): hidden in print. */
 .screen-only{
