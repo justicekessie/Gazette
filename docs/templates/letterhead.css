@@ -1,5 +1,5 @@
 /*
- * Gazette letterhead — the house style for printed documents (briefs, letters,
+ * Ghazette letterhead — the house style for printed documents (briefs, letters,
  * submissions, memoranda). Tokens are carried over from web/src/app/globals.css
  * so a document and the application look like the same institution.
  *
@@ -61,7 +61,7 @@ body{
 /* ---------- letterhead: first sheet only ---------- */
 .letterhead{
   display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap;
-  padding-bottom:16px; border-bottom:1px solid var(--line-strong); margin-bottom:18px;
+  padding-bottom:16px; border-bottom:1px solid var(--line-strong); margin-bottom:26px;
 }
 .brandline{display:flex; align-items:center; gap:12px}
 .brandline img{width:42px; height:42px; display:block; flex:none; mix-blend-mode:multiply}
@@ -73,10 +73,11 @@ body{
 }
 .docmeta b{display:block; color:var(--brand-ink); font-weight:700}
 
-/* One row of art: the sign-in and registration skin reduced to outlines.
-   Sits between the letterhead and the title, on the first sheet. */
-.art-rule{
-  display:block; width:100%; height:auto; margin:0 0 24px; opacity:.62;
+/* One row of the sign-in and registration skin, cut from
+   web/public/ghana-skin.webp. Sits below the sources, at the end. */
+.art-row{
+  display:block; width:100%; height:auto; margin:26px 0 0;
+  border:1px solid var(--line); border-radius:6px;
   print-color-adjust:exact; -webkit-print-color-adjust:exact;
 }
 

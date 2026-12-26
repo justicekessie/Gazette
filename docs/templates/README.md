@@ -1,6 +1,6 @@
 # Document templates
 
-Gazette's house style for printed documents: briefs, letters, submissions and
+Ghazette's house style for printed documents: briefs, letters, submissions and
 memoranda. A document made from this template and the application look like the
 same institution, because both read their colours and faces from the same
 tokens.
@@ -9,7 +9,7 @@ tokens.
 |---|---|
 | `letterhead.css` | The stylesheet. Tokens carried over from `web/src/app/globals.css` |
 | `letterhead.html` | The template. Every block is a worked example of one part of the style |
-| `ghana-rule.svg` | One row of art: the sign-in skin reduced to outlines |
+| `ghana-row.webp` | One row of the sign-in skin, cut from `web/public/ghana-skin.webp` |
 
 ## Making a document
 
@@ -32,20 +32,22 @@ the first open needs a network connection; after that the browser caches them.
   Backgrounds and the stripe are set to print rather than drop out.
 - **Status pills** (`.state.built`, `.partial`, `.no`, `.stop`) matching the
   application's own pill colours.
-- **One row of art.** `ghana-rule.svg` takes the motifs from the sign-in and
-  registration skin (`web/public/ghana-skin.webp`) and draws them as outlines:
-  adinkra, atumpan drum, aben horn, Independence Arch, gyil, Golden Stool,
-  linguist staff, agogo bells and a leaf sprig. It repeats across the row and
-  scales to the sheet. First sheet only, between the letterhead and the title.
+- **One row of the skin.** `ghana-row.webp` is a horizontal cut of the sign-in
+  and registration artwork (`web/public/ghana-skin.webp`): atumpan drums, the
+  Independence Arch, aben horns, adinkra and leaves. The cut is snapped to the
+  pattern's quietest rows, so as little as possible is sliced through. It goes
+  below the sources, as the last thing on the last sheet.
 - **A dark-mode desk.** The sheet stays paper in either theme; only the
   background around it darkens.
 
 ## The name
 
-*Ghazette* is a distortion of *gazette*, with Ghana folded into the first
-syllable. The `.namenote` block states it once, under the masthead, for readers
-who meet the name cold. The repository, the application and the masthead all
-still read **Gazette**.
+The application is **Ghazette**, a distortion of *gazette* with Ghana folded
+into the first syllable. The `.namenote` block states it once, under the
+masthead, for readers who meet the name cold.
+
+Lowercase *gazette* keeps its ordinary meaning: the official publication a bill
+appears in before it reaches Parliament. Do not rename that, or *gazetted*.
 
 ## Conventions
 

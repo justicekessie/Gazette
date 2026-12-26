@@ -1,10 +1,10 @@
-# Gazette
+# Ghazette
 
 **Read the bills. Shape the law.**
 
-*Ghazette* is a distortion of *gazette*, with Ghana folded into the first syllable.
+The name is a distortion of *gazette*, with Ghana folded into the first syllable. Lowercase *gazette* keeps its ordinary meaning: the publication a bill appears in before it reaches Parliament.
 
-Gazette is a citizen legislative participation and collaborative drafting platform designed for the Parliament of Ghana. Any verified Ghanaian can read a gazetted bill and propose changes clause by clause. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into version-controlled change requests. The Office of the Clerk decides each change, and every decision comes with a public reason.
+Ghazette is a citizen legislative participation and collaborative drafting platform designed for the Parliament of Ghana. Any verified Ghanaian can read a gazetted bill and propose changes clause by clause. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into version-controlled change requests. The Office of the Clerk decides each change, and every decision comes with a public reason.
 
 > **Status:** working MVP in `web/` (demo data and a mock identity provider), plus the interactive prototype. All bills, people, organisations and figures shown are **fictional sample data**. This is not an official Parliament of Ghana service.
 
@@ -16,9 +16,9 @@ Gazette is a citizen legislative participation and collaborative drafting platfo
 
 The Constitution requires a bill to be published in the Gazette before it is introduced in Parliament. That window exists so the public can engage, but today engagement relies on PDFs, letters and hearings in Accra. Input is hard to give, harder to process, and citizens rarely learn what happened to it.
 
-Gazette makes that window useful:
+Ghazette makes that window useful:
 
-| For | Gazette provides |
+| For | Ghazette provides |
 |---|---|
 | **Citizens** | A clean, searchable reader with plain-language and local-language summaries, and a 3-minute way to propose or support a change |
 | **CSOs and experts** | Formal memoranda and, when appointed, a seat in the Drafting Room |
@@ -29,7 +29,7 @@ Gazette makes that window useful:
 
 ## How it works
 
-Gazette follows GitHub's collaboration pattern, adapted for Parliament:
+Ghazette follows GitHub's collaboration pattern, adapted for Parliament:
 
 ```
  Anyone (verified)          Appointed contributors          Merge Panel (Clerk)          The House
@@ -180,4 +180,4 @@ This project is at concept stage. Feedback on the PRD and prototype from parliam
 
 ## Disclaimer
 
-Gazette is an independent concept. It is not affiliated with, endorsed by, or operated by the Parliament of Ghana, the National Identification Authority or any government body. Legal references in the documentation should be verified by qualified counsel.
+Ghazette is an independent concept. It is not affiliated with, endorsed by, or operated by the Parliament of Ghana, the National Identification Authority or any government body. Legal references in the documentation should be verified by qualified counsel.
