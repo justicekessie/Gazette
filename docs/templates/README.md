@@ -1,0 +1,53 @@
+# Document templates
+
+Gazette's house style for printed documents: briefs, letters, submissions and
+memoranda. A document made from this template and the application look like the
+same institution, because both read their colours and faces from the same
+tokens.
+
+| File | What it is |
+|---|---|
+| `letterhead.css` | The stylesheet. Tokens carried over from `web/src/app/globals.css` |
+| `letterhead.html` | The template. Every block is a worked example of one part of the style |
+
+## Making a document
+
+1. Copy `letterhead.html` and rename it for what you are writing.
+2. Replace the content and delete the blocks you do not need.
+3. Open it in a browser. Print, or save as PDF, for A4.
+
+No build step and no dependencies. The three fonts load from Google Fonts, so
+the first open needs a network connection; after that the browser caches them.
+
+## What the style gives you
+
+- **The Ghana stripe** across the top of every sheet, and under the `h1`.
+- **The masthead** in UnifrakturMaguntia, with the knot mark from
+  `web/public/gazette.png`. The template reaches it by relative path, so the
+  mark is never duplicated into this folder.
+- **Newsreader** for body text, the application's editorial face, and **Inter**
+  for tables, captions, notes and anything in small print.
+- **A4 print rules.** One `.sheet` is one page, with 14mm by 15mm margins.
+  Backgrounds and the stripe are set to print rather than drop out.
+- **Status pills** (`.state.built`, `.partial`, `.no`, `.stop`) matching the
+  application's own pill colours.
+- **A dark-mode desk.** The sheet stays paper in either theme; only the
+  background around it darkens.
+
+## Conventions
+
+- The letterhead block goes on the first sheet only. Later sheets start straight
+  into an `h2`.
+- Every sheet carries a `.foot` with the mark and a page number.
+- Anything the sender must replace before sending is wrapped in `.fill`, which
+  renders in gold and is hard to miss.
+- `.note` is for a caveat worth flagging. Used more than once or twice in a
+  document, it stops working.
+- Keep the independence disclaimer on any document that goes outside the
+  project.
+
+## Changing the style
+
+Edit `letterhead.css`, not the copies. If a token changes in
+`web/src/app/globals.css`, change it here too: the two files are kept in step by
+hand, not by a build.

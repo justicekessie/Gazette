@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<!--
+  Gazette letterhead template.
+
+  Copy this file, rename it for the document you are writing, replace the
+  content, and delete the blocks you do not need. Every block below is a worked
+  example of one part of the house style. See README.md in this folder.
+
+  Open it in a browser and print, or save as PDF, for an A4 document.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document title — Gazette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="letterhead.css">
+</head>
+<body>
+
+<!-- ============ SHEET 1: letterhead and opening ============ -->
+<article class="sheet">
+  <!-- The letterhead goes on the first sheet only. -->
+  <header class="letterhead">
+    <div class="brandline">
+      <img src="../../web/public/gazette.png" alt="">
+      <div>
+        <span class="masthead">Gazette</span>
+        <small>Read the bills. Shape the law.</small>
+      </div>
+    </div>
+    <div class="docmeta">
+      <b>Document kind</b>
+      1 January 2027
+    </div>
+  </header>
+
+  <h1>The document's title</h1>
+  <p class="lead">One or two sentences that state the document's point before any
+  section does: the decision asked for, the finding, or the request. A reader who
+  stops here should still know what this is.</p>
+
+  <h2>A section</h2>
+  <p>Body text is Newsreader, the application's editorial face. Paragraphs are
+  capped near 66 characters so lines stay readable on paper. Links use the
+  brand's ink green: <a href="https://example.org">a reference</a>.</p>
+  <ol>
+    <li><strong>A numbered point.</strong> Lead with the claim in bold, then the
+    reasoning in plain text. Markers take the brand green.</li>
+    <li><strong>A second point.</strong> Keep each to two or three sentences.</li>
+  </ol>
+
+  <h2>A table</h2>
+  <p>Tables use Inter with tabular figures, so columns of numbers line up.</p>
+  <table>
+    <caption>Caption, dated</caption>
+    <thead><tr><th scope="col">Item</th><th scope="col">State</th></tr></thead>
+    <tbody>
+      <tr><td>Something finished</td><td><span class="state built">Built</span></td></tr>
+      <tr><td>Something part-way</td><td><span class="state partial">In progress</span></td></tr>
+      <tr><td>Something not started</td><td><span class="state no">Not built</span></td></tr>
+      <tr><td>Something blocked</td><td><span class="state stop">Blocked</span></td></tr>
+    </tbody>
+  </table>
+
+  <p class="note">A flagged aside, in gold: a caveat, a condition, or something
+  to verify before the document is sent. Use it sparingly, or it stops being
+  noticed.</p>
+
+  <div class="foot">
+    <span class="mark"><img src="../../web/public/gazette.png" alt="">Gazette &middot; Document kind</span>
+    <span>Page 1 of 2</span>
+  </div>
+</article>
+
+<!-- ============ SHEET 2: a letter, sources, disclaimer ============ -->
+<article class="sheet">
+  <div style="display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap">
+    <h2>A letter or covering email</h2>
+    <button class="screen-only" id="copyLetter" type="button">Copy letter text</button>
+  </div>
+
+  <p class="subject"><span>Subject</span>The subject line, written as a claim rather than a label</p>
+
+  <div class="letter" id="letterBody">
+    <p>Dear <span class="fill">[name]</span>,</p>
+    <p>Open with what you are asking for and what you are not asking for. A
+    reader decides in the first two sentences whether to keep going.</p>
+    <p>Give the substance in the middle: what the thing is, why it is credible,
+    and what makes the timing right.</p>
+    <p>Close with the specific request and an easy next step.</p>
+    <p>With thanks,</p>
+    <p><span class="fill">[Your name]</span><br>
+       <span class="fill">[Role, Gazette]</span><br>
+       <span class="fill">[Contact details]</span></p>
+  </div>
+
+  <h2>Sources</h2>
+  <ul class="sources">
+    <li><a href="https://example.org/one">First source, named as its page names itself</a></li>
+    <li><a href="https://example.org/two">Second source</a></li>
+    <li><a href="https://example.org/three">Third source</a></li>
+    <li><a href="https://example.org/four">Fourth source</a></li>
+  </ul>
+
+  <p class="disclaimer">Gazette is an independent concept. It is not affiliated
+  with, endorsed by or operated by the Parliament of Ghana, the National
+  Identification Authority or any government body.</p>
+
+  <div class="foot">
+    <span class="mark"><img src="../../web/public/gazette.png" alt="">Gazette &middot; Document kind</span>
+    <span>Page 2 of 2</span>
+  </div>
+</article>
+
+<script>
+// Optional: copies the letter so it can be pasted into an email client.
+// Delete this block, and the button above, for a document that is only printed.
+const btn = document.getElementById('copyLetter');
+if (btn) {
+  btn.addEventListener('click', async () => {
+    const subject = document.querySelector('.subject')?.innerText.replace(/^Subject\s*/i, 'Subject: ') ?? '';
+    const body = document.getElementById('letterBody').innerText.trim();
+    try {
+      await navigator.clipboard.writeText(subject + '\n\n' + body);
+      btn.textContent = 'Copied';
+      btn.dataset.done = '1';
+    } catch {
+      btn.textContent = 'Select the text to copy';
+    }
+    setTimeout(() => { btn.textContent = 'Copy letter text'; delete btn.dataset.done; }, 2600);
+  });
+}
+</script>
+</body>
+</html>

@@ -165,6 +165,7 @@ The **Leadership dashboard** works on a phone too. It has a 2×2 grid of headlin
 ├── README.md
 ├── docs/
 │   ├── PRD.md              # Product requirements document
+│   ├── templates/          # Letterhead for printed briefs and letters (no build step)
 │   └── screenshots/        # Prototype screenshots
 ├── prototype/
 │   └── index.html          # Interactive prototype (single file, no build): the design reference
