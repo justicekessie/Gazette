@@ -1290,3 +1290,82 @@ model OpsLog {
   byName    String
   createdAt DateTime @default(now())
 }
+
+/// A law in the library: the Constitution, an Act. Its text lives in dated versions.
+model LawWork {
+  id         String       @id @default(cuid())
+  slug       String       @unique
+  /// constitution | act
+  kind       String
+  title      String
+  shortTitle String
+  citation   String
+  /// Akoma Ntoso work identifier, e.g. /akn/gh/act/1992/constitution
+  frbr       String       @unique
+  createdAt  DateTime     @default(now())
+  versions   LawVersion[]
+}
+
+/// One text of a law, as at a date, with where it came from and who checked it.
+/// Only a published version is shown to the public; an import waits for a librarian to check it against the official print.
+model LawVersion {
+  id             String          @id @default(cuid())
+  workId         String
+  work           LawWork         @relation(fields: [workId], references: [id], onDelete: Cascade)
+  asAtLabel      String
+  sourceName     String
+  sourceUrl      String
+  /// SHA-256 of the source file the text was taken from.
+  sourceSha256   String
+  sourceNote     String          @default("")
+  /// pending | published | withdrawn
+  status         String          @default("pending")
+  importedById   String?
+  importedAt     DateTime        @default(now())
+  reviewedById   String?
+  reviewedByName String?
+  reviewedAt     DateTime?
+  reviewNote     String?
+  provisions     LawProvision[]
+  corrections    LawCorrection[]
+
+  @@unique([workId, sourceSha256])
+}
+
+/// A part of a law's text: preamble, chapter, part, article, schedule or section.
+model LawProvision {
+  id        String     @id @default(cuid())
+  versionId String
+  version   LawVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  order     Int
+  /// Stable address within the law, e.g. art_108, chp_5__part_I
+  eid       String
+  kind      String
+  num       String?
+  heading   String?
+  parentEid String?
+  /// JSON array of { level, label, text }: the text, block by block, with (1)/(a)/(i) labels.
+  blocks    String
+  /// The text joined, for search.
+  text      String
+
+  @@unique([versionId, eid])
+  @@index([versionId, order])
+}
+
+/// A correction of the imported text against the official print, kept on the public record.
+model LawCorrection {
+  id         String     @id @default(cuid())
+  versionId  String
+  version    LawVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  eid        String
+  blockIndex Int
+  before     String
+  after      String
+  note       String
+  byId       String
+  byName     String
+  createdAt  DateTime   @default(now())
+
+  @@index([versionId, eid])
+}

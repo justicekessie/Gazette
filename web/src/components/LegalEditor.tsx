@@ -9,6 +9,8 @@ import { useFullScreen } from "./useFullScreen";
 import { crossReferences, definedTerms, nextMarker, numberingIssues, parseStructure } from "@/lib/legal-text";
 import { structuralChecks } from "@/lib/ai/rules";
 import { Diff } from "./Diff";
+import { constitutionArticlesAction } from "@/app/law-actions";
+import { constitutionCitations } from "@/lib/law-cite";
 
 type ClauseRef = { num: number; heading: string };
 
@@ -18,6 +20,9 @@ export function LegalEditor({ value, onChange, base, clauses = [], clauseNum, la
   const ta = useRef<HTMLTextAreaElement>(null);
   const [view, setView] = useState<"edit" | "structure" | "changes">("edit");
   const [full, setFull] = useFullScreen();
+  // The Constitution's articles, loaded the first time the citation menu is used (published text only).
+  const [articles, setArticles] = useState<{ num: string; heading: string }[] | null>(null);
+  const loadArticles = () => { if (articles === null) constitutionArticlesAction().then((r) => setArticles(r.ok ? r.data : [])); };
   const insert = (snippet: string, wrap = false) => {
     const el = ta.current; if (!el) return;
     const { selectionStart: a, selectionEnd: b } = el;
@@ -34,12 +39,16 @@ export function LegalEditor({ value, onChange, base, clauses = [], clauseNum, la
     const out: { level: "conflict" | "warning"; text: string }[] = [];
     for (const n of numberingIssues(pieces)) out.push({ level: "warning", text: `Numbering: ${n}.` });
     for (const r of crossReferences(value, clauses.map((c) => c.num))) if (!r.ok && clauses.length) out.push({ level: "conflict", text: `Section ${r.num} does not exist in this bill.` });
+    if (articles?.length) {
+      const known = new Set(articles.map((a) => a.num));
+      for (const c of constitutionCitations(value)) if (c.article && !known.has(c.article)) out.push({ level: "conflict", text: `The Constitution has no article ${c.article}.` });
+    }
     if (clauseNum && crossReferences(value, [clauseNum]).some((r) => r.num === clauseNum)) out.push({ level: "warning", text: `This clause refers to itself as section ${clauseNum}: write “this section”.` });
     if (value.trim().length >= 15)
       for (const f of structuralChecks({ billTitle: "", clauses: [], clauseKey: "", newText: value, references: [] }).filter((f) => f.title === "Drafting style"))
         out.push({ level: "warning", text: f.explanation });
     return out;
-  }, [pieces, value, clauses, clauseNum]);
+  }, [pieces, value, clauses, clauseNum, articles]);
   const terms = definedTerms(value);
   const indent = ["", "le-1", "le-2", "le-3"];
 
@@ -66,6 +75,10 @@ export function LegalEditor({ value, onChange, base, clauses = [], clauseNum, la
             {clauses.map((c) => <option key={c.num} value={c.num}>section {c.num} · {c.heading}</option>)}
           </select>
         )}
+        <select aria-label="Cite the Constitution" value="" onFocus={loadArticles} onMouseDown={loadArticles} onChange={(e) => { if (e.target.value) insert(`article ${e.target.value} of the Constitution`); }}>
+          <option value="">The Constitution…</option>
+          {articles === null ? <option disabled>Loading…</option> : articles.length ? articles.map((a) => <option key={a.num} value={a.num}>article {a.num} · {a.heading.toLowerCase()}</option>) : <option disabled>Not yet published in the law library</option>}
+        </select>
         <button type="button" onClick={() => insert("", true)} title="Mark the selected words as a defined term">“Defined term”</button>
         {full && (
           <span className="le-tabs" role="tablist" aria-label="View">

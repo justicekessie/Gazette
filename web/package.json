@@ -2,7 +2,7 @@
   "name": "gazette-web",
   "version": "0.1.0",
   "private": true,
-  "description": "Ghazette — citizen participation and collaborative drafting for gazetted bills",
+  "description": "Ghazette \u2014 citizen participation and collaborative drafting for gazetted bills",
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/with-db-env.mjs prisma generate && next build",
@@ -16,7 +16,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:reset": "tsx prisma/seed.ts --reset",
     "jobs:reminders": "tsx scripts/reminders.ts",
-    "postinstall": "node scripts/with-db-env.mjs prisma generate"
+    "postinstall": "node scripts/with-db-env.mjs prisma generate",
+    "law:import": "node scripts/with-db-env.mjs tsx scripts/law/import.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",

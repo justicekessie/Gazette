@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {maint.on && <div className="maint-banner" role="status">{maint.message}</div>}
           <TopBar user={user} demo={demo} />
           <main id="app">{children}</main>
-          <div className="footer-note"><Link href="/transparency">Moderation transparency report</Link> · <Link href="/record">Official record</Link> · <Link href="/rulings">Rulings</Link> · <Link href="/rules">Moderation rules</Link> · <Link href="/sittings">Order Paper</Link> · <Link href="/privacy">Privacy notice</Link>{demo && " · Demo · sample data · not an official service"}</div>
+          <div className="footer-note"><Link href="/transparency">Moderation transparency report</Link> · <Link href="/record">Official record</Link> · <Link href="/rulings">Rulings</Link> · <Link href="/rules">Moderation rules</Link> · <Link href="/sittings">Order Paper</Link> · <Link href="/law">Law library</Link> · <Link href="/privacy">Privacy notice</Link>{demo && " · Demo · sample data · not an official service"}</div>
         </Toaster>
       </body>
     </html>

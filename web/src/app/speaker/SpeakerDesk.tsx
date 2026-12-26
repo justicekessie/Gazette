@@ -36,7 +36,7 @@ function Decision({ r, onDone }: { r: Req; onDone: (m: string) => void }) {
         {r.status === "approved" ? <p className="sp-wait">You approved this on {r.decidedAt && fmtDate(r.decidedAt)}. Waiting for the Clerk to record the Gazette notice.</p>
           : !ready ? <p className="sp-wait">{r.clerkCheckedAt ? "Waiting for the Clerk to record the committee’s advice." : "Waiting for the Clerk to check the pack."}</p> : (
           <>
-            <span className="sp-k">The Chair’s determination</span>
+            <span className="sp-k">The Chair’s determination · <a href="/law/constitution#art_108" target="_blank" rel="noreferrer" className="sp-law">Read article 108 ↗</a></span>
             <div className="sp-108" role="radiogroup" aria-label="Article 108">
               <button type="button" role="radio" aria-checked={clear === "yes"} className={`sp-108-opt ok${clear === "yes" ? " on" : ""}`} onClick={() => setClear("yes")}><span aria-hidden>✓</span><b>No tax or charge on public funds</b><em>Article 108 is not engaged</em></button>
               <button type="button" role="radio" aria-checked={clear === "no"} className={`sp-108-opt bad${clear === "no" ? " on" : ""}`} onClick={() => setClear("no")}><span aria-hidden>✕</span><b>Offends Article 108</b><em>A private member cannot bring it</em></button>

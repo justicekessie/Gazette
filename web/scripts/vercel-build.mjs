@@ -5,6 +5,7 @@ const steps = [
   ["Prisma client generation", process.execPath, "scripts/with-db-env.mjs", "prisma", "generate"],
   ["Database migrations", process.execPath, "scripts/with-db-env.mjs", "prisma", "migrate", "deploy"],
   ["Demo data", "tsx", "prisma/seed.ts", "--on-deploy"],
+  ["Law library (imports new sources for review)", "tsx", "scripts/law/import.ts"],
   ["Next.js production build", "next", "build"],
   ["Administrator provisioning", "tsx", "scripts/bootstrap-admin.ts"],
 ];

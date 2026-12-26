@@ -142,6 +142,14 @@ The **Leadership dashboard** works on a phone too. It has a 2×2 grid of headlin
 | **Moderation** (`/moderation`, `/moderation/checks`) | Second-opinion sampling of decisions, sensitive mode per bill, takedown requests from authorities, shared reply templates, moderators' languages, and a prompt to take a break. Public, versioned rules at `/rules`. |
 | **Administration** (`/admin`) | Alerts; two-person role changes; data protection requests (30-day target); maintenance mode; daily anchors of the audit chain shown on `/record`; operations log. |
 
+### Law library
+
+`/law` holds the laws of Ghana to read and cite, starting with the **Constitution of the Republic of Ghana, 1992** (as amended to 1996). Each text is imported from a named source with a fingerprint of the exact file used, waits for the Office of the Clerk to check it against the official print, and is published with the checker's name and date. Corrections are made openly and shown beside the text. Copies are unofficial: the authoritative text is the official print.
+
+- `web/scripts/law/parse_constitute_pdf.py` turns the Constitute Project PDF into `web/data/law/constitution-1992.json` (needs `pdftotext` from poppler-utils).
+- `npm run law:import` loads new data files for review; each Vercel build runs it, and a source already imported is skipped.
+- Citations such as "article 108 of the Constitution" in bills link to the article once the Constitution is published, and the legal editor can insert and check them.
+
 Legal text is edited in a clause-aware editor (subsection markers, cross-references, defined terms, structure checks, tracked changes). Reports, rulings and statements use a document editor with templates and print to PDF.
 
 ## Documentation

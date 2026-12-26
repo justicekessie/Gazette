@@ -42,6 +42,7 @@ export async function TopBar({ user, demo }: { user: User | null; demo: boolean 
     { href: "/ideas", label: "Bill ideas", icon: "bulb" as const, match: ["/ideas"] },
     { href: "/insights", label: "Parliamentary record", icon: "chart" as const, match: ["/insights", "/record"] },
     { href: "/sittings", label: "Order Paper", icon: "calendar" as const, match: ["/sittings"] },
+    { href: "/law", label: "Law", icon: "book" as const, match: ["/law"] },
     { href: "/how", label: "How it works", icon: "info" as const, match: ["/how"] },
   ];
   const initials = (user?.fullName ?? "Ghazette Participant").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").slice(0, 2) || "GP";

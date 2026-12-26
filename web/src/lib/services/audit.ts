@@ -102,6 +102,7 @@ export const PUBLIC_ACTIONS = [
 const PUBLIC_FIELDS = ["as", "sitting", "from", "to", "occurredAt", "reference", "notice", "version", "label", "outcome", "opens", "closes", "clauses", "changed", "added", "removed", "status", "clause", "count"];
 
 export const ACTION_LABEL: Record<string, string> = {
+  "law.import": "Law imported for review", "law.publish": "Law published in the library", "law.correct": "Law text corrected against the official print",
   "maintenance.on": "Maintenance mode turned on", "maintenance.off": "Maintenance mode turned off", "rules.publish": "Moderation rules: new edition",
   "role.request": "Role change requested", "role.approve": "Role change approved", "role.reject": "Role change rejected",
   "data_request.open": "Data protection request received", "data_request.close": "Data protection request closed", "ops.record": "Operations log entry",
