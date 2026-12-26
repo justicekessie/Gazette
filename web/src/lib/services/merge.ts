@@ -58,7 +58,8 @@ export async function decideChangeRequest(user: User, input: DecisionInput) {
       await recordVersion(tx, cr.bill, version, cr.code, { clauseKey: cr.clause.key, oldText: cr.clause.text, newText: finalText });
       for (const l of cr.links) {
         const p = l.proposal;
-        const fully = (p.type === "amend" || p.type === "insert") && normaliseSpace(p.text) === finalText;
+        // An amendment is adopted in full when the clause now reads as proposed; an insertion, when the clause now contains it.
+        const fully = (p.type === "amend" && normaliseSpace(p.text) === finalText) || (p.type === "insert" && !!p.text && finalText.includes(normaliseSpace(p.text)));
         await tx.proposal.update({ where: { id: p.id }, data: { status: fully ? "adopted" : "partly_adopted", reply: reason } });
       }
     }

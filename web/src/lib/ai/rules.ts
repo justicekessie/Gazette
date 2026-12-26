@@ -95,7 +95,7 @@ export function okFlag(engine: "claude" | "rules"): CheckFlag {
     title: "No contradictions found",
     explanation: engine === "claude"
       ? "Checked against the rest of this Bill and the reference law library."
-      : "Rule-based checks found no broken references, style problems or conflicts. AI checks are not configured.",
+      : "Rule-based checks found no broken references, style problems or conflicts.",
     sources: [],
   };
 }

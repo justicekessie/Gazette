@@ -87,6 +87,16 @@ describe("proposals and support", () => {
 });
 
 describe("drafting and merge", () => {
+  it("counts an insertion as adopted in full when the clause now contains it", async () => {
+    const { b, citizen, drafter, clerk } = await setup();
+    const INSERTED = "(3) A fee waiver applies to schools and libraries.";
+    const p = await createProposal(citizen, { billSlug: b.slug, clauseKey: "s2", type: "insert", text: INSERTED, reason: "Schools cannot afford data fees at all." });
+    const before = (await db.clause.findFirstOrThrow({ where: { billId: b.id, key: "s2" } })).text;
+    const run = await runChecks(drafter, b.slug, "s2", `${before} ${INSERTED}`, { useAI: false });
+    const cr = await openChangeRequest(drafter, { billSlug: b.slug, clauseKey: "s2", newText: `${before} ${INSERTED}`, rationale: "Adds the waiver citizens asked for.", checkRunId: run.checkRunId, proposalIds: [p.id] });
+    await decideChangeRequest(clerk, { crCode: cr.code, outcome: "adopted", reason: "Adopted as proposed by a citizen." });
+    expect((await db.proposal.findUniqueOrThrow({ where: { id: p.id } })).status).toBe("adopted");
+  });
   it("runs the full flow: checks → change request → merge → new hash-chained version", async () => {
     const { b, citizen, drafter, clerk } = await setup();
     const p = await createProposal(citizen, { billSlug: b.slug, clauseKey: "s2", type: "amend", text: NEW_FEES, reason: "Open data should be free for everyone." });

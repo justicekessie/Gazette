@@ -60,7 +60,7 @@ export function MergePanel({ queue, userId, initialCode, asClerk, committees, vo
       if (!sitting) return toast("Enter the date of the committee sitting", "info");
       const r = await decide({ crCode: cr.code, outcome, reason, finalText, billSlug: cr.billSlug, sittingDate: sitting });
       if (!r.ok) return toast(r.error, "info");
-      toast(outcome === "not_adopted" ? `${cr.code} not adopted. ${fmtNum(r.data.supporters)} supporters will see the reason.` : `Merged into v${r.data.version}. ${fmtNum(r.data.supporters)} supporters will see the decision.`, outcome === "not_adopted" ? "x" : "merge");
+      toast(outcome === "not_adopted" ? `${cr.code} not adopted. ${fmtNum(r.data.supporters)} supporter${r.data.supporters === 1 ? "" : "s"} will see the reason.` : `Merged into v${r.data.version}. ${fmtNum(r.data.supporters)} supporter${r.data.supporters === 1 ? "" : "s"} will see the decision.`, outcome === "not_adopted" ? "x" : "merge");
       setTab("decided");
       router.refresh();
     });
@@ -186,7 +186,7 @@ export function MergePanel({ queue, userId, initialCode, asClerk, committees, vo
             <>
               <div className="sheet-head"><b>{cr.code} · evidence</b><button className="icon-btn sheet-x" onClick={() => setSheet(false)} aria-label="Close"><Icon name="x" /></button></div>
               <section className="dr-checks"><div className="dr-k"><Icon name="spark" size={12} /> Checks run by the drafter</div><Flags flags={cr.flags} engine={cr.checkEngine} model={cr.checkModel} /></section>
-              <div className="dr-k dr-k-row" style={{ marginTop: 20 }}><span>Citizen proposals it answers</span><span>{fmtNum(sup)} supporters</span></div>
+              <div className="dr-k dr-k-row" style={{ marginTop: 20 }}><span>Citizen proposals it answers</span><span>{fmtNum(sup)} supporter{sup === 1 ? "" : "s"}</span></div>
               <div className="dr-props">
                 {cr.linked.length ? cr.linked.map((p) => (
                   <article key={p.id} className="dr-prop">

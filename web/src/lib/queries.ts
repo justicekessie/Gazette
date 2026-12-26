@@ -125,6 +125,7 @@ export async function billView(slug: string, user: User | null) {
     moderation: await moderationStats(bill.id),
     slug: bill.slug, title: bill.title, summary: bill.summary, sponsor: bill.sponsor, committee: bill.committee,
     id: bill.id, stageKey: bill.stage, track: bill.track as "draft" | "gazetted",
+    assent: bill.assentedAt ? { at: bill.assentedAt.toISOString(), actNumber: bill.actNumber } : null,
     stages: stagesFor(bill.track).map((x) => x.label) as string[],
     draft: people ? {
       sponsors: people[0].map((x) => ({ name: x.name ?? x.user?.fullName ?? (x.user ? publicName(x.user) : "Sponsor"), role: x.role, constituency: x.user?.affiliations[0]?.detail ?? null, caucus: x.user?.affiliations[0]?.extra ?? null })),

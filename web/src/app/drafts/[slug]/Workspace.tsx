@@ -144,7 +144,7 @@ function ClauseCard({ w, c, first, last }: { w: W; c: Clause; first: boolean; la
     <div className="ws-clause" id={`c-${c.key}`}>
       <div className="row" style={{ gap: 8 }}>
         <span className="faint" style={{ fontSize: 11.5 }}>{c.part}</span>
-        {stats && <span className="pill blue" title="Public consultation">{stats.proposals} proposal{stats.proposals === 1 ? "" : "s"} · {stats.supporters} supporters</span>}
+        {stats && <span className="pill blue" title="Public consultation">{stats.proposals} proposal{stats.proposals === 1 ? "" : "s"} · {stats.supporters} supporter{stats.supporters === 1 ? "" : "s"}</span>}
         <span className="spacer" />
         {w.editable && sponsor && !mode && <>
           <button className="icon-btn" title="Move up" disabled={first || pending} onClick={() => act(() => moveClauseAction(w.slug, c.key, "up"))}>↑</button>
@@ -327,7 +327,7 @@ function ProposalResponse({ w, p }: { w: W; p: W["consultation"]["proposals"][nu
   const sponsor = w.role === "lead" || w.role === "co";
   return (
     <div className="ws-suggestion">
-      <div className="row" style={{ gap: 6 }}><span className="pill outline">Clause {p.clauseNum}</span><span className="pill">{cap(p.type)}</span><span className="faint" style={{ fontSize: 12 }}>{p.supportCount} supporters</span><span className="spacer" /><span className={`pill ${p.status === "under_review" ? "gold" : "green"}`}>{PROPOSAL_STATUS_LABEL[p.status] ?? p.status}</span></div>
+      <div className="row" style={{ gap: 6 }}><span className="pill outline">Clause {p.clauseNum}</span><span className="pill">{cap(p.type)}</span><span className="faint" style={{ fontSize: 12 }}>{p.supportCount} supporter{p.supportCount === 1 ? "" : "s"}</span><span className="spacer" /><span className={`pill ${p.status === "under_review" ? "gold" : "green"}`}>{PROPOSAL_STATUS_LABEL[p.status] ?? p.status}</span></div>
       {p.text && <div className="ptext">{p.text}</div>}
       <div style={{ fontSize: 12.5 }}>{p.reason}</div>
       {p.reply && <div className="faint" style={{ fontSize: 12.5, marginTop: 4 }}>Your response: {p.reply}</div>}

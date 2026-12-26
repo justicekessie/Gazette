@@ -214,7 +214,8 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
         <div className="bh-kicker">
           <Link href="/">Bills</Link><span aria-hidden>/</span>{view.draft ? "Drafts" : view.committee || "Before Parliament"}
           {!view.draft && <span className={`bh-status ${view.stageKey === "passed" || view.stageKey === "assent" ? "passed" : ""}`}>{view.stageKey === "passed" || view.stageKey === "assent"
-            ? <><b>Passed by Parliament.</b> {view.stageKey === "assent" ? "Gone for Presidential assent." : "The House has passed this bill."}</>
+            ? view.assent ? <><b>Now law.</b> Assented to on {new Date(view.assent.at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}{view.assent.actNumber ? ` as ${view.assent.actNumber}` : ""}.</>
+              : <><b>Passed by Parliament.</b> {view.stageKey === "assent" ? "Gone for Presidential assent." : "The House has passed this bill."}</>
             : <><b>Gazetted, before Parliament.</b> Changes now go through the committee.</>}</span>}
           {view.draft && <span className="bh-status draft"><b>Draft, not yet before Parliament.</b> Not gazetted or laid before the House.{view.draft.member && <> <Link href={`/drafts/${view.slug}`}>Open the drafting workspace</Link></>}</span>}
         </div>
@@ -411,7 +412,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
             <VotePanel key={`${clause.key}-${regionsOpen}`} initialRegions={regionsOpen} view={view} clauseKey={clause.key} signedIn={signedIn} verified={verified} isOfficial={isOfficial} onNeedAccess={() => needAccess(clause.key)} />
             {view.themes[clause.key]?.themes.length ? <ClauseThemes t={view.themes[clause.key]} /> : (
               <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
-                <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
+                <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporter{total === 1 ? "" : "s"} so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
             )}
             <div className="row"><b style={{ fontSize: 14 }}>{propCount} proposal{propCount === 1 ? "" : "s"}</b><span className="spacer" />
               <div className="sort"><button className={sort === "support" ? "on" : ""} onClick={() => setSort("support")}>Most supported</button><button className={sort === "new" ? "on" : ""} onClick={() => setSort("new")}>Newest</button></div></div>
