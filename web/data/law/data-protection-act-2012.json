@@ -11,8 +11,90 @@
   "asAtLabel": "As assented to on 10 May 2012",
   "sourceName": "Data Protection Commission of Ghana, “Data Protection Act, 2012 (Act 843)” (PDF)",
   "sourceUrl": "https://dataprotection.org.gh/wp-content/uploads/2025/05/Data-Protection-Act-2012-Act-843.pdf",
-  "sourceNote": "The Commission's published copy. Check in particular section 1, which has two subsections in this copy, and the Schedule, which the arrangement lists but this copy does not print. Points the import could not settle, to check against the print: section 61: the source prints the label (c) with no text after it; 25 words split across lines in the source were rejoined: con-sent → consent (section 20), con-troller → controller (section 20), con-nection → connection (section 25), pro-tection → protection (section 25), col-lection → collection (section 27), inac-curate → inaccurate (section 33), con-troller → controller (section 33), subsec-tion → subsection (section 35), identi-fied → identified (section 35), pro-vided → provided (section 36), accor-dance → accordance (section 37), process-ing → processing (section 37), as-sociation → association (section 37), associa-tion → association (section 37), contra-vention → contravention (section 42), de-fence → defence (section 43), control-ler → controller (section 45), appli-cant → applicant (section 47), of-fence → offence (section 57), speci-fied → specified (section 58), disclo-sure → disclosure (section 61), condi-tions → conditions (section 65), contra-vened → contravened (section 75), sub-section → subsection (section 80), rem-edies → remedies (section 90); 1 word split across lines kept its hyphen because the Act does not spell it whole elsewhere: unrea-sonably (section 37).",
-  "sourceSha256": "7f12c2730862086be27c0feafb19aaf13b8cc91be64354b2712fdf498661358c"
+  "sourceNote": "The Commission's published copy. Check in particular section 1, which has two subsections in this copy, and the Schedule, which the arrangement lists but this copy does not print.",
+  "sourceSha256": "7f12c2730862086be27c0feafb19aaf13b8cc91be64354b2712fdf498661358c",
+  "reviewNotes": [
+   {
+    "section": "61",
+    "text": "The source prints the label (c) with no text after it; text may be missing or misplaced here."
+   },
+   {
+    "section": "20",
+    "text": "Words split across lines in the source, rejoined: con-sent → consent, con-troller → controller."
+   },
+   {
+    "section": "25",
+    "text": "Words split across lines in the source, rejoined: con-nection → connection, pro-tection → protection."
+   },
+   {
+    "section": "27",
+    "text": "Words split across lines in the source, rejoined: col-lection → collection."
+   },
+   {
+    "section": "33",
+    "text": "Words split across lines in the source, rejoined: inac-curate → inaccurate, con-troller → controller."
+   },
+   {
+    "section": "35",
+    "text": "Words split across lines in the source, rejoined: subsec-tion → subsection, identi-fied → identified."
+   },
+   {
+    "section": "36",
+    "text": "Words split across lines in the source, rejoined: pro-vided → provided."
+   },
+   {
+    "section": "37",
+    "text": "Words split across lines in the source, rejoined: accor-dance → accordance, process-ing → processing, as-sociation → association, associa-tion → association."
+   },
+   {
+    "section": "42",
+    "text": "Words split across lines in the source, rejoined: contra-vention → contravention."
+   },
+   {
+    "section": "43",
+    "text": "Words split across lines in the source, rejoined: de-fence → defence."
+   },
+   {
+    "section": "45",
+    "text": "Words split across lines in the source, rejoined: control-ler → controller."
+   },
+   {
+    "section": "47",
+    "text": "Words split across lines in the source, rejoined: appli-cant → applicant."
+   },
+   {
+    "section": "57",
+    "text": "Words split across lines in the source, rejoined: of-fence → offence."
+   },
+   {
+    "section": "58",
+    "text": "Words split across lines in the source, rejoined: speci-fied → specified."
+   },
+   {
+    "section": "61",
+    "text": "Words split across lines in the source, rejoined: disclo-sure → disclosure."
+   },
+   {
+    "section": "65",
+    "text": "Words split across lines in the source, rejoined: condi-tions → conditions."
+   },
+   {
+    "section": "75",
+    "text": "Words split across lines in the source, rejoined: contra-vened → contravened."
+   },
+   {
+    "section": "80",
+    "text": "Words split across lines in the source, rejoined: sub-section → subsection."
+   },
+   {
+    "section": "90",
+    "text": "Words split across lines in the source, rejoined: rem-edies → remedies."
+   },
+   {
+    "section": "37",
+    "text": "Words split across lines that kept their hyphen (the Act never spells them whole): unrea-sonably."
+   }
+  ]
  },
  "provisions": [
   {

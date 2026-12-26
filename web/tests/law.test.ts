@@ -62,7 +62,7 @@ describe("Acts in the law library", () => {
     expect(sections(d)).toEqual(Array.from({ length: 99 }, (_, i) => i + 1));
     expect(d.provisions.filter((p) => p.kind === "part")).toHaveLength(12);
     expect(d.provisions.find((p) => p.eid === "sec_17")!.blocks.map((b) => b.label)).toEqual([null, "a", "b", "c", "d", "e", "f", "g", "h"]);
-    expect(d.version.sourceNote).toMatch(/section 61/);
+    expect(d.version.reviewNotes).toContainEqual(expect.objectContaining({ section: "61" }));
   });
   it("has every section of the Right to Information Act, 2019 (Act 989), including 83, and its Schedule", () => {
     const d = load("data/law/right-to-information-act-2019.json");
@@ -93,6 +93,16 @@ describe("The Office of the Special Prosecutor Act", () => {
     expect(s5.blocks.filter((b) => b.level === 2).slice(0, 9).map((b) => b.label)).toEqual(["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
     expect(d.version.sourceNote).toMatch(/OCR/);
   });
+  it("reads sub-paragraphs OCR printed as (1) and leaves no running heads in the text", () => {
+    const s13 = d.provisions.find((p) => p.eid === "sec_13")!;
+    expect(s13.blocks.map((b) => b.label).slice(0, 9)).toEqual(["1", "a", "b", "i", "ii", "c", "i", "ii", "d"]);
+    expect(d.provisions.some((p) => p.blocks.some((b) => /Prosecutor Act, 2017|Act 959/.test(b.text)))).toBe(false);
+  });
+  it("lists review points by section, and notes the page the scan repeats", () => {
+    const notes = d.version.reviewNotes!;
+    expect(notes.some((n) => n.section === null && /repeats a page/.test(n.text))).toBe(true);
+    expect(notes.filter((n) => n.section !== null).every((n) => Number(n.section) >= 1 && Number(n.section) <= 81)).toBe(true);
+  });
   it("lets a librarian correct a heading", async () => {
     const { versionId } = await L.importLaw(d);
     const clerk = await user("clerk");
@@ -112,5 +122,34 @@ describe("Re-reading a source", () => {
     expect((await L.lawText("right-to-information-act", { preview: true }))!.provisions.find((p) => p.eid === "sec_1")!.heading).toMatch(/re-read/);
     await L.correctLawText(await user("clerk"), { versionId, eid: "sec_1", blockIndex: 0, text: "A person has the right to information, subject to this Act.", note: "Testing the refresh rule." });
     expect(await L.importLaw(doc)).toMatchObject({ refreshed: false });
+  });
+});
+
+describe("The Public Procurement Act, as amended", () => {
+  const d = JSON.parse(readFileSync("data/law/public-procurement-act-2003.json", "utf8")) as L.LawDoc;
+  const secs = d.provisions.filter((p) => p.kind === "section" && p.parent !== "sch");
+  it("reaches section 99, keeps the sections Act 914 inserted, and its nine Parts", () => {
+    expect(secs.at(-1)!.num).toBe("99");
+    expect(secs.map((p) => p.num)).toEqual(expect.arrayContaining(["20A", "20G", "22A", "83A"]));
+    expect(d.provisions.filter((p) => p.kind === "part").map((p) => p.num)).toEqual(["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"]);
+  });
+  it("lists the sections it could not find, instead of hiding them", () => {
+    const missing = d.version.reviewNotes!.filter((n) => /was not found/.test(n.text)).map((n) => String(n.section));
+    for (const m of missing) expect(secs.some((p) => p.num === m)).toBe(false);
+  });
+  it("keeps the reprint's amendment notes, and points to the print for threshold tables", () => {
+    const s4 = d.provisions.find((p) => p.eid === "sec_4")!;
+    expect(s4.history).toContainEqual(expect.objectContaining({ text: expect.stringMatching(/substituted by section 3 .*Act 914/) }));
+    expect(d.provisions.find((p) => p.eid === "part_2")!.history![0]).toMatch(/This Part was substituted/);
+    expect(d.provisions.find((p) => p.eid === "sch__second")!.blocks[0].text).toMatch(/printed as a table/);
+  });
+  it("labels the sub-paragraphs of section 20A in order", () => {
+    expect(d.provisions.find((p) => p.eid === "sec_20A")!.blocks.map((b) => b.label)).toEqual(["1", "a", "b", "c", "d", "i", "ii", "2"]);
+  });
+  it("stores the notes when imported", async () => {
+    await L.importLaw(d);
+    const t = (await L.lawText("public-procurement-act", { preview: true }))!;
+    expect(t.provisions.find((p) => p.eid === "sec_4")!.history[0].text).toMatch(/Act 914/);
+    expect(t.version.reviewNotes.length).toBe(d.version.reviewNotes!.length);
   });
 });

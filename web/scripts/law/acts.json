@@ -73,5 +73,35 @@
       "Act 959 Oftice of the Special Prosecutor Act, 2017",
       "Act 959"
     ]
+  },
+  "public-procurement-act": {
+    "profile": "ocr-margin",
+    "partLines": true,
+    "footnotes": true,
+    "scheduleStart": "^\\W{0,3}FIRST SCHEDULE\\W*$",
+    "work": {
+      "slug": "public-procurement-act",
+      "kind": "act",
+      "title": "Public Procurement Act, 2003 (Act 663)",
+      "shortTitle": "the Public Procurement Act, 2003 (Act 663)",
+      "citation": "Act 663",
+      "frbr": "/akn/gh/act/2003/663"
+    },
+    "version": {
+      "asAtLabel": "As amended by the Public Procurement (Amendment) Act, 2016 (Act 914)",
+      "sourceName": "Public Procurement Authority, “Public Procurement (Amendment) Act, 2016 – Act 663 reprinted” (the Act as amended by Act 914, Ghana Publishing Company, Assembly Press, 2016), read by OCR",
+      "sourceUrl": "https://ekbc.lon1.cdn.digitaloceanspaces.com/ekbc/ppa-gov-gh/legacy/wp-content/uploads/2019/01/Public-Procurement-Amendment-Act-2016-ACT663_RePrinted.pdf",
+      "sourceNote": "The Authority's copy is a low-resolution scan of the reprint of Act 663 as amended by Act 914; the text was read from the page images by OCR (tesseract 5) and must be checked word for word against the print. The reprint marks each amendment with a footnote; OCR often reads those marks as stray characters stuck to a word (“Authority’is”, “sustainable*”), so look for them. Footnotes are kept as amendment notes under the section. This text does not include the Public Procurement (Amendment) Act, 2025 (Act 1139)."
+    },
+    "bodyStart": "BE IT ENACTED by Parliament as follows:",
+    "bodyEnd": "Date of Gazette notification",
+    "longTitle": [
+      "AN ACT to provide",
+      "DATE OF ASSENT"
+    ],
+    "runningHeads": [
+      "Act 914 The Public Procurement (Amendment) Act, 2016",
+      "The Public Procurement (Amendment) Act, 2016 Act 914"
+    ]
   }
 }

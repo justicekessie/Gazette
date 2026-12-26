@@ -3042,3 +3042,29 @@ table.vs td b{display:block;margin-bottom:6px}
 .am-lines .add{border-left:3px solid var(--brand);background:#e8f1ea}
 .am-lines .del{border-left:3px solid var(--red);background:var(--red-soft);text-decoration:line-through;text-decoration-color:rgba(180,35,24,.5)}
 .lw-group-wrap{scroll-margin-top:90px}.lw-group-tools{margin-left:10px;vertical-align:3px}.lw-group-wrap:hover .lw-group-tools{opacity:1}
+/* Review points: a compact checklist instead of a paragraph */
+.lw-review{align-items:start}
+.lw-review>div:first-child p{max-width:68ch}
+.lw-points{grid-column:1/-1;order:3;margin-top:4px;border-top:1px solid rgba(201,162,74,.35);padding-top:12px}
+.lw-points>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;color:#e9e3d3;font:500 14px/1.4 var(--sans)}
+.lw-points>summary::-webkit-details-marker{display:none}
+.lw-points>summary b{font:400 20px/1 var(--serif);color:#f4efe3}
+.lw-points>summary i{font-style:normal;margin-left:auto;font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gilt);border:1px solid rgba(201,162,74,.5);padding:6px 10px}
+.lw-points[open]>summary i{font-size:0}
+.lw-points[open]>summary i::after{content:"Hide";font-size:11px}
+.lw-points-gen{margin:12px 0 0;padding:10px 14px;background:rgba(201,162,74,.08);border-left:2px solid var(--gilt);list-style:none;font:14px/1.5 var(--sans)}
+.lw-points-list{list-style:none;margin:14px 0 0;padding:0;columns:2 420px;column-gap:28px;max-height:460px;overflow:auto}
+.lw-points-list>li{break-inside:avoid;display:grid;grid-template-columns:56px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid rgba(233,227,211,.1)}
+.lw-points-sec{font:500 15px/1.3 var(--serif);color:var(--gilt);text-decoration:none}
+a.lw-points-sec:hover{text-decoration:underline}
+.lw-points-list ul{margin:0;padding:0;list-style:none;font:13px/1.5 var(--sans);color:#d9d2c0}
+.lw-points-list ul li+li{margin-top:3px}
+.lw-flag{display:inline-block;margin-left:10px;padding:2px 7px;font:600 10px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#7a5a12;background:#f6ecd2;border:1px solid var(--gilt-soft);vertical-align:3px;cursor:help}
+/* Amendment notes from a consolidated reprint */
+.lw-group-num{display:block;font:600 11px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--gilt);margin-bottom:6px}
+.lw-hist{margin:2px 0 10px;padding:6px 0 6px 12px;border-left:2px solid var(--gilt-soft);font:italic 13.5px/1.5 var(--serif);color:#6b6252}
+.lw-hist p{margin:0}
+.lw-hist p+p{margin-top:2px}
+.lw-hist details summary{cursor:pointer;font:500 12px/1.6 var(--sans);font-style:normal;color:#8a7a55}
+.lw-hist details p{margin-top:2px}
+.lw-group-wrap .lw-hist{max-width:60ch;margin:0 auto 14px;text-align:left}

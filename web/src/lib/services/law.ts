@@ -13,8 +13,8 @@ import { createHash } from "node:crypto";
 export type LawBlock = { level: number; label: string | null; text: string };
 export type LawDoc = {
   work: { slug: string; kind: string; title: string; shortTitle: string; citation: string; frbr: string };
-  version: { asAtLabel: string; sourceName: string; sourceUrl: string; sourceSha256: string; sourceNote?: string };
-  provisions: { order: number; eid: string; kind: string; num?: string | null; heading?: string | null; parent?: string | null; blocks: LawBlock[]; text: string }[];
+  version: { asAtLabel: string; sourceName: string; sourceUrl: string; sourceSha256: string; sourceNote?: string; reviewNotes?: ReviewNote[] };
+  provisions: { order: number; eid: string; kind: string; num?: string | null; heading?: string | null; parent?: string | null; blocks: LawBlock[]; text: string; history?: LawHistory[] | string[] }[];
 };
 
 /** The Office of the Clerk keeps the library; administrators can too. */
@@ -29,15 +29,15 @@ export async function importLaw(doc: LawDoc, by?: User | null) {
     create: { ...doc.work },
     update: { title: doc.work.title, shortTitle: doc.work.shortTitle, citation: doc.work.citation },
   });
-  const contentSha256 = createHash("sha256").update(JSON.stringify(doc.provisions)).digest("hex");
+  const contentSha256 = createHash("sha256").update(JSON.stringify([doc.provisions, doc.version.sourceNote ?? "", doc.version.reviewNotes ?? []])).digest("hex");
   const existing = await db.lawVersion.findUnique({ where: { workId_sourceSha256: { workId: work.id, sourceSha256: doc.version.sourceSha256 } }, include: { _count: { select: { corrections: true } } } });
   if (existing) {
     // Same source, better parse: refresh a version nobody has published or corrected yet. Otherwise leave it.
     if (existing.contentSha256 !== contentSha256 && existing.status === "pending" && existing._count.corrections === 0) {
       await db.$transaction(async (tx) => {
         await tx.lawProvision.deleteMany({ where: { versionId: existing.id } });
-        await tx.lawProvision.createMany({ data: doc.provisions.map((p) => ({ versionId: existing.id, order: p.order, eid: p.eid, kind: p.kind, num: p.num ?? null, heading: p.heading ?? null, parentEid: p.parent ?? null, blocks: JSON.stringify(p.blocks), text: p.text })) });
-        await tx.lawVersion.update({ where: { id: existing.id }, data: { contentSha256, sourceNote: doc.version.sourceNote ?? "", asAtLabel: doc.version.asAtLabel, sourceName: doc.version.sourceName, sourceUrl: doc.version.sourceUrl } });
+        await tx.lawProvision.createMany({ data: doc.provisions.map((p) => ({ versionId: existing.id, order: p.order, eid: p.eid, kind: p.kind, num: p.num ?? null, heading: p.heading ?? null, parentEid: p.parent ?? null, blocks: JSON.stringify(p.blocks), text: p.text, history: historyOf(p.history) })) });
+        await tx.lawVersion.update({ where: { id: existing.id }, data: { contentSha256, sourceNote: doc.version.sourceNote ?? "", reviewNotes: JSON.stringify(doc.version.reviewNotes ?? []), asAtLabel: doc.version.asAtLabel, sourceName: doc.version.sourceName, sourceUrl: doc.version.sourceUrl } });
       }, { timeout: 60_000 });
       return { created: false, refreshed: true, versionId: existing.id, slug: work.slug };
     }
@@ -45,10 +45,10 @@ export async function importLaw(doc: LawDoc, by?: User | null) {
   }
   const version = await db.$transaction(async (tx) => {
     const v = await tx.lawVersion.create({
-      data: { workId: work.id, contentSha256, asAtLabel: doc.version.asAtLabel, sourceName: doc.version.sourceName, sourceUrl: doc.version.sourceUrl, sourceSha256: doc.version.sourceSha256, sourceNote: doc.version.sourceNote ?? "", importedById: by?.id ?? null },
+      data: { workId: work.id, contentSha256, reviewNotes: JSON.stringify(doc.version.reviewNotes ?? []), asAtLabel: doc.version.asAtLabel, sourceName: doc.version.sourceName, sourceUrl: doc.version.sourceUrl, sourceSha256: doc.version.sourceSha256, sourceNote: doc.version.sourceNote ?? "", importedById: by?.id ?? null },
     });
     await tx.lawProvision.createMany({
-      data: doc.provisions.map((p) => ({ versionId: v.id, order: p.order, eid: p.eid, kind: p.kind, num: p.num ?? null, heading: p.heading ?? null, parentEid: p.parent ?? null, blocks: JSON.stringify(p.blocks), text: p.text })),
+      data: doc.provisions.map((p) => ({ versionId: v.id, order: p.order, eid: p.eid, kind: p.kind, num: p.num ?? null, heading: p.heading ?? null, parentEid: p.parent ?? null, blocks: JSON.stringify(p.blocks), text: p.text, history: historyOf(p.history) })),
     });
     return v;
   }, { timeout: 60_000 });
@@ -120,12 +120,15 @@ export async function lawText(slug: string, opts: { preview?: boolean } = {}) {
   ]);
   return {
     work: { slug: work.slug, kind: work.kind, title: work.title, shortTitle: work.shortTitle, citation: work.citation, frbr: work.frbr },
-    version: { id: version.id, status: version.status, asAtLabel: version.asAtLabel, sourceName: version.sourceName, sourceUrl: version.sourceUrl, sourceSha256: version.sourceSha256, sourceNote: version.sourceNote, importedAt: version.importedAt.toISOString(), reviewedByName: version.reviewedByName, reviewedAt: version.reviewedAt?.toISOString() ?? null, reviewNote: version.reviewNote },
+    version: { id: version.id, status: version.status, asAtLabel: version.asAtLabel, sourceName: version.sourceName, sourceUrl: version.sourceUrl, sourceSha256: version.sourceSha256, sourceNote: version.sourceNote, reviewNotes: JSON.parse(version.reviewNotes) as ReviewNote[], importedAt: version.importedAt.toISOString(), reviewedByName: version.reviewedByName, reviewedAt: version.reviewedAt?.toISOString() ?? null, reviewNote: version.reviewNote },
     hasPublished: !!published,
-    provisions: rows.map((p) => ({ eid: p.eid, kind: p.kind, num: p.num, heading: p.heading, parent: p.parentEid, blocks: JSON.parse(p.blocks) as LawBlock[] })),
+    provisions: rows.map((p) => ({ eid: p.eid, kind: p.kind, num: p.num, heading: p.heading, parent: p.parentEid, blocks: JSON.parse(p.blocks) as LawBlock[], history: JSON.parse(p.history) as LawHistory[] })),
     corrections: corrections.map((c) => ({ eid: c.eid, blockIndex: c.blockIndex, before: c.before, after: c.after, note: c.note, by: c.byName, at: c.createdAt.toISOString() })),
   };
 }
+export type LawHistory = { text: string; page?: boolean };
+const historyOf = (h?: LawHistory[] | string[]) => JSON.stringify((h ?? []).map((x) => (typeof x === "string" ? { text: x, page: false } : x)));
+export type ReviewNote = { section: number | string | null; text: string };
 export type LawText = NonNullable<Awaited<ReturnType<typeof lawText>>>;
 
 /** Search a law's published text (or the text under review, for a librarian). */

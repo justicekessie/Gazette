@@ -1320,6 +1320,8 @@ model LawVersion {
   /// SHA-256 of the parsed provisions: a better parse of the same source replaces a version still waiting for review.
   contentSha256  String          @default("")
   sourceNote     String          @default("")
+  /// JSON [{section, text}]: points the import could not settle, for the reviewer to check against the print.
+  reviewNotes    String          @default("[]")
   /// pending | published | withdrawn
   status         String          @default("pending")
   importedById   String?
@@ -1350,6 +1352,9 @@ model LawProvision {
   blocks    String
   /// The text joined, for search.
   text      String
+  /// JSON [{text, page}]: amendment notes printed with this provision in a consolidated reprint ("page": printed
+  /// on the same page, not tied to this provision by its mark).
+  history   String @default("[]")
 
   @@unique([versionId, eid])
   @@index([versionId, order])
