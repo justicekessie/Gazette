@@ -5,7 +5,7 @@
   "description": "Ghazette — citizen participation and collaborative drafting for gazetted bills",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/with-db-env.mjs prisma generate && next build",
+    "build": "node scripts/with-db-env.mjs prisma generate && node scripts/migrate-on-deploy.mjs && next build",
     "vercel-build": "node scripts/vercel-build.mjs",
     "start": "next start",
     "lint": "tsc --noEmit",
