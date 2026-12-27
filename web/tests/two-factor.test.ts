@@ -105,7 +105,7 @@ describe("setup", () => {
     const clerk = await user("clerk");
     const t = await createSession(clerk.id);
     const s = await beginTwoFactorSetup(clerk.id);
-    expect(s.uri).toMatch(/^otpauth:\/\/totp\/Gazette%3A/);
+    expect(s.uri).toMatch(/^otpauth:\/\/totp\/Ghazette%3A/);
     expect(s.qr).toMatch(/^data:image\/png;base64,/);
     await expect(confirmTwoFactorSetup(clerk.id, "000000", sid(t))).rejects.toThrow(/not right/);
     const { recoveryCodes } = await confirmTwoFactorSetup(clerk.id, totpCode(await secretOf(clerk.id)), sid(t));

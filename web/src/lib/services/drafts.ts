@@ -539,3 +539,20 @@ export async function findCollaborators(user: User, slug: string, q: string) {
     label: u.affiliations.map((a) => (a.kind === "mp" ? `MP for ${a.detail}${a.extra ? ` (${a.extra})` : ""}` : a.kind === "cso" ? a.detail : `Expert: ${a.detail}`)).join(" · "),
   }));
 }
+
+/** Add a clause at the end of a draft bill: used to put an amendment drafted in the law library into a bill. */
+export async function appendDraftClause(sponsor: User, slug: string, input: { heading: string; text: string }) {
+  const { bill } = await asSponsor(sponsor, slug, db, { editable: true });
+  return db.$transaction(async (tx) => {
+    const last = await tx.clause.findFirst({ where: { billId: bill.id, NOT: { text: { startsWith: "[Omitted in version" } } }, orderBy: { order: "desc" } });
+    const key = await applyEdit(tx, bill, "insert", last?.key ?? null, { part: last?.part ?? "Part I", heading: input.heading, text: input.text });
+    await audit(sponsor.id, "draft.clause_insert", `bill:${bill.id}`, { clause: key }, tx);
+    return key;
+  });
+}
+
+/** The draft bills this person can add a clause to: sponsors only, and only while the text is editable. */
+export async function editableDrafts(user: User) {
+  const rows = await db.sponsorship.findMany({ where: { userId: user.id, acceptedAt: { not: null }, declinedAt: null, withdrawnAt: null, bill: { track: "draft", stage: { in: EDITABLE } } }, include: { bill: { select: { slug: true, title: true } } }, orderBy: { createdAt: "desc" } });
+  return rows.map((r) => ({ slug: r.bill.slug, title: r.bill.title }));
+}

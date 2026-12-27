@@ -1,0 +1,107 @@
+{
+  "data-protection-act": {
+    "profile": "margin-headings",
+    "work": {
+      "slug": "data-protection-act",
+      "kind": "act",
+      "title": "Data Protection Act, 2012 (Act 843)",
+      "shortTitle": "the Data Protection Act, 2012 (Act 843)",
+      "citation": "Act 843",
+      "frbr": "/akn/gh/act/2012/843"
+    },
+    "version": {
+      "asAtLabel": "As assented to on 10 May 2012",
+      "sourceName": "Data Protection Commission of Ghana, “Data Protection Act, 2012 (Act 843)” (PDF)",
+      "sourceUrl": "https://dataprotection.org.gh/wp-content/uploads/2025/05/Data-Protection-Act-2012-Act-843.pdf",
+      "sourceNote": "The Commission's published copy. Check in particular section 1, which has two subsections in this copy, and the Schedule, which the arrangement lists but this copy does not print."
+    },
+    "bodyStart": "PASSED by Parliament and assented to by the President:",
+    "bodyEnd": "Date of Gazette notification",
+    "longTitle": [
+      "AN ACT to establish",
+      "DATE OF ASSENT"
+    ]
+  },
+  "right-to-information-act": {
+    "profile": "inline-headings",
+    "work": {
+      "slug": "right-to-information-act",
+      "kind": "act",
+      "title": "Right to Information Act, 2019 (Act 989)",
+      "shortTitle": "the Right to Information Act, 2019 (Act 989)",
+      "citation": "Act 989",
+      "frbr": "/akn/gh/act/2019/989"
+    },
+    "version": {
+      "asAtLabel": "As at 24 May 2019 (Ghana Gazette 81); commenced 1 January 2020",
+      "sourceName": "Laws.Africa, “Right to Information Act, 2019 (Act 989 of 2019)”, PDF hosted by the Ghana Tertiary Education Commission",
+      "sourceUrl": "https://gtec.edu.gh/wp-content/uploads/2026/05/Right-to-Information-Act-2019.pdf",
+      "sourceNote": "Laws.Africa reproduces the Government Gazette with “minor typographical errors corrected”; its contents list omits section 83, which the body includes. Licensed CC BY 4.0; no copyright in the legislative text."
+    },
+    "bodyStart": "[This is the version of this document from",
+    "bodyEnd": null,
+    "longTitle": [
+      "AN ACT to provide",
+      null
+    ]
+  },
+  "office-of-the-special-prosecutor-act": {
+    "profile": "ocr-margin",
+    "work": {
+      "slug": "office-of-the-special-prosecutor-act",
+      "kind": "act",
+      "title": "Office of the Special Prosecutor Act, 2017 (Act 959)",
+      "shortTitle": "the Office of the Special Prosecutor Act, 2017 (Act 959)",
+      "citation": "Act 959",
+      "frbr": "/akn/gh/act/2017/959"
+    },
+    "version": {
+      "asAtLabel": "As assented to on 2 January 2018; Gazette notification 3 January 2018",
+      "sourceName": "Office of the Special Prosecutor, “act959.pdf” (scanned print of the Act, Ghana Publishing Company, Assembly Press), read by OCR",
+      "sourceUrl": "https://www.osp.gov.gh/media/Resources/act959.pdf",
+      "sourceNote": "The Office's copy is a scan of the Assembly Press print; the text was read from the page images by OCR (tesseract 5) and must be checked word for word against the print. In the Schedule, the dotted lines for names and offices were read as stray characters."
+    },
+    "bodyStart": "PASSED by Parliament and assented to by the President:",
+    "bodyEnd": "Date of Gazette notification",
+    "longTitle": [
+      "AN ACT to establish",
+      "DATEOF ASSENT"
+    ],
+    "runningHeads": [
+      "Office of the Special Prosecutor Act, 2017 Act 959",
+      "Act 959 Office of the Special Prosecutor Act, 2017",
+      "Act 959 Oftice of the Special Prosecutor Act, 2017",
+      "Act 959"
+    ]
+  },
+  "public-procurement-act": {
+    "profile": "ocr-margin",
+    "partLines": true,
+    "footnotes": true,
+    "scheduleStart": "^\\W{0,3}FIRST SCHEDULE\\W*$",
+    "work": {
+      "slug": "public-procurement-act",
+      "kind": "act",
+      "title": "Public Procurement Act, 2003 (Act 663)",
+      "shortTitle": "the Public Procurement Act, 2003 (Act 663)",
+      "citation": "Act 663",
+      "frbr": "/akn/gh/act/2003/663"
+    },
+    "version": {
+      "asAtLabel": "As amended by the Public Procurement (Amendment) Act, 2016 (Act 914)",
+      "sourceName": "Public Procurement Authority, “Public Procurement (Amendment) Act, 2016 – Act 663 reprinted” (the Act as amended by Act 914, Ghana Publishing Company, Assembly Press, 2016), read by OCR",
+      "sourceUrl": "https://ekbc.lon1.cdn.digitaloceanspaces.com/ekbc/ppa-gov-gh/legacy/wp-content/uploads/2019/01/Public-Procurement-Amendment-Act-2016-ACT663_RePrinted.pdf",
+      "sourceNote": "The Authority's copy is a low-resolution scan of the reprint of Act 663 as amended by Act 914; the text was read from the page images by OCR (tesseract 5) and must be checked word for word against the print. The reprint marks each amendment with a footnote; OCR often reads those marks as stray characters stuck to a word (“Authority’is”, “sustainable*”), so look for them. Footnotes are kept as amendment notes under the section. This text does not include the Public Procurement (Amendment) Act, 2025 (Act 1139)."
+    },
+    "bodyStart": "BE IT ENACTED by Parliament as follows:",
+    "bodyEnd": "Date of Gazette notification",
+    "longTitle": [
+      "AN ACT to provide",
+      "DATE OF ASSENT"
+    ],
+    "runningHeads": [
+      "Act 914 The Public Procurement (Amendment) Act, 2016",
+      "The Public Procurement (Amendment) Act, 2016 Act 914"
+    ]
+  }
+}

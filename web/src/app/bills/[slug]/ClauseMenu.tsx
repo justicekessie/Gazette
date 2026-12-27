@@ -1,15 +1,21 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-export interface MenuItem { key: string; label: string; hint?: string; emoji?: string; on?: boolean; disabled?: boolean; danger?: boolean; run: () => void }
+import { Icon, type IconName } from "@/components/Icon";
+
+export interface MenuItem { key: string; label: string; hint?: string; icon?: IconName; on?: boolean; disabled?: boolean; danger?: boolean; run: () => void }
 export type MenuSection = MenuItem[];
+/** What the card shows about the clause at the top. */
+export interface MenuClause { num: number; heading: string; total: number; split: { support: number; unsure: number; oppose: number } | null; note?: string }
+/** The three vote choices, shown side by side. */
+export interface MenuVote { key: string; label: string; on: boolean; disabled: boolean; run: () => void }
 
 /**
  * A small context menu at a screen position. Opens on right-click (or the keyboard's menu key, or
  * Shift+F10) on a clause, and on a long press on touch screens. Arrow keys move, Enter picks, Escape
  * or a click elsewhere closes, and focus goes back to the clause.
  */
-export function ClauseMenu({ x, y, title, sections, onClose }: { x: number; y: number; title: string; sections: MenuSection[]; onClose: () => void }) {
+export function ClauseMenu({ x, y, title, clause, votes, voteNote, sections, onClose }: { x: number; y: number; title: string; clause: MenuClause; votes: MenuVote[]; voteNote?: string; sections: MenuSection[]; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
 
@@ -41,29 +47,59 @@ export function ClauseMenu({ x, y, title, sections, onClose }: { x: number; y: n
     const items = [...(ref.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
     if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); onClose(); }
+    else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && (document.activeElement as HTMLElement)?.closest(".cc-votes")) {
+      e.preventDefault(); items[(i + (e.key === "ArrowRight" ? 1 : -1) + items.length) % items.length]?.focus();
+    }
     else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
     else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
     else if (e.key === "Home") { e.preventDefault(); items[0]?.focus(); }
     else if (e.key === "End") { e.preventDefault(); items[items.length - 1]?.focus(); }
   };
 
+  const [main, ...rest] = sections.filter((x) => x.length);
+  const foot = rest.flat();
+  const share = (n: number) => (clause.split && clause.total ? Math.round((n / clause.total) * 100) : 0);
+  const pick = (it: { disabled?: boolean; run: () => void }) => { if (it.disabled) return; onClose(); it.run(); };
+  const GLYPH: Record<string, string> = { support: "✓", unsure: "?", oppose: "✕" };
   return (
-    <div ref={ref} className="ctx-menu" role="menu" aria-label={title} style={{ left: pos.left, top: pos.top }} onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()}>
-      <div className="ctx-title">{title}</div>
-      {sections.filter((s) => s.length).map((s, si) => (
-        <div key={si} className="ctx-sec" role="group">
-          {s.map((it) => (
-            <button key={it.key} type="button" role={it.on === undefined ? "menuitem" : "menuitemcheckbox"} aria-checked={it.on === undefined ? undefined : it.on}
-              className={`ctx-item ${it.on ? "on" : ""} ${it.danger ? "danger" : ""}`} disabled={it.disabled}
-              onClick={() => { onClose(); it.run(); }}>
-              <span className="ctx-emo" aria-hidden="true">{it.emoji ?? ""}</span>
-              <span className="ctx-lbl">{it.label}</span>
-              {it.on && <span className="ctx-check" aria-hidden="true">✓</span>}
-              {it.hint && <span className="ctx-hint">{it.hint}</span>}
+    <div ref={ref} className="ctx-menu cc" role="menu" aria-label={title} style={{ left: pos.left, top: pos.top }} onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()}>
+      <header className="cc-head">
+        <span className="cc-num">Clause {clause.num}</span>
+        <b className="cc-title">{clause.heading}</b>
+        {clause.split ? (
+          <>
+            <span className="cc-bar" aria-hidden><i className="s" style={{ flex: clause.split.support }} /><i className="u" style={{ flex: clause.split.unsure }} /><i className="o" style={{ flex: clause.split.oppose }} /></span>
+            <span className="cc-stat">{share(clause.split.support)}% support · {share(clause.split.oppose)}% oppose · {clause.total.toLocaleString("en-GB")} verified votes</span>
+          </>
+        ) : <span className="cc-stat">{clause.note ?? (clause.total ? `${clause.total} votes so far` : "No votes yet")}</span>}
+      </header>
+      <div className="cc-sec">
+        <span className="cc-k">Your vote{voteNote ? <em> · {voteNote}</em> : null}</span>
+        <div className="cc-votes" role="group" aria-label="Your vote">
+          {votes.map((v) => (
+            <button key={v.key} type="button" role="menuitemradio" aria-checked={v.on} className={`cc-vote ${v.key}${v.on ? " on" : ""}`} disabled={v.disabled} onClick={() => pick(v)} title={v.on ? "Click again to remove your vote" : undefined}>
+              <span aria-hidden>{GLYPH[v.key] ?? ""}</span>{v.label}
             </button>
           ))}
         </div>
-      ))}
+      </div>
+      {main && (
+        <div className="cc-sec cc-list" role="group">
+          {main.map((it) => (
+            <button key={it.key} type="button" role={it.on === undefined ? "menuitem" : "menuitemcheckbox"} aria-checked={it.on === undefined ? undefined : it.on}
+              className={`cc-item${it.on ? " on" : ""}${it.danger ? " danger" : ""}`} disabled={it.disabled} onClick={() => pick(it)}>
+              <span className="cc-ico" aria-hidden>{it.icon && <Icon name={it.icon} size={15} />}</span>
+              <span className="cc-lbl">{it.label}</span>
+              {it.on !== undefined ? <span className={`cc-switch${it.on ? " on" : ""}`} aria-hidden><i /></span> : it.hint ? <span className="cc-hint">{it.hint}</span> : <span className="cc-go" aria-hidden>→</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {foot.length > 0 && (
+        <div className="cc-foot" role="group">
+          {foot.map((it) => <button key={it.key} type="button" role="menuitem" className="cc-mini" disabled={it.disabled} onClick={() => pick(it)}>{it.icon && <Icon name={it.icon} size={13} />}{it.label}</button>)}
+        </div>
+      )}
     </div>
   );
 }

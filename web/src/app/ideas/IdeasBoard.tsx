@@ -9,7 +9,7 @@ import { useToast } from "@/components/Toaster";
 
 const FILTERS = [["open", "Open ideas"], ["adopted", "Adopted by an MP"], ["mine", "My ideas"]] as const;
 
-export function IdeasBoard({ ideas, filter, signedIn, canFile, canAdopt, canModerate }: { ideas: IdeaItem[]; filter: string; signedIn: boolean; canFile: boolean; canAdopt: boolean; canModerate: boolean }) {
+export function IdeasBoard({ ideas, filter, signedIn, canFile, canAdopt, canModerate, counts }: { ideas: IdeaItem[]; filter: string; signedIn: boolean; canFile: boolean; canAdopt: boolean; canModerate: boolean; counts: { open: number; adopted: number; mine: number } }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -36,30 +36,51 @@ export function IdeasBoard({ ideas, filter, signedIn, canFile, canAdopt, canMode
     start(async () => { const r = await closeIdeaAction(i.id, reason); if (!r.ok) return toast(r.error, "info"); toast(i.mine ? "Idea withdrawn" : "Idea closed"); router.refresh(); });
   };
 
+  const count = { open: counts.open, adopted: counts.adopted, mine: counts.mine } as Record<string, number>;
   return (
-    <div className="page">
-      <h1>Bill ideas</h1>
-      <p className="muted" style={{ maxWidth: 760 }}>Anyone can suggest a law Ghana needs. Only an MP can introduce a private member’s bill, so a verified MP can adopt an idea here and start drafting it. The person who filed the idea stays credited. An idea is not a bill and has no legal effect.</p>
-      <div className="ideas-grid">
+    <div className="ideas">
+      <header className="ideas-head">
         <div>
-          <div className="sort" style={{ marginBottom: 14 }} role="tablist">
-            {FILTERS.filter(([k]) => k !== "mine" || signedIn).map(([k, l]) => <Link key={k} role="tab" aria-selected={filter === k} className={filter === k ? "on" : ""} href={k === "open" ? "/ideas" : `/ideas?show=${k}`} style={{ flex: 1, textAlign: "center" }}>{l}</Link>)}
+          <div className="kicker">Bill ideas</div>
+          <h1>Laws Ghanaians want written</h1>
+          <p className="dek">Anyone can suggest a law. Only an MP can introduce a private member’s bill, so a verified MP can adopt an idea here and start drafting it. Whoever filed the idea stays credited. An idea is not a bill and has no legal effect.</p>
+        </div>
+        <dl className="figures">
+          <div><dt>open ideas</dt><dd>{counts.open}</dd></div>
+          <div className="green"><dt>adopted by an MP</dt><dd>{counts.adopted}</dd></div>
+        </dl>
+      </header>
+
+      <ol className="idea-path" aria-label="How an idea becomes a bill">
+        {[["You file an idea", "The problem, and what the law should do."], ["An MP adopts it", "It becomes a private member’s draft, with you credited."], ["Drafting and consultation", "Sponsors write the text and open it to citizens."], ["The Speaker decides", "If approved, it is gazetted and goes before the House."]].map(([t, d], i) => (
+          <li key={t}><span>{i + 1}</span><b>{t}</b><small>{d}</small></li>
+        ))}
+      </ol>
+
+      <div className="ideas-grid">
+        <section aria-label="Ideas">
+          <div className="desk-tabs" role="tablist">
+            {FILTERS.filter(([k]) => k !== "mine" || signedIn).map(([k, l]) => (
+              <Link key={k} role="tab" aria-selected={filter === k} className={`desk-tab ${filter === k ? "on" : ""}`} href={k === "open" ? "/ideas" : `/ideas?show=${k}`}>{l} <span className="faint">{count[k]}</span></Link>
+            ))}
           </div>
           {ideas.length ? ideas.map((i) => (
-            <article key={i.id} className="card idea-card">
-              <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-                <span className={`pill ${i.status === "adopted" ? "green" : i.status === "closed" ? "outline" : "blue"}`}>{i.status === "adopted" ? "Adopted" : i.status === "closed" ? "Closed" : "Open"}</span>
-                {i.tags.map((t) => <span key={t} className="tag">{t}</span>)}
-                <span className="spacer" /><span className="faint" style={{ fontSize: 12 }}>{i.author} · {fmtDate(i.createdAt)}</span>
+            <article key={i.id} className={`idea ${i.status}`}>
+              <div className="idea-meta">
+                <span className={`st ${i.status === "adopted" ? "amended" : i.status === "closed" ? "settled" : "debated"}`}>{i.status === "adopted" ? "Adopted" : i.status === "closed" ? "Closed" : "Open"}</span>
+                {i.tags.map((t) => <span key={t} className="idea-tag">{t}</span>)}
+                <span className="spacer" /><span>{i.author} · {fmtDate(i.createdAt)}</span>
               </div>
-              <h3>{i.title}</h3>
-              <div className="idea-part"><b>The problem</b>{i.problem}</div>
-              <div className="idea-part"><b>What the law should do</b>{i.proposal}</div>
+              <h2>{i.title}</h2>
+              <div className="idea-cols">
+                <div><h3 className="eyebrow">The problem</h3><p>{i.problem}</p></div>
+                <div><h3 className="eyebrow">What the law should do</h3><p>{i.proposal}</p></div>
+              </div>
               {i.status === "adopted" && (
-                <div className="faint" style={{ fontSize: 13, marginTop: 8 }}>Adopted by <b>{i.adoptedBy}</b>{i.bill ? <> as <Link href={`/bills/${i.bill.slug}`}>{i.bill.title}</Link> ({i.bill.stage})</> : <> · draft in preparation ({i.adoptedStage}), not yet public</>}.</div>
+                <p className="idea-adopted">Adopted by <b>{i.adoptedBy}</b>{i.bill ? <> as <Link href={`/bills/${i.bill.slug}`}>{i.bill.title}</Link> ({i.bill.stage})</> : <> · draft in preparation ({i.adoptedStage}), not yet public</>}.</p>
               )}
-              {i.status === "open" && (
-                <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
+              {i.status === "open" && (canAdopt || i.mine || canModerate) && (
+                <div className="idea-actions">
                   {canAdopt && (adopting === i.id ? (
                     <>
                       <input aria-label="Bill title" placeholder={`${i.title} Bill`} value={billTitle} onChange={(e) => setBillTitle(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
@@ -76,19 +97,26 @@ export function IdeasBoard({ ideas, filter, signedIn, canFile, canAdopt, canMode
                 </div>
               )}
             </article>
-          )) : <div className="empty">{filter === "mine" ? "You haven’t filed any ideas yet." : filter === "adopted" ? "No ideas have been adopted yet." : "No open ideas yet. Be the first."}</div>}
-        </div>
-        <aside className="card" style={{ padding: "14px 16px" }}>
-          <h2 style={{ fontSize: 16, margin: "0 0 4px" }}>Suggest a law</h2>
-          {!signedIn ? <p className="muted" style={{ fontSize: 13.5 }}><Link href="/signin?next=/ideas">Sign in</Link> to file an idea.</p>
-            : !canFile ? <p className="muted" style={{ fontSize: 13.5 }}>Officials stay neutral, so they can’t file bill ideas.</p> : (
+          )) : (
+            <div className="ideas-empty">
+              <h2>{filter === "mine" ? "You haven’t filed any ideas yet." : filter === "adopted" ? "No idea has been adopted yet." : "No open ideas yet."}</h2>
+              <p>{filter === "adopted" ? "When an MP adopts an idea, it appears here with the draft it became." : "What problem should a new law fix? Describe it in a few sentences: MPs read these ideas when deciding what to draft."}</p>
+              {filter !== "adopted" && canFile && <a className="btn" href="#i-title">Suggest a law</a>}
+            </div>
+          )}
+        </section>
+
+        <aside className="idea-form panel">
+          <h2>Suggest a law</h2>
+          {!signedIn ? <p className="panel-sub"><Link href="/signin?next=/ideas">Sign in</Link> to file an idea. Every idea comes from a verified person.</p>
+            : !canFile ? <p className="panel-sub">Officials stay neutral, so they can’t file bill ideas.</p> : (
             <form onSubmit={(e) => { e.preventDefault(); file(); }}>
-              <p className="faint" style={{ fontSize: 12.5, margin: "0 0 8px" }}>Your idea is public under your display name. Leave out phone numbers, emails and links.</p>
-              <div className="field"><label htmlFor="i-title">Title</label><input id="i-title" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Free sanitary pads in public schools" /></div>
+              <p className="panel-sub">Your idea is public under your display name. Leave out phone numbers, emails and links.</p>
+              <div className="field"><label htmlFor="i-title">Title</label><input id="i-title" type="text" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Free sanitary pads in public schools" /></div>
               <div className="field"><label htmlFor="i-problem">The problem</label><textarea id="i-problem" value={form.problem} onChange={(e) => setForm({ ...form, problem: e.target.value })} placeholder="What is going wrong today, and who does it affect?" /></div>
               <div className="field"><label htmlFor="i-proposal">What the law should do</label><textarea id="i-proposal" value={form.proposal} onChange={(e) => setForm({ ...form, proposal: e.target.value })} placeholder="What should change? Who would do what?" /></div>
-              <div className="field"><label htmlFor="i-tags">Topics <span className="faint" style={{ fontWeight: 400 }}>(optional, comma separated)</span></label><input id="i-tags" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="Education, Health" /></div>
-              <button className="btn primary" style={{ width: "100%" }} disabled={pending}>File idea</button>
+              <div className="field"><label htmlFor="i-tags">Topics <span className="faint" style={{ fontWeight: 400 }}>optional, separated by commas</span></label><input id="i-tags" type="text" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="Education, Health" /></div>
+              <button className="btn primary" style={{ width: "100%", marginTop: 16, height: 40 }} disabled={pending}>File idea</button>
             </form>
           )}
         </aside>

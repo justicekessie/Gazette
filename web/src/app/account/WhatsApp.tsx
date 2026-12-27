@@ -13,7 +13,7 @@ async function change(data: FormData) {
 export async function WhatsApp({ userId, error }: { userId: string; error: boolean }) {
   const pref = await db.whatsAppPreference.findUnique({ where: { userId }, select: { consentedAt: true } });
   return (
-    <section className="guide" id="whatsapp">
+    <section className="card" id="whatsapp">
       <h2>WhatsApp alerts</h2>
       <p>
         Receive daily counts of upcoming deadlines, bill updates and proposal decisions. We encrypt your registered

@@ -376,14 +376,14 @@ export type ReadinessView = Awaited<ReturnType<typeof readinessView>>;
 export async function speakerDesk() {
   const [queue, early, house, drafts] = await Promise.all([
     gazettementQueue(),
-    db.bill.findMany({ where: { track: "gazetted", stage: { in: ["gazetted", "public_input"] } }, orderBy: { gazettedAt: "asc" }, select: { slug: true, title: true, stage: true, urgent: true, committee: true, gazettedAt: true, billType: true } }),
+    db.bill.findMany({ where: { track: "gazetted", stage: { in: ["gazetted", "public_input"] } }, orderBy: { gazettedAt: "asc" }, select: { slug: true, title: true, stage: true, urgent: true, committee: true, gazettedAt: true, billType: true, firstReadingAt: true, inputClosesAt: true } }),
     db.bill.groupBy({ by: ["stage"], where: { track: "gazetted" }, _count: { _all: true } }),
     // Drafts are counted by stage only: their text stays with their sponsors.
     db.bill.groupBy({ by: ["stage"], where: { track: "draft" }, _count: { _all: true } }),
   ]);
   return {
     queue,
-    early: early.map((b) => ({ ...b, gazettedAt: b.gazettedAt?.toISOString() ?? null, earliestFirstReading: b.gazettedAt ? new Date(b.gazettedAt.getTime() + (b.urgent ? 0 : GAZETTE_NOTICE_DAYS) * DAY).toISOString() : null })),
+    early: early.map((b) => ({ ...b, gazettedAt: b.gazettedAt?.toISOString() ?? null, firstReadingAt: b.firstReadingAt?.toISOString() ?? null, inputClosesAt: b.inputClosesAt?.toISOString() ?? null, earliestFirstReading: b.gazettedAt ? new Date(b.gazettedAt.getTime() + (b.urgent ? 0 : GAZETTE_NOTICE_DAYS) * DAY).toISOString() : null })),
     pipeline: {
       house: Object.fromEntries(house.map((h) => [h.stage, h._count._all])) as Record<string, number>,
       drafts: Object.fromEntries(drafts.map((h) => [h.stage, h._count._all])) as Record<string, number>,

@@ -6,6 +6,10 @@ import type { ModerationQueue } from "@/lib/queries";
 import type { moderationTeam } from "@/lib/services/moderation";
 import type { VoteAlert } from "@/lib/services/clause-votes";
 import { CATEGORY_LABEL, REASON_TEMPLATES, REPORT_CATEGORIES, cap } from "@/lib/domain";
+import { createContext, useContext } from "react";
+
+/** Reply templates the moderation team has saved, offered next to the built-in ones. */
+const TeamTemplates = createContext<{ name: string; body: string }[]>([]);
 import { fmtDate } from "@/lib/text";
 import { bulkModerateAction, claimAction, decideAppealAction, escalateAction, moderateAction, voteReviewAction } from "@/app/actions";
 import { Icon } from "@/components/Icon";
@@ -129,7 +133,8 @@ function Decide({ p, isAdmin, onDone, reasonRef, catRef }: {
   if (p.mine) return <div className="faint mc-decide">You wrote this proposal, so another moderator decides it.</div>;
   if (p.escalated && !isAdmin) return <div className="faint mc-decide">Escalated to an admin. You can read it but not decide it.</div>;
   if (p.claimed && !p.claimed.mine) return <div className="faint mc-decide">{p.claimed.by} is reviewing this item. Their claim lapses after 15 minutes without a decision.</div>;
-  const templates = category ? REASON_TEMPLATES[category] ?? [] : [];
+  const team = useContext(TeamTemplates);
+  const templates = [...(category ? REASON_TEMPLATES[category] ?? [] : []), ...team.map((t) => t.body)];
   return (
     <div className="mc-decide">
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -361,18 +366,21 @@ function VoteAlertItem({ a, onDone }: { a: VoteAlert; onDone: (msg: string) => v
   );
 }
 
-export function ModerationQueueView({ data, team, votes, me, initialTab, initialFilter }: { data: ModerationQueue; team: Team; votes: VoteAlert[]; me: string; initialTab: Tab; initialFilter: Filter }) {
+export function ModerationQueueView({ teamTemplates = [], ...rest }: { data: ModerationQueue; team: Team; votes: VoteAlert[]; me: string; initialTab: Tab; initialFilter: Filter; teamTemplates?: { name: string; body: string }[] }) {
+  return <TeamTemplates.Provider value={teamTemplates}><QueueView {...rest} /></TeamTemplates.Provider>;
+}
+
+function QueueView({ data, team, votes, me, initialTab, initialFilter }: { data: ModerationQueue; team: Team; votes: VoteAlert[]; me: string; initialTab: Tab; initialFilter: Filter }) {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>(initialTab);
   const done = useCallback((msg: string) => { toast(msg, "shield"); router.refresh(); }, [toast, router]);
   const tabs = [["queue", `Queue · ${data.pending.length}`], ["appeals", `Appeals · ${data.appeals.length}`], ["votes", `Votes · ${votes.filter((v) => v.signals.length).length}`], ["decided", "Recent decisions"], ["team", "Team"]] as const;
   return (
-    <div className="page" style={{ maxWidth: tab === "queue" ? 1320 : 960 }}>
-      <div className="row"><h1 style={{ margin: 0 }}>Moderation</h1><span className="spacer" /><Link className="btn sm" href="/transparency">Public transparency report</Link></div>
-      <p className="muted" style={{ marginTop: 6 }}>Highest priority first: the worst category flagged, how many people reported it, how long it has waited, and whether the bill’s input window is about to close. Publish, send back to the author to fix, or remove with a reason; never edit what people wrote. Strong criticism of the bill or of officials is legitimate and stays up.</p>
-      <div className="sort" style={{ margin: "12px 0 16px", maxWidth: 720 }}>
-        {tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} style={{ flex: 1 }} onClick={() => setTab(k)}>{l}</button>)}
+    <div className="desk-tool">
+      <div className="desk-tabs" role="tablist" aria-label="Moderation">
+        {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}
+        <Link className="desk-tabs-link" href="/transparency">Public transparency report</Link>
       </div>
       {tab === "queue" && <Console data={data} onDone={done} initialFilter={initialFilter} />}
       {tab === "appeals" && (data.appeals.length ? data.appeals.map((a) => <AppealItem key={a.id} a={a} me={me} onDone={done} />) : <div className="empty">No open appeals.</div>)}

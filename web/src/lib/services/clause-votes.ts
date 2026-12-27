@@ -56,6 +56,7 @@ async function countVoteChange(userId: string, now = new Date()) {
 
 /** Cast or change a vote. Returns the stance now recorded and whether anything changed. */
 export async function castClauseVote(user: User, input: CastVoteInput) {
+  await (await import("./settings")).assertOpen();
   if (user.deletedAt) throw new DomainError("Account not found.", "not_found");
   if (!VOTE_STANCES.includes(input.stance as VoteStance)) throw new DomainError("Choose support, oppose or unsure.");
   const stance = input.stance as VoteStance;

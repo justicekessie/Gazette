@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
 import { db } from "./db";
-import { HOUSE_STAGES, houseStagesThrough, isStage, publicName, REGIONS, stageIndex, stageLabel, stagesFor, type CheckFlag, type ScreenFlag } from "./domain";
+import { HOUSE_STAGES, houseStagesThrough, isStage, publicName, REGIONS, STAGE_PUBLIC_INPUT, stageIndex, stageLabel, stagesFor, type CheckFlag, type ScreenFlag } from "./domain";
 import { moderationStats } from "./services/moderation";
 import { canEditSummariesFor, publishedSummaries } from "./services/summaries";
 import { billVoteResults, canReadVoteReasons, myClauseVotes } from "./services/clause-votes";
@@ -12,10 +12,20 @@ import { ageLevel, claimActive, duplicateClusters, priorityScore, reportBurst } 
 function windowInfo(b: { track: string; stage: string; visibility?: string; inputOpensAt: Date | null; inputClosesAt: Date | null }) {
   const now = new Date();
   const open = inputOpen(b, now);
-  if (!b.inputOpensAt || !b.inputClosesAt) return { open, daysLeft: 0, pct: 0 };
+  const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const inputStage = (b.track === "gazetted" && b.stage === STAGE_PUBLIC_INPUT) || (b.track === "draft" && b.stage === "consultation");
+  // Why votes, support and proposals are not being taken, in words a citizen can act on.
+  const closedWhy = open ? null
+    : b.track === "gazetted" && b.stage === "gazetted" ? "Voting opens when the Office of the Clerk opens public input on this bill."
+    : !inputStage ? `Public input has ended. The bill is now at ${stageLabel(b.stage, b.track === "draft" ? "draft" : "gazetted")}.`
+    : b.track === "draft" && b.visibility !== "public" ? "This draft is not open to the public."
+    : !b.inputOpensAt || !b.inputClosesAt ? "Voting opens when the Office of the Clerk sets the public input window."
+    : now < b.inputOpensAt ? `Voting opens on ${day(b.inputOpensAt)}.`
+    : `Public input closed on ${day(b.inputClosesAt)}.`;
+  if (!b.inputOpensAt || !b.inputClosesAt) return { open, closedWhy, daysLeft: 0, pct: 0 };
   const total = Math.max(1, daysBetween(b.inputOpensAt, b.inputClosesAt));
   const left = Math.max(0, daysBetween(now, b.inputClosesAt));
-  return { open, daysLeft: left, pct: Math.min(100, Math.round(((total - left) / total) * 100)) };
+  return { open, closedWhy, daysLeft: left, pct: Math.min(100, Math.round(((total - left) / total) * 100)) };
 }
 
 export async function homeBills() {
@@ -31,7 +41,9 @@ export async function homeBills() {
   const pmap = new Map(participants.map((r) => [r.billId, Number(r.n)]));
   const bills = found.sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage));
   return bills.map((b) => ({
-    slug: b.slug, title: b.title, summary: b.summary, stage: stageIndex(b.stage), tags: b.tags.split(",").filter(Boolean),
+    id: b.id, slug: b.slug, title: b.title, summary: b.summary, stage: stageIndex(b.stage), tags: b.tags.split(",").filter(Boolean),
+    sponsor: b.sponsor, committee: b.committee, urgent: b.urgent,
+    gazettedAt: b.gazettedAt?.toISOString() ?? null, firstReadingAt: b.firstReadingAt?.toISOString() ?? null, closesAt: b.inputClosesAt?.toISOString() ?? null,
     version: b.currentVersion, clauses: b.clauses, proposals: b._count.proposals, participants: pmap.get(b.id) ?? 0,
     ...windowInfo(b),
   }));
@@ -113,6 +125,7 @@ export async function billView(slug: string, user: User | null) {
     moderation: await moderationStats(bill.id),
     slug: bill.slug, title: bill.title, summary: bill.summary, sponsor: bill.sponsor, committee: bill.committee,
     id: bill.id, stageKey: bill.stage, track: bill.track as "draft" | "gazetted",
+    assent: bill.assentedAt ? { at: bill.assentedAt.toISOString(), actNumber: bill.actNumber } : null,
     stages: stagesFor(bill.track).map((x) => x.label) as string[],
     draft: people ? {
       sponsors: people[0].map((x) => ({ name: x.name ?? x.user?.fullName ?? (x.user ? publicName(x.user) : "Sponsor"), role: x.role, constituency: x.user?.affiliations[0]?.detail ?? null, caucus: x.user?.affiliations[0]?.extra ?? null })),
@@ -129,6 +142,9 @@ export async function billView(slug: string, user: User | null) {
     themes: Object.fromEntries(themes.byClause),
     translations: bill.track==="gazetted" ? (await records()).translations.filter(t=>t.slug===slug && t.version===bill.currentVersion && bill.clauses.some(c=>c.key===t.key&&c.text===t.original)) : [],
     aiAvailable: !!user && !!process.env.OPENAI_API_KEY && bill.track==="gazetted",
+    // Citations of the Constitution link to the law library once its text is published.
+    constitutionLinks: !!(await db.lawVersion.findFirst({ where: { status: "published", work: { slug: "constitution" } }, select: { id: true } })),
+    actLinks: await (await import("./services/law")).publishedActs(),
     plainSummary: summaries.bill,
     clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, part: c.part, heading: c.heading, text: c.text, gazettedText: c.gazettedText ?? c.text, plain: summaries.clauses.get(c.key) ?? null })),
     notice: bill.gazetteNotice ? { number: bill.gazetteNotice.number, documentUrl: bill.gazetteNotice.documentUrl } : null,
@@ -169,7 +185,7 @@ export async function draftingView(slug: string, user: User) {
   if (!bill || !(await canDraft(user, bill.id))) return null;
   const keyOf = new Map(bill.clauses.map((c) => [c.id, c.key]));
   return {
-    slug: bill.slug, title: bill.title, version: bill.currentVersion,
+    slug: bill.slug, title: bill.title, version: bill.currentVersion, committee: bill.committee,
     clauses: bill.clauses.map((c) => ({ key: c.key, num: c.num, heading: c.heading, text: c.text })),
     proposals: bill.proposals.map((p) => ({ id: p.id, clauseKey: keyOf.get(p.clauseId)!, type: p.type, text: p.text, reason: p.reason, status: p.status, supportCount: p.supportCount, author: publicName(p.author) })),
     changeRequests: bill.changeRequests.map((r) => ({ code: r.code, title: r.title, status: r.status, clauseKey: keyOf.get(r.clauseId)! })),
@@ -198,7 +214,7 @@ export async function mergeQueue(committees: "all" | string[] = "all") {
     const others = await db.proposal.findMany({ where: { clauseId: r.clauseId, id: { notIn: r.links.map((l) => l.proposalId) }, moderation: "visible", parentId: null }, orderBy: { supportCount: "desc" }, take: 10 });
     const d = dmap.get(r.code);
     return {
-      code: r.code, title: r.title, status: r.status, billTitle: r.bill.title, billSlug: r.bill.slug, clauseNum: r.clause.num, clauseHeading: r.clause.heading,
+      code: r.code, title: r.title, status: r.status, billTitle: r.bill.title, billSlug: r.bill.slug, clauseId: r.clauseId, clauseNum: r.clause.num, clauseHeading: r.clause.heading,
       author: r.author.fullName ?? publicName(r.author), authorRole: r.author.title ?? publicName(r.author), authorId: r.authorId,
       createdAt: r.createdAt.toISOString(), oldText: r.oldText, newText: r.newText, rationale: r.rationale,
       currentText: r.clause.text, stale: r.status === "open" && r.clause.text !== r.oldText,

@@ -15,7 +15,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
   const valid = await unsubscribeLinkValid(u, t);
   return (
     <div className="page" style={{ maxWidth: 560 }}>
-      <h1>Unsubscribe from Gazette emails</h1>
+      <h1>Unsubscribe from Ghazette emails</h1>
       {valid
         ? <Unsubscribe u={u} t={t} />
         : <p>You are already unsubscribed, or this link is out of date. You can check your email settings in <Link href="/account#email">your account</Link>.</p>}

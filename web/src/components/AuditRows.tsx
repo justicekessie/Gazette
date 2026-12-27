@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { publicName, stageLabel } from "@/lib/domain";
+import { CATEGORY_LABEL, OUTCOME_LABEL, publicName, stageLabel } from "@/lib/domain";
 import { ACTION_LABEL } from "@/lib/services/audit";
 
 export type AuditRow = {
@@ -13,42 +13,46 @@ export type AuditRow = {
   data: Record<string, unknown>;
 };
 
-const fmtTime = (d: Date) => d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" });
+const KEY_LABEL: Record<string, string> = { as: "Recorded as", sitting: "Committee sitting", from: "From", to: "To", occurredAt: "Date", reference: "Reference", notice: "Gazette notice", version: "Version", label: "Label", outcome: "Outcome", opens: "Input opens", closes: "Input closes", clauses: "Clauses", changed: "Changed", added: "Added", removed: "Removed", status: "Status", clause: "Clause", count: "Count" };
 
-function describe(data: Record<string, unknown>) {
+function details(data: Record<string, unknown>) {
   return Object.entries(data)
     .filter(([, v]) => v !== null && v !== undefined && v !== "")
-    .map(([k, v]) => (k === "from" || k === "to") && typeof v === "string" ? `${k}: ${stageLabel(v)}` : `${k}: ${typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) ? v.slice(0, 10) : Array.isArray(v) ? `${v.length} items` : String(v)}`)
-    .join(" · ");
+    .map(([k, v]) => [KEY_LABEL[k] ?? k.charAt(0).toUpperCase() + k.slice(1), (k === "from" || k === "to") && typeof v === "string" ? stageLabel(v) : k === "outcome" && typeof v === "string" ? OUTCOME_LABEL[v] ?? v : k === "category" && typeof v === "string" ? CATEGORY_LABEL[v] ?? v : typeof v === "boolean" ? (v ? "Yes" : "No") : (k === "status" || k === "as") && typeof v === "string" ? (v.charAt(0).toUpperCase() + v.slice(1)).replace(/_/g, " ") : typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) ? v.slice(0, 10) : Array.isArray(v) ? `${v.length} items` : String(v)] as const);
 }
+const fmtDay = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" });
+const fmtClock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" });
 
-/** One table for the public record and the admin log. Times are Ghana time (GMT). */
+/** One log for the public record and the admin audit page, grouped by day. Times are Ghana time (GMT). */
 export function AuditRows({ rows, showTarget }: { rows: AuditRow[]; showTarget?: boolean }) {
-  if (!rows.length) return <p className="faint">Nothing recorded yet.</p>;
+  if (!rows.length) return <p className="rec-empty">Nothing recorded yet.</p>;
+  const days: { day: string; rows: AuditRow[] }[] = [];
+  for (const r of rows) {
+    const day = fmtDay(r.createdAt);
+    if (days.at(-1)?.day === day) days.at(-1)!.rows.push(r); else days.push({ day, rows: [r] });
+  }
   return (
-    <div style={{ overflowX: "auto" }}>
-      <style>{`.audit-table th,.audit-table td{padding:6px 10px 6px 0}`}</style>
-      <table className="audit-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-        <thead>
-          <tr style={{ textAlign: "left" }}>
-            <th scope="col">#</th><th scope="col">When (GMT)</th><th scope="col">Action</th><th scope="col">By</th><th scope="col">Details</th><th scope="col">Hash</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.seq} style={{ borderTop: "1px solid var(--line, #e5e7eb)", verticalAlign: "top" }}>
-              <td className="faint">{r.seq}</td>
-              <td style={{ whiteSpace: "nowrap" }}>{fmtTime(r.createdAt)}</td>
-              <td><b>{ACTION_LABEL[r.action] ?? r.action}</b>
-                {r.bill && <div><Link href={`/bills/${r.bill.slug}`}>{r.bill.title}</Link></div>}
-                {showTarget && <div className="faint" style={{ fontFamily: "ui-monospace,Menlo,monospace", fontSize: 11 }}>{r.action} · {r.target}</div>}</td>
-              <td>{r.actor ? publicName(r.actor) : "System"}</td>
-              <td className="muted">{describe(r.data)}</td>
-              <td><code title={r.hash} style={{ fontSize: 11 }}>{r.hash.slice(0, 10)}…</code></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="log">
+      {days.map((d) => (
+        <section key={d.day} className="log-day">
+          <h3 className="eyebrow">{d.day}</h3>
+          <ol>
+            {d.rows.map((r) => (
+              <li key={r.seq} className="log-row">
+                <span className="log-seq" title="Entry number">#{r.seq}</span>
+                <time className="log-time" dateTime={r.createdAt.toISOString()}>{fmtClock(r.createdAt)}</time>
+                <div className="log-main">
+                  <p className="log-action">{ACTION_LABEL[r.action] ?? r.action}{r.bill && <> · <Link href={`/bills/${r.bill.slug}`}>{r.bill.title}</Link></>}</p>
+                  <p className="log-by">{r.actor ? publicName(r.actor) : "System"}</p>
+                  {details(r.data).length > 0 && <dl className="log-details">{details(r.data).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+                  {showTarget && <p className="log-target">{r.action} · {r.target}</p>}
+                </div>
+                <code className="log-hash" title={r.hash}>{r.hash.slice(0, 10)}…</code>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
     </div>
   );
 }

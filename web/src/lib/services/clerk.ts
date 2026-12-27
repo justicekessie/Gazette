@@ -5,6 +5,7 @@ import { BILL_TYPES, CAUCUSES, GAZETTE_NOTICE_DAYS, HOUSE_STAGES, OFFICES, stage
 import { canRecordHouseSteps, ensure } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
+import { windowProblem, ymd } from "../input-window";
 import { followersOf, notify } from "./notifications";
 import { recordVersion } from "./versions";
 import { queueBillAlert, stageAlertText } from "./phone";
@@ -69,8 +70,11 @@ export async function intakeGazettedBill(clerk: User, input: IntakeInput) {
   const opens = date(input.inputOpensAt, "The input window's start");
   const closes = date(input.inputClosesAt, "The input window's end");
   if (!!opens !== !!closes) throw new DomainError("Give both dates of the public input window, or neither.");
-  if (opens && closes && closes <= opens) throw new DomainError("The public input window must end after it starts.");
-  if (opens && opens < publishedAt) throw new DomainError("Public input cannot open before the bill is gazetted.");
+  if (opens && closes) {
+    // An earlier bill can be recorded with the window it had, so past dates are allowed here.
+    const problem = windowProblem(ymd(opens), ymd(closes), { gazettedAt: ymd(publishedAt) });
+    if (problem) throw new DomainError(problem.replace("The window", "The public input window"));
+  }
 
   const clauses = input.clauses
     .map((c) => ({ part: normaliseSpace(c.part) || "Part I", heading: normaliseSpace(c.heading), text: normaliseSpace(c.text) }))
@@ -174,8 +178,12 @@ export async function setInputWindow(clerk: User, billSlug: string, opensAt: str
   if (!bill || bill.track !== "gazetted") throw new DomainError("Bill not found.", "not_found");
   const opens = date(opensAt, "The window's start"), closes = date(closesAt, "The window's end");
   if (!opens || !closes) throw new DomainError("Give both dates of the window.");
-  if (closes <= opens) throw new DomainError("The window must end after it starts.");
-  if (bill.gazettedAt && opens < bill.gazettedAt) throw new DomainError("Public input cannot open before the bill is gazetted.");
+  if (bill.stage !== "gazetted" && bill.stage !== "public_input") throw new DomainError("Public input has ended for this bill: it is already before the House.");
+  const problem = windowProblem(ymd(opens), ymd(closes), {
+    gazettedAt: bill.gazettedAt ? ymd(bill.gazettedAt) : null, firstReadingAt: bill.firstReadingAt ? ymd(bill.firstReadingAt) : null,
+    urgent: bill.urgent, currentOpens: bill.inputOpensAt ? ymd(bill.inputOpensAt) : null, today: ymd(new Date()),
+  });
+  if (problem) throw new DomainError(problem);
   await db.bill.update({ where: { id: bill.id }, data: { inputOpensAt: opens, inputClosesAt: closes } });
   await audit(clerk.id, "bill.input_window", `bill:${bill.id}`, { opens: opens.toISOString(), closes: closes.toISOString() });
 }
@@ -185,6 +193,8 @@ export async function setInputWindow(clerk: User, billSlug: string, opensAt: str
 export interface AffiliationInput { userId: string; kind: "mp" | "office" | "cso" | "expert"; detail: string; extra?: string }
 
 const LEADER_OFFICES = ["majority_leader", "minority_leader"];
+/** The Deputy Speakers preside in the Speaker's absence, so their office carries the Speaker's desk. */
+const CHAIR_OFFICES = ["first_deputy_speaker", "second_deputy_speaker"];
 
 /**
  * The Clerk verifies MPs and offices; an admin verifies CSOs and experts.
@@ -214,6 +224,8 @@ export async function verifyAffiliation(by: User, input: AffiliationInput) {
       : await tx.affiliation.create({ data: { userId: user.id, kind: input.kind, detail, extra, verifiedById: by.id, verifiedAt: now } });
     if (input.kind === "office" && LEADER_OFFICES.includes(detail) && user.role === "citizen")
       await tx.user.update({ where: { id: user.id }, data: { role: "leader" } });
+    if (input.kind === "office" && CHAIR_OFFICES.includes(detail) && ["citizen", "leader"].includes(user.role))
+      await tx.user.update({ where: { id: user.id }, data: { role: "speaker" } });
     await notify(tx, [user.id], { type: "verification", link: "/", title: "Your account has been verified", body: input.kind === "mp" ? `Verified as the MP for ${detail}.` : input.kind === "office" ? `Verified in the office of ${detail.replace(/_/g, " ")}.` : `Verified: ${detail}.` });
     await audit(by.id, "affiliation.verify", `affiliation:${a.id}`, { user: user.id, kind: input.kind, detail }, tx);
     return a;
@@ -229,6 +241,10 @@ export async function revokeAffiliation(by: User, affiliationId: string, reason:
   if (r.length < 5) throw new DomainError("Give a reason, for the record.");
   await db.$transaction(async (tx) => {
     await tx.affiliation.update({ where: { id: a.id }, data: { revokedAt: new Date() } });
+    if (a.kind === "office" && CHAIR_OFFICES.includes(a.detail) && a.user.role === "speaker") {
+      const other = await tx.affiliation.findFirst({ where: { userId: a.userId, kind: "office", detail: { in: CHAIR_OFFICES }, revokedAt: null, id: { not: a.id } } });
+      if (!other) await tx.user.update({ where: { id: a.userId }, data: { role: "citizen" } });
+    }
     if (a.kind === "office" && LEADER_OFFICES.includes(a.detail) && a.user.role === "leader") {
       const other = await tx.affiliation.findFirst({ where: { userId: a.userId, kind: "office", detail: { in: LEADER_OFFICES }, revokedAt: null, id: { not: a.id } } });
       if (!other) await tx.user.update({ where: { id: a.userId }, data: { role: "citizen" } });
