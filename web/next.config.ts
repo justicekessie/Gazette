@@ -5,6 +5,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The PDF renderer (bill reports) loads its own fonts and WASM at run time; bundling it breaks that.
   serverExternalPackages: ["@react-pdf/renderer"],
+  // pdfkit reads the metrics of each standard font the first time that font is drawn, through a
+  // createRequire() built at run time (`require('./standard-fonts/Helvetica.cjs')`). Nothing names
+  // those files statically, so the tracer that decides what goes into a serverless function leaves
+  // them out: the report route then imports and reads its data happily and throws only when it comes
+  // to draw, which is what took the bill report down in production. Name them here so they ship.
+  outputFileTracingIncludes: {
+    "/bills/[slug]/report": ["./node_modules/pdfkit/js/standard-fonts/**"],
+  },
   async headers() {
     return [
       {

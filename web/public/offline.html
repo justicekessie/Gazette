@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Offline · Ghazette</title>
+<link rel="icon" href="/icon-96.png">
+<style>
+  :root { --ink:#1a1a18; --muted:#5d5a52; --line:#ddd6c7; --paper:#faf7f0; --green:#0b3d2c; --red:#8a1c1c; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 Inter,system-ui,-apple-system,sans-serif; }
+  .bar { background:var(--red); color:#fff; padding:9px 16px; font-size:13.5px; font-weight:500; text-align:center }
+  .wrap { max-width:720px; margin:0 auto; padding:20px 16px 60px }
+  h1 { font-family:Newsreader,Georgia,serif; font-size:26px; line-height:1.25; margin:18px 0 6px }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:28px 0 10px }
+  .muted { color:var(--muted); font-size:14.5px }
+  a { color:var(--green) }
+  .btn { display:inline-block; border:1px solid var(--line); background:#fff; border-radius:6px; padding:8px 14px; text-decoration:none; color:var(--ink); font-size:14.5px }
+  ul { list-style:none; padding:0; margin:0 }
+  li { border-bottom:1px solid var(--line) }
+  li a { display:block; padding:12px 2px; text-decoration:none }
+  li a b { display:block; font-family:Newsreader,Georgia,serif; font-size:17px; font-weight:600 }
+  .clause { border-top:1px solid var(--line); padding:16px 0 }
+  .clause h3 { margin:0 0 6px; font-size:16px }
+  .clause .n { color:var(--muted); margin-right:7px; font-variant-numeric:tabular-nums }
+  .clause p { margin:0 0 8px; white-space:pre-wrap }
+  .part { font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:22px 0 2px }
+  .saved { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 12px; font-size:13.5px; color:var(--muted); margin:14px 0 0 }
+</style>
+</head>
+<body>
+<div class="bar" role="status">You are offline. This is a copy saved on this device and may be out of date.</div>
+<div class="wrap">
+  <div id="out"><h1>You are offline</h1><p class="muted">Looking for what is saved on this device&hellip;</p></div>
+  <p style="margin-top:28px"><a class="btn" href="/">Try Ghazette again</a></p>
+  <p class="muted">Anything you were part way through writing is still on this device. The full public record is on the
+  bill&rsquo;s own page once you have a signal.</p>
+</div>
+<script>
+/* No framework and no further requests: everything here comes from what the service worker saved. */
+(function () {
+  var out = document.getElementById("out");
+  var params = new URLSearchParams(location.search);
+  // Served either at the bill's own address (the worker answers there when there is no signal) or
+  // at /offline.html?bill=<slug> when the reader picks one from the list.
+  var path = /^\/bills\/([a-z0-9][a-z0-9-]*)$/.exec(location.pathname);
+  var want = (path && path[1]) || params.get("bill");
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+
+  function when(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function renderBill(b) {
+    var h = "<h1>" + esc(b.title) + "</h1>";
+    if (b.sponsor) h += '<p class="muted">' + esc(b.sponsor) + "</p>";
+    if (b.summary) h += "<p>" + esc(b.summary) + "</p>";
+    h += '<div class="saved">Saved on this device' + (b.savedAt ? " on " + esc(when(b.savedAt)) : "") +
+         (b.version ? " &middot; version " + esc(b.version) : "") + ".</div>";
+    var part = null;
+    (b.clauses || []).forEach(function (c) {
+      if (c.part && c.part !== part) { part = c.part; h += '<div class="part">' + esc(part) + "</div>"; }
+      h += '<div class="clause"><h3><span class="n">' + esc(c.num) + ".</span>" + esc(c.heading) + "</h3>";
+      String(c.text || "").split(/\n+/).forEach(function (p) { if (p.trim()) h += "<p>" + esc(p) + "</p>"; });
+      h += "</div>";
+    });
+    out.innerHTML = h;
+    document.title = b.title + " (saved) · Ghazette";
+  }
+
+  function renderList(bills) {
+    if (!bills.length) {
+      out.innerHTML = "<h1>You are offline</h1>" +
+        '<p class="muted">No bills are saved on this device yet. Open a bill while you have a signal and it will be ' +
+        "here to read the next time you do not.</p>";
+      return;
+    }
+    var h = "<h1>You are offline</h1><p class=\"muted\">These bills are saved on this device and can be read now.</p>" +
+      '<h2>Saved bills</h2><ul>';
+    bills.forEach(function (b) {
+      h += '<li><a href="/offline.html?bill=' + encodeURIComponent(b.slug) + '"><b>' + esc(b.title) + "</b>" +
+           '<span class="muted">' + (b.clauses ? b.clauses.length : 0) + " clause" +
+           ((b.clauses || []).length === 1 ? "" : "s") + "</span></a></li>";
+    });
+    out.innerHTML = h + "</ul>";
+  }
+
+  if (!("caches" in window)) {
+    out.innerHTML = "<h1>You are offline</h1><p class=\"muted\">This browser cannot save bills to read offline.</p>";
+    return;
+  }
+
+  caches.keys().then(function (names) {
+    var billsCache = names.filter(function (n) { return n.indexOf("ghazette-bills-") === 0; })[0];
+    if (!billsCache) return renderList([]);
+    return caches.open(billsCache).then(function (c) {
+      return c.keys().then(function (reqs) {
+        return Promise.all(reqs.map(function (r) { return c.match(r).then(function (res) { return res && res.json(); }); }));
+      });
+    }).then(function (all) {
+      var bills = all.filter(Boolean);
+      if (want) {
+        var one = bills.filter(function (b) { return b.slug === want; })[0];
+        if (one) return renderBill(one);
+      }
+      renderList(bills.sort(function (a, b) { return String(a.title).localeCompare(String(b.title)); }));
+    });
+  }).catch(function () {
+    out.innerHTML = "<h1>You are offline</h1><p class=\"muted\">Nothing saved could be read on this device.</p>";
+  });
+})();
+</script>
+</body>
+</html>

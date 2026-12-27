@@ -48,8 +48,12 @@ export default async function Administration() {
     db.opsLog.findMany({ orderBy: { at: "desc" }, take: 8 }),
     maintenance(), rulebook(), anchors(7),
   ]);
-  const down = d.services.filter((x) => !x.ok).length;
+  const down = d.services.filter((x) => x.state === "off").length;
   const gaps = d.mps.people - d.mps.mfa;
+  // One line per missing key, naming every feature it would switch on. A missing key is quiet
+  // otherwise: most features fall back to a cruder method rather than failing, so nobody is told.
+  const missing = [...new Map(d.services.filter((x) => x.env).map((x) => [x.env!, x.env!])).keys()]
+    .map((env) => ({ env, features: d.services.filter((x) => x.env === env) }));
   return (
     <div className="desk-page">
       <DeskHead
@@ -59,8 +63,15 @@ export default async function Administration() {
         aside="Bills and decisions are changed only by the desks that own them. Here: role changes (two administrators), data requests, takedowns, maintenance mode, the rules and the operations log. Every change is in the audit trail."
       />
       <div className="svc-strip">
-        {d.services.map((x) => <div key={x.name} className={`svc ${x.ok ? "ok" : "off"}`}><b>{x.name}</b><span>{x.note}</span></div>)}
+        {d.services.map((x) => <div key={x.name} className={`svc ${x.state}`}><b>{x.name}</b><span>{x.note}</span></div>)}
       </div>
+      {missing.map(({ env, features }) => (
+        <div key={env} className="svc-missing">
+          <b>{features.map((f) => f.name).join(", ")}</b> {features.length === 1 ? "is" : "are"} running without AI
+          {features.some((f) => f.state === "off") && <> ({features.filter((f) => f.state === "off").map((f) => f.name).join(", ")} {features.filter((f) => f.state === "off").length === 1 ? "does" : "do"} nothing at all)</>}.
+          {" "}Set <code>{env}</code> in the deployment&apos;s environment variables and redeploy; a variable added to an existing deployment does not reach it.
+        </div>
+      ))}
       {alerts.length > 0 && <div className="alerts">{alerts.map((a, i) => <div key={i} className={`alert ${a.tone}`}>{a.text}</div>)}</div>}
       <div className="desk-grid main-side">
         <div className="desk-col">

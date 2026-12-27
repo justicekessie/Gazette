@@ -1410,7 +1410,11 @@ mark.period{background:var(--gold-soft);border-bottom:1px solid var(--gold-fill)
 .svc-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:16px}
 .svc{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--brand);padding:8px 10px;font-size:12px;display:flex;flex-direction:column;border-radius:0 0 var(--radius) var(--radius)}
 .svc span{color:var(--muted);font-size:11px}
-.svc.off{border-top-color:var(--gold-fill)}
+/* on: configured. fallback: no key, but a cruder method still runs. off: no key, nothing runs. */
+.svc.fallback{border-top-color:var(--gold-line)}
+.svc.off{border-top-color:var(--red-line)}
+.svc-missing{background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:var(--radius);padding:8px 10px;margin-bottom:16px;font-size:12.5px;line-height:1.45}
+.svc-missing code{background:#fff;border:1px solid var(--gold-line);border-radius:3px;padding:0 4px;font-size:12px}
 .esc{border-bottom:1px solid var(--line);padding:0 0 10px;margin-bottom:10px;font-size:12.5px}
 .esc p{margin:4px 0}
 @media (max-width:640px){.title-select{width:100%;font-size:24px;text-overflow:ellipsis}.cmp-arrow{display:none}.cmp-pick label{flex-basis:100%}.cmp-pick select{max-width:none;width:100%}}

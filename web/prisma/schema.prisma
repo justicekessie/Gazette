@@ -75,6 +75,7 @@ model User {
   checkRuns            AICheckRun[]
   auditEvents          AuditEvent[]
   notifications        Notification[]
+  pushSubscriptions PushSubscription[]
   follows              Follow[]
   reports              Report[]
   appeals              Appeal[]             @relation("AppealAuthor")
@@ -774,6 +775,42 @@ model Notification {
 
   @@index([userId, readAt])
   @@index([userId, createdAt])
+}
+
+/// A browser that agreed to receive push notices. The endpoint and keys are the browser's own; they
+/// say nothing about the person beyond that they allowed notices on that device. Deleted as soon as
+/// the push service reports the subscription gone, and when the person turns notices off.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  /// Comma-separated categories that are on, as in EmailSettings.
+  categories String  @default("bills,replies,decisions,closing,work")
+  /// Set when the push service last refused this subscription, so a dead one is not retried forever.
+  failedAt  DateTime?
+  createdAt DateTime @default(now())
+  lastSeen  DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// A push notice, written inside the transaction that caused it and sent afterwards (like
+/// EmailOutbox and SmsOutbox), so a notice is never lost or sent for a change that rolled back.
+model PushOutbox {
+  id             String    @id @default(cuid())
+  subscriptionId String
+  payload        String
+  /// queued | sent | failed
+  status         String    @default("queued")
+  attempts       Int       @default(0)
+  error          String?
+  createdAt      DateTime  @default(now())
+  sentAt         DateTime?
+
+  @@index([status, createdAt])
 }
 
 model Follow {
