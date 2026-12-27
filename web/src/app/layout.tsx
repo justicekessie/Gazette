@@ -9,13 +9,21 @@ import { maintenance } from "@/lib/services/settings";
 import { TopBar } from "@/components/TopBar";
 import { Toaster } from "@/components/Toaster";
 import { densityScript } from "@/components/Density";
+import { ServiceWorker } from "@/components/ServiceWorker";
 
 export const metadata: Metadata = {
-  icons: { icon: "/gazette.png", apple: "/gazette.png" },
+  icons: { icon: "/gazette.png", apple: "/icon-180.png" },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Ghazette", statusBarStyle: "black-translucent" },
   title: { default: "Ghazette — read the bills, shape the law", template: "%s · Ghazette" },
   description: "Read bills published in the Gazette, propose changes clause by clause, and see what Parliament did with your input.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  width: "device-width", initialScale: 1,
+  themeColor: "#0b3d2c",
+  // Kept out from under a phone's rounded corners and home indicator when run from the home screen.
+  viewportFit: "cover",
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
@@ -31,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className={demo ? "demo" : undefined} suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: densityScript }} />
+        <ServiceWorker />
         <Toaster>
           {maint.on && <div className="maint-banner" role="status">{maint.message}</div>}
           <TopBar user={user} demo={demo} />

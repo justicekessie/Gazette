@@ -13,7 +13,9 @@ import { AccountControls } from "./AccountControls";
 import { IdentityPanel } from "./IdentityPanel";
 import { TwoFactorPanel } from "./TwoFactorPanel";
 import { EmailSettings } from "./EmailSettings";
+import { PushSettings } from "./PushSettings";
 import { EMAIL_CATEGORIES, emailSettingsView } from "@/lib/services/email";
+import { pushConfigured, pushPublicKey } from "@/lib/services/push";
 
 export const metadata: Metadata = { title: "Account and privacy" };
 export const dynamic = "force-dynamic";
@@ -118,6 +120,7 @@ export default async function Account({searchParams}:{searchParams: Promise<{wa?
             categories={email.categories}
             allCategories={EMAIL_CATEGORIES.map((c) => ({ key: c.key, label: c.label }))}
           />
+          <PushSettings enabled={pushConfigured()} publicKey={pushPublicKey()} allCategories={EMAIL_CATEGORIES.map((c) => ({ key: c.key, label: c.label }))} />
           <WhatsApp userId={me.id} error={waError} />
 
           <h2 className="acct-group">Your data</h2>

@@ -3,6 +3,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/actions";
+
+/**
+ * Pages saved for offline reading carry the top bar, which names whoever was signed in. Drop them on
+ * the way out, so the next person to pick up a shared phone cannot read the last one's name.
+ */
+function forgetSavedPages() {
+  navigator.serviceWorker?.controller?.postMessage({ type: "forget-pages" });
+}
 import { Icon, type IconName } from "./Icon";
 
 type L = { href: string; label: string; icon: IconName; match: string[]; count?: number };
@@ -62,7 +70,7 @@ export function UserMenu({ initials, name, label, role, verified, profileHref }:
           <Link href="/notifications" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Notifications</Link>
           <Link href="/account" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Account and privacy</Link>
           {["admin", "clerk", "speaker"].includes(role) && <Link href="/audit" style={{ display: "block", marginBottom: 8 }} onClick={() => setOpen(false)}>Audit log</Link>}
-          <form action={signOut}><button className="signout" type="submit"><Icon name="arrow" size={14} /> Sign out</button></form>
+          <form action={signOut} onSubmit={forgetSavedPages}><button className="signout" type="submit"><Icon name="arrow" size={14} /> Sign out</button></form>
         </div>
       )}
     </div>

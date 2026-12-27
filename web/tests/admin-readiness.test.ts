@@ -8,7 +8,7 @@ import { reset } from "./fixtures";
  * deployment ran for weeks with themes grouped by keyword and every summary written by hand.
  */
 
-const KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "AI_ENABLED", "ELEVENLABS_API_KEY", "SENTRY_DSN", "NEXT_PUBLIC_SENTRY_DSN"] as const;
+const KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "AI_ENABLED", "ELEVENLABS_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "SENTRY_DSN", "NEXT_PUBLIC_SENTRY_DSN"] as const;
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(async () => {
@@ -24,7 +24,7 @@ const find = (services: Awaited<ReturnType<typeof adminDetails>>["services"], na
 describe("administration readiness strip", () => {
   it("names every place the platform asks an AI for help", async () => {
     const { services } = await adminDetails();
-    for (const name of ["Drafting checks", "Proposal screening", "Plain summaries", "Input themes", "Bill import", "Ask Ghazette", "Bill guide", "Reading aloud"]) {
+    for (const name of ["Drafting checks", "Proposal screening", "Plain summaries", "Input themes", "Bill import", "Ask Ghazette", "Bill guide", "Reading aloud", "Device notices"]) {
       expect(find(services, name), `${name} is missing from the readiness strip`).toBeTruthy();
     }
   });
@@ -53,11 +53,13 @@ describe("administration readiness strip", () => {
     process.env.ANTHROPIC_API_KEY = "sk-ant-test";
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.ELEVENLABS_API_KEY = "el-test";
+    process.env.VAPID_PUBLIC_KEY = "vp-test";
+    process.env.VAPID_PRIVATE_KEY = "vk-test";
     const { services } = await adminDetails();
-    for (const name of ["Drafting checks", "Proposal screening", "Plain summaries", "Input themes", "Bill import", "Ask Ghazette", "Bill guide", "Reading aloud"]) {
+    for (const name of ["Drafting checks", "Proposal screening", "Plain summaries", "Input themes", "Bill import", "Ask Ghazette", "Bill guide", "Reading aloud", "Device notices"]) {
       expect(find(services, name).state, name).toBe("on");
       expect(find(services, name).env, name).toBeUndefined();
-      expect(find(services, name).note, name).toMatch(/^(Claude|OpenAI|ElevenLabs) · \S+/);
+      expect(find(services, name).note, name).toMatch(/^(Claude|OpenAI|ElevenLabs|Web push) · \S+/);
     }
   });
 
@@ -72,6 +74,6 @@ describe("administration readiness strip", () => {
     for (const name of ["Email", "SMS and USSD", "WhatsApp", "Error monitoring"]) expect(find(services, name)).toBeTruthy();
     expect(find(services, "Error monitoring")).toMatchObject({ state: "off" });
     // Only AI rows carry an env hint; the rest are configured elsewhere and already said "Not configured".
-    expect(services.filter((s) => s.env).every((s) => /AI|summaries|themes|import|Ask|guide|checks|screening|aloud/i.test(s.name))).toBe(true);
+    expect(services.filter((s) => s.env).every((s) => /AI|summaries|themes|import|Ask|guide|checks|screening|aloud|notices/i.test(s.name))).toBe(true);
   });
 });
