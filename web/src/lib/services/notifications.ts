@@ -4,7 +4,6 @@ import { DomainError } from "../errors";
 import { audit } from "./audit";
 import { enqueueSms, siteLink } from "./phone";
 import { queueNoticeEmails } from "./email";
-import { drainPush, queuePush } from "./push";
 
 export interface NoticeInput { type: string; title: string; body: string; link: string }
 
@@ -18,18 +17,24 @@ export async function notify(tx: Tx, userIds: Iterable<string>, n: NoticeInput) 
   if (!ids.length) return 0;
   await tx.notification.createMany({ data: ids.map((userId) => ({ userId, ...n })) });
   await queueNoticeEmails(tx, ids, n);
+  // Loaded here, not at the top: ./push is server-only, and this module is reached by the demo-data
+  // seed, which runs under tsx rather than Next and throws on a server-only import at load.
+  const { queuePush } = await import("./push");
   const pushes = await queuePush(tx, ids, n);
   // A push is worth having only if it is prompt, so it is sent once this response is on its way
   // rather than waiting for the nightly run, which stays as the retry. Outside a request (the cron
   // itself, a script, a test) there is nothing to run after, and the nightly run sends it.
-  if (pushes) afterResponse(() => drainPush());
+  if (pushes) afterResponse();
   return ids.length;
 }
 
 /** Runs work once the response has been sent, where the runtime offers it; otherwise does nothing. */
-function afterResponse(work: () => Promise<unknown>) {
+function afterResponse() {
   void import("next/server")
-    .then(({ after }) => after(() => work().catch((e) => console.error("[push] drain after response failed", e))))
+    .then(({ after }) => after(async () => {
+      const { drainPush } = await import("./push");
+      await drainPush().catch((e) => console.error("[push] drain after response failed", e));
+    }))
     .catch(() => { /* no request to run after: the cron will send it */ });
 }
 
