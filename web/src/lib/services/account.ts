@@ -93,7 +93,7 @@ export async function exportAccountData(userId: string) {
     whatsapp,
     registration: login ? JSON.parse(unseal(login.profileEnc)) : null,
     exportedAt: new Date().toISOString(),
-    notice: "Gazette keeps only coded fingerprints (keyed hashes) of your Ghana Card and phone numbers, never the numbers themselves, so they cannot be included here.",
+    notice: "Ghazette keeps only coded fingerprints (keyed hashes) of your Ghana Card and phone numbers, never the numbers themselves, so they cannot be included here.",
     privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
     profile: {
       id: profile.id, fullName: profile.fullName, region: profile.region, displayMode: profile.displayMode, role: profile.role,

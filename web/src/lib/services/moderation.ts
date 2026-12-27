@@ -329,6 +329,7 @@ export async function transparencyReport(month?: string) {
     removedByCategory: byCategory("moderation.remove"), returnedByCategory: byCategory("moderation.return"),
     appealsFiled, upheld: appealsDecided.filter((a) => a.status === "upheld").length, overturned: appealsDecided.filter((a) => a.status === "overturned").length,
     medianHoursToDecision: med === null ? null : Math.round(med * 10) / 10,
+    takedowns: await (await import("./governance")).takedownCounts(from, to),
   };
 }
 export type TransparencyReport = Awaited<ReturnType<typeof transparencyReport>>;

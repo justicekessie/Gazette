@@ -38,14 +38,14 @@ describe("providers", () => {
   it("is off without a provider and its credentials", () => {
     expect(emailSender({ NODE_ENV: "production" })).toBeNull();
     expect(emailSender({ NODE_ENV: "production", EMAIL_PROVIDER: "resend", RESEND_API_KEY: "re_x" })).toBeNull(); // no EMAIL_FROM
-    expect(emailSender({ NODE_ENV: "production", EMAIL_PROVIDER: "resend", EMAIL_FROM: "Gazette <a@b.org>" })).toBeNull();
+    expect(emailSender({ NODE_ENV: "production", EMAIL_PROVIDER: "resend", EMAIL_FROM: "Ghazette <a@b.org>" })).toBeNull();
     expect(emailSender({ NODE_ENV: "production", EMAIL_PROVIDER: "console" })).toBeNull();
     expect(emailSender({ NODE_ENV: "production", EMAIL_PROVIDER: "resend", RESEND_API_KEY: "re_x", EMAIL_FROM: "a@b.org" })).toBeInstanceOf(ResendSender);
     expect(emailSender({ NODE_ENV: "production", EMAIL_PROVIDER: "brevo", BREVO_API_KEY: "x", EMAIL_FROM: "a@b.org" })).toBeInstanceOf(BrevoSender);
   });
 
   it("parses sender addresses", () => {
-    expect(parseAddress("Gazette <alerts@gazette.gh>")).toEqual({ name: "Gazette", email: "alerts@gazette.gh" });
+    expect(parseAddress("Ghazette <alerts@gazette.gh>")).toEqual({ name: "Ghazette", email: "alerts@gazette.gh" });
     expect(parseAddress("alerts@gazette.gh")).toEqual({ email: "alerts@gazette.gh" });
   });
 
@@ -148,7 +148,7 @@ describe("notification emails", () => {
     expect(await sendEmailDigests(tomorrow)).toBe(1);
     expect(await sendEmailDigests(tomorrow)).toBe(0); // rerun sends nothing
     const [d] = await outbox(u.id, "digest");
-    expect(d.subject).toBe("Gazette daily digest: 1 update");
+    expect(d.subject).toBe("Ghazette daily digest: 1 update");
     expect(d.text).toMatch(/First Reading/i);
     // Next day, nothing new: no email.
     expect(await sendEmailDigests(new Date(tomorrow.getTime() + 86_400_000))).toBe(0);
@@ -255,7 +255,7 @@ describe("templates", () => {
   });
   it("caps digests and says how many more", () => {
     const e = digestEmail([{ title: "A", body: "b", url: "https://x/a", when: new Date() }], "weekly", 3, links);
-    expect(e.subject).toBe("Gazette weekly digest: 4 updates");
+    expect(e.subject).toBe("Ghazette weekly digest: 4 updates");
     expect(e.text).toContain("and 3 more");
   });
 });

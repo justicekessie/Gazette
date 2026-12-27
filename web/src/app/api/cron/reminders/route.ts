@@ -2,6 +2,7 @@ import { deliverWhatsApp } from "@/lib/services/whatsapp";
 import { safeEqual } from "@/lib/crypto";
 import { sendClosingReminders } from "@/lib/services/notifications";
 import { purgeStaleIdentityData } from "@/lib/services/account";
+import { anchorChain } from "@/lib/services/governance";
 import { dispatchSms, purgeChannelData } from "@/lib/services/phone";
 import { drainEmail, purgeEmailData, sendEmailDigests } from "@/lib/services/email";
 
@@ -30,5 +31,6 @@ export async function GET(req: Request) {
   const digests = await sendEmailDigests();
   const email = await drainEmail();
   const emailPurged = await purgeEmailData();
-  return Response.json({ whatsapp, sent, purged, sms, channels, digests, email, emailPurged });
+  const anchor = await anchorChain();
+  return Response.json({ whatsapp, sent, purged, sms, channels, digests, email, emailPurged, anchored: anchor.created });
 }

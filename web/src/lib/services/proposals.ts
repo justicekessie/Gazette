@@ -5,6 +5,7 @@ import { LIMITS, PROPOSAL_TYPES, REPLY_MAX_DEPTH, REPLY_TYPE, type ProposalType 
 import { canPropose, inputOpen, isOfficial, isVerified, ensure, VERIFY_FIRST } from "../permissions";
 import { normaliseSpace } from "../text";
 import { audit } from "./audit";
+import { assertOpen } from "./settings";
 import { followBill, notify } from "./notifications";
 import { screenProposal } from "../ai/screening";
 
@@ -20,6 +21,7 @@ async function supportCounts(tx: Tx, userId: string) {
 export interface NewProposal { billSlug: string; clauseKey: string; type: string; text?: string; reason: string }
 
 export async function createProposal(user: User, input: NewProposal, opts: { useAI?: boolean } = {}) {
+  await assertOpen();
   const bill = await db.bill.findUnique({ where: { slug: input.billSlug } });
   if (!bill) throw new DomainError("Bill not found.", "not_found");
   ensure(!isOfficial(user), "Officials cannot submit proposals in an official capacity.");
@@ -50,7 +52,8 @@ export async function createProposal(user: User, input: NewProposal, opts: { use
     const p = await tx.proposal.create({
       data: {
         billId: bill.id, clauseId: clause.id, authorId: user.id, type, text, reason, supportCount: counts ? 1 : 0,
-        moderation: flags.length ? "held" : "visible", screenFlags: JSON.stringify(flags),
+        // Sensitive mode: every proposal on the bill waits for a moderator.
+        moderation: flags.length || bill.sensitiveMode ? "held" : "visible", screenFlags: JSON.stringify(bill.sensitiveMode && !flags.length ? [{ category: "other", reason: "Sensitive mode: every proposal on this bill is checked before it appears." }] : flags),
       },
     });
     await tx.support.create({ data: { proposalId: p.id, userId: user.id } });
@@ -62,6 +65,7 @@ export async function createProposal(user: User, input: NewProposal, opts: { use
 
 /** Toggle support. One verified person, one voice: only verified people can add support. Returns the new state and count. */
 export async function toggleSupport(user: User, proposalId: string) {
+  await assertOpen();
   const p = await db.proposal.findUnique({ where: { id: proposalId }, include: { bill: true } });
   if (!p || p.moderation !== "visible") throw new DomainError("Proposal not found.", "not_found");
   ensure(!isOfficial(user), "Officials cannot add support in an official capacity.");
@@ -86,6 +90,7 @@ export async function toggleSupport(user: User, proposalId: string) {
  * go through the same screening, moderation, reports, appeals and upvotes as proposals do.
  */
 export async function createReply(user: User, input: { proposalId: string; text: string }, opts: { useAI?: boolean } = {}) {
+  await assertOpen();
   const parent = await db.proposal.findUnique({ where: { id: input.proposalId }, include: { bill: true, clause: true } });
   if (!parent || parent.moderation !== "visible") throw new DomainError("Proposal not found.", "not_found");
   ensure(!isOfficial(user), "Officials cannot take part in discussions in an official capacity.");
@@ -113,11 +118,11 @@ export async function createReply(user: User, input: { proposalId: string; text:
     const r = await tx.proposal.create({
       data: {
         billId: parent.billId, clauseId: parent.clauseId, parentId: parent.id, authorId: user.id, type: REPLY_TYPE, text: "", reason: text,
-        supportCount: counts ? 1 : 0, moderation: flags.length ? "held" : "visible", screenFlags: JSON.stringify(flags),
+        supportCount: counts ? 1 : 0, moderation: flags.length || parent.bill.sensitiveMode ? "held" : "visible", screenFlags: JSON.stringify(parent.bill.sensitiveMode && !flags.length ? [{ category: "other", reason: "Sensitive mode: every reply on this bill is checked before it appears." }] : flags),
       },
     });
     await tx.support.create({ data: { proposalId: r.id, userId: user.id } });
-    if (!flags.length && parent.authorId !== user.id)
+    if (!flags.length && !parent.bill.sensitiveMode && parent.authorId !== user.id)
       await notify(tx, [parent.authorId], {
         type: "reply", link: `/bills/${parent.bill.slug}?clause=${parent.clause.key}`,
         title: parent.parentId ? "New reply in your discussion" : "New reply to your proposal",

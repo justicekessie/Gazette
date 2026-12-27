@@ -1,8 +1,8 @@
-# Gazette
+# Ghazette
 
 **Read the bills. Shape the law.**
 
-Gazette is a citizen legislative participation and collaborative drafting platform designed for the Parliament of Ghana. Any verified Ghanaian can read a gazetted bill and propose changes clause by clause. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into version-controlled change requests. The Office of the Clerk decides each change, and every decision comes with a public reason.
+Ghazette is a citizen legislative participation and collaborative drafting platform designed for the Parliament of Ghana. Any verified Ghanaian can read a gazetted bill and propose changes clause by clause. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into version-controlled change requests. The Office of the Clerk decides each change, and every decision comes with a public reason.
 
 > **Status:** working MVP in `web/` (demo data and a mock identity provider), plus the interactive prototype. All bills, people, organisations and figures shown are **fictional sample data**. This is not an official Parliament of Ghana service.
 
@@ -14,9 +14,9 @@ Gazette is a citizen legislative participation and collaborative drafting platfo
 
 The Constitution requires a bill to be published in the Gazette before it is introduced in Parliament. That window exists so the public can engage, but today engagement relies on PDFs, letters and hearings in Accra. Input is hard to give, harder to process, and citizens rarely learn what happened to it.
 
-Gazette makes that window useful:
+Ghazette makes that window useful:
 
-| For | Gazette provides |
+| For | Ghazette provides |
 |---|---|
 | **Citizens** | A clean, searchable reader with plain-language and local-language summaries, and a 3-minute way to propose or support a change |
 | **CSOs and experts** | Formal memoranda and, when appointed, a seat in the Drafting Room |
@@ -27,7 +27,7 @@ Gazette makes that window useful:
 
 ## How it works
 
-Gazette follows GitHub's collaboration pattern, adapted for Parliament:
+Ghazette follows GitHub's collaboration pattern, adapted for Parliament:
 
 ```
  Anyone (verified)          Appointed contributors          Merge Panel (Clerk)          The House
@@ -131,6 +131,29 @@ The **Leadership dashboard** works on a phone too. It has a 2×2 grid of headlin
 - **Public accountability:** a decision log, version history with diffs, and a hash-chained integrity record.
 - **Inclusion:** low-bandwidth installable web app, USSD and SMS, voice-note proposals, text-to-speech, and WCAG 2.2 AA.
 
+### Desks for the House
+
+| Desk | What it does |
+| --- | --- |
+| **Clerk: Sittings** (`/clerk/sittings`) | Sitting calendar, Order Paper builder, Votes and Proceedings (outcomes move bills to their next stage), papers laid, authentication and assent. Public pages: `/sittings`, `/sittings/[date]`, and a marshalled list of amendments for each bill. |
+| **Committee** (`/merge/committee`) | Committee sittings with attendance and quorum, memoranda and public hearings, declarations of interest, requests for more time. A report builder (`/merge/report/[slug]`) drafts the committee report from the record; the Clerk lays it. |
+| **Speaker** (`/speaker`) | Report deadlines and extension requests, admission of notices of motions, questions and statements, and a register of rulings with templates, including an Article 108 opinion (public at `/rulings`). First and Second Deputy Speakers get the same desk. |
+| **Business Committee** (`/business`) | One business statement a week, agreed by both Leaders before it is published; flags the backbench week; printable briefing packs for Members; whip notices seen only by the caucus. |
+| **Moderation** (`/moderation`, `/moderation/checks`) | Second-opinion sampling of decisions, sensitive mode per bill, takedown requests from authorities, shared reply templates, moderators' languages, and a prompt to take a break. Public, versioned rules at `/rules`. |
+| **Administration** (`/admin`) | Alerts; two-person role changes; data protection requests (30-day target); maintenance mode; daily anchors of the audit chain shown on `/record`; operations log. |
+
+### Law library
+
+`/law` holds the laws of Ghana to read and cite, starting with the **Constitution of the Republic of Ghana, 1992** (as amended to 1996) and four Acts. Each text is imported from a named source with a fingerprint of the exact file used, waits for the Office of the Clerk to check it against the official print, and is published with the checker's name and date. Corrections are made openly and shown beside the text. Copies are unofficial: the authoritative text is the official print.
+
+- `web/scripts/law/parse_constitute_pdf.py` turns the Constitute Project PDF into `web/data/law/constitution-1992.json` (needs `pdftotext` from poppler-utils).
+- `web/scripts/law/parse_act_pdf.py` does the same for Acts, with each source's settings in `web/scripts/law/acts.json`. The library has the **Data Protection Act, 2012 (Act 843)**, from the Data Protection Commission's published copy, and the **Right to Information Act, 2019 (Act 989)**, from Laws.Africa's CC BY 4.0 edition. The **Office of the Special Prosecutor Act, 2017 (Act 959)** and the **Public Procurement Act, 2003 (Act 663)**, as amended by Act 914, come from scanned copies published by the Office and by the Public Procurement Authority, read by OCR (`web/scripts/law/ocr_pdf.sh`, needs tesseract): list labels are set by their order and case rather than by what OCR read, and every repair is listed. Anything the import could not settle is stored as a review point tied to its section: the review desk lists them grouped and linked, and flags each section in the text. A consolidated reprint's amendment footnotes are kept as notes under the section they belong to; a Schedule printed as a table that OCR cannot read is shown as a pointer to the print, not as garbled text. Re-running a better parse of the same source refreshes a version only while it is unpublished and uncorrected.
+- **Amend** on any article or section opens `/law/<law>/amend/<provision>`: replace wording, change words, insert a subsection or repeal, for the whole provision or one part. Ghazette drafts the amending clause in the usual form and shows the provision as amended. MPs add it to a draft bill or start an amending bill; citizens send it to MPs as a bill idea.
+- `npm run law:import` loads new data files for review; each Vercel build runs it, and a source already imported is skipped.
+- Citations such as "article 108 of the Constitution" in bills link to the article once the Constitution is published, and the legal editor can insert and check them.
+
+Legal text is edited in a clause-aware editor (subsection markers, cross-references, defined terms, structure checks, tracked changes). Reports, rulings and statements use a document editor with templates and print to PDF.
+
 ## Documentation
 
 - 📄 **[Product Requirements Document](docs/PRD.md):** goals, personas, roles and permissions, lifecycle, functional requirements, AI requirements, identity and privacy, design system, architecture, data model, release plan, risks and open questions.
@@ -177,4 +200,4 @@ This project is at concept stage. Feedback on the PRD and prototype from parliam
 
 ## Disclaimer
 
-Gazette is an independent concept. It is not affiliated with, endorsed by, or operated by the Parliament of Ghana, the National Identification Authority or any government body. Legal references in the documentation should be verified by qualified counsel.
+Ghazette is an independent concept. It is not affiliated with, endorsed by, or operated by the Parliament of Ghana, the National Identification Authority or any government body. Legal references in the documentation should be verified by qualified counsel.

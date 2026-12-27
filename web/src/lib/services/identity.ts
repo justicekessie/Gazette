@@ -107,7 +107,7 @@ export async function startAccountVerification(userId: string, cardInput: string
  */
 export async function completeAccountVerification(userId: string, challengeId: string, code: string) {
   const ch = await claimChallenge(challengeId, code, userId);
-  const taken = () => new DomainError("This Ghana Card is already verified on another Gazette account. Each person can have one verified account.", "conflict");
+  const taken = () => new DomainError("This Ghana Card is already verified on another Ghazette account. Each person can have one verified account.", "conflict");
   if (await db.user.findUnique({ where: { ghanaCardHash: ch.ghanaCardHash }, select: { id: true } })) throw taken();
   try {
     await db.$transaction(async (tx) => {

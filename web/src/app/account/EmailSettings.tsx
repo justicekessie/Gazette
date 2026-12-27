@@ -37,8 +37,8 @@ export function EmailSettings({ enabled, address, verified, frequency, categorie
   const dirty = freq !== frequency || cats.slice().sort().join() !== categories.slice().sort().join();
 
   return (
-    <section id="email" className="card" style={{ padding: 16, marginTop: 16 }}>
-      <h2 style={{ marginTop: 0 }}>Email notifications</h2>
+    <section id="email" className="card">
+      <h2>Email notifications</h2>
       {!enabled ? (
         <p className="muted" style={{ margin: 0 }}>Email notifications are not switched on for this site yet. Your <Link href="/notifications">notifications</Link> are still here on the site.</p>
       ) : (
@@ -59,7 +59,7 @@ export function EmailSettings({ enabled, address, verified, frequency, categorie
               </div>
               <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 10 }}>
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3 }} />
-                <span>I agree that Gazette keeps this address, encrypted, to send me the notifications I choose, as described in the <Link href="/privacy">privacy notice</Link>. I can unsubscribe from any email.</span>
+                <span>I agree that Ghazette keeps this address, encrypted, to send me the notifications I choose, as described in the <Link href="/privacy">privacy notice</Link>. I can unsubscribe from any email.</span>
               </label>
               <div className="row" style={{ gap: 8, marginTop: 10 }}>
                 <button className="btn primary sm" disabled={pending || !input.trim() || !consent}

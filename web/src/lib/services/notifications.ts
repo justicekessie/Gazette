@@ -101,7 +101,7 @@ export async function sendClosingReminders(now = new Date(), days = 3) {
         const claimed = await tx.smsSubscription.updateMany({ where: { contactId: s.contactId, billId: b.id, closingReminderAt: null }, data: { closingReminderAt: now } });
         if (claimed.count !== 1) return;
         await enqueueSms(tx, { hash: s.contact.phoneHash, enc: s.contact.phoneEnc },
-          `Gazette: votes on ${b.title.length > 60 ? `${b.title.slice(0, 57)}...` : b.title} close in ${left} day${left === 1 ? "" : "s"}. Dial ${process.env.USSD_CODE?.trim() || "our USSD code"} or see ${siteLink(link)}. Reply STOP to end alerts.`, "alert");
+          `Ghazette: votes on ${b.title.length > 60 ? `${b.title.slice(0, 57)}...` : b.title} close in ${left} day${left === 1 ? "" : "s"}. Dial ${process.env.USSD_CODE?.trim() || "our USSD code"} or see ${siteLink(link)}. Reply STOP to end alerts.`, "alert");
       });
     }
   }

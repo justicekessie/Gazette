@@ -16,7 +16,7 @@ export function Flags({ flags, engine, model }: { flags: CheckFlag[]; engine?: s
       ))}
       {engine && (
         <div className="engine-note">
-          {engine === "claude" ? `Reviewed by Claude (${model}). AI suggests; people decide.` : "Rule-based checks. Configure ANTHROPIC_API_KEY for a full AI review."}
+          {engine === "claude" ? `Reviewed by Claude (${model}). AI suggests; people decide.` : "Rule-based checks of references, drafting style and conflicts. People decide."}
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
-# Gazette — Product Requirements Document
+# Ghazette — Product Requirements Document
 
-**Product:** Gazette, a citizen legislative participation and collaborative drafting platform for the Parliament of Ghana
+**Product:** Ghazette, a citizen legislative participation and collaborative drafting platform for the Parliament of Ghana
 **Document status:** Draft v0.1 for discussion
 **Last updated:** December 2026
 **Interactive prototype:** [`prototype/index.html`](../prototype/index.html)
@@ -37,13 +37,13 @@
 
 ## 1. Summary
 
-Gazette lets every verified Ghanaian read bills published in the Gazette and propose changes **clause by clause**. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into formal **change requests** in a version-controlled drafting environment. A **Merge Panel** in the Office of the Clerk accepts, edits or rejects each change, and gives a public reason every time.
+Ghazette lets every verified Ghanaian read bills published in the Gazette and propose changes **clause by clause**. Appointed MPs, civil society organisations (CSOs) and experts turn those proposals into formal **change requests** in a version-controlled drafting environment. A **Merge Panel** in the Office of the Clerk accepts, edits or rejects each change, and gives a public reason every time.
 
 AI groups thousands of submissions into themes, flags contradictions within the bill, against existing Acts and against the 1992 Constitution, and produces plain-language and local-language explainers. **AI never decides.** Every change to the text is made by an accountable person and recorded permanently.
 
 The model follows GitHub's collaboration pattern, adapted to Parliament:
 
-| GitHub | Gazette |
+| GitHub | Ghazette |
 |---|---|
 | Issue (anyone) | **Proposal** from any verified citizen |
 | 👍 reaction | **Support**: one verified person, one voice |
@@ -89,7 +89,7 @@ Near-universal Ghana Card (NIA) coverage, high mobile penetration and modern LLM
 - **G6 Integrity:** one verified person, one voice, with privacy protected and a tamper-evident record.
 
 ### 3.2 Non-goals
-- **Not an e-voting system.** Gazette does not pass, reject or vote on laws. Only the House does.
+- **Not an e-voting system.** Ghazette does not pass, reject or vote on laws. Only the House does.
 - **Not a replacement for committee hearings.** It feeds them.
 - **Not a general social network.** There is no free-form feed, no direct messages and no follower counts.
 - **Not an automatic drafting tool.** AI does not write law without human authorship and review.
@@ -114,15 +114,15 @@ Near-universal Ghana Card (NIA) coverage, high mobile penetration and modern LLM
 
 > **To verify:** exact article and Standing Order references must be confirmed by Parliament's Legal Services Directorate.
 
-- **1992 Constitution, Article 106.** A bill must be published in the Gazette before introduction, with a minimum period (commonly cited as 14 days) unless the bill is certified urgent. Gazette's public-input window is anchored to this period.
-- **Standing Orders of Parliament.** These govern first reading, referral to committee, the committee report, the Consideration Stage (amendments) and third reading. Gazette's stages mirror them.
-- **Legislative authority stays with the House.** A "merge" in Gazette produces the **committee's recommended text and list of proposed amendments**. Only amendments moved and adopted at the Consideration Stage change the bill.
+- **1992 Constitution, Article 106.** A bill must be published in the Gazette before introduction, with a minimum period (commonly cited as 14 days) unless the bill is certified urgent. Ghazette's public-input window is anchored to this period.
+- **Standing Orders of Parliament.** These govern first reading, referral to committee, the committee report, the Consideration Stage (amendments) and third reading. Ghazette's stages mirror them.
+- **Legislative authority stays with the House.** A "merge" in Ghazette produces the **committee's recommended text and list of proposed amendments**. Only amendments moved and adopted at the Consideration Stage change the bill.
 - **Data Protection Act, 2012 (Act 843).** Governs processing of citizens' personal data. Requires registration with the Data Protection Commission.
-- **Right to Information Act, 2019 (Act 989).** Gazette's public decision log and version history support RTI principles.
+- **Right to Information Act, 2019 (Act 989).** Ghazette's public decision log and version history support RTI principles.
 - **National Identity Register Act, 2008 (Act 750)** and its regulations govern NIA verification services.
-- **Cybersecurity Act, 2020 (Act 1038).** Gazette is likely to be designated critical information infrastructure.
+- **Cybersecurity Act, 2020 (Act 1038).** Ghazette is likely to be designated critical information infrastructure.
 
-**Urgent bills.** When a bill is certified urgent and the gazette period is shortened, Gazette still publishes it immediately, shows an "Urgent — shortened window" banner and records that input time was limited.
+**Urgent bills.** When a bill is certified urgent and the gazette period is shortened, Ghazette still publishes it immediately, shows an "Urgent — shortened window" banner and records that input time was limited.
 
 ---
 
@@ -399,7 +399,7 @@ Priority: **P0** = MVP, **P1** = next release, **P2** = later.
 1. The user enters their Ghana Card PIN (`GHA-XXXXXXXXX-X`) and mobile number.
 2. A one-time code is sent to the phone.
 3. A selfie liveness check is matched against the NIA record through an approved verification service.
-4. On success, Gazette stores a **salted hash of the Ghana Card PIN** (for uniqueness), the verification date, region and optional age band and gender (for aggregate statistics). It stores **no card images and no NIA biometrics**.
+4. On success, Ghazette stores a **salted hash of the Ghana Card PIN** (for uniqueness), the verification date, region and optional age band and gender (for aggregate statistics). It stores **no card images and no NIA biometrics**.
 5. Re-verification is required every 24 months, or on suspicious activity.
 
 **Organisations** are verified separately: Registrar-General's registration or other proof, plus a verified individual acting as the organisation's administrator.

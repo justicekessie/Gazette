@@ -75,7 +75,10 @@ export function ReactionBar({ view, clauseKey, signedIn, verified, isOfficial, o
   const r = view.votes.clauses.find((c) => c.clauseKey === clauseKey)!;
   const canVote = view.open && !isOfficial;
 
+  // Why this person cannot vote here, said when they try rather than leaving a button that does nothing.
+  const whyNot = isOfficial ? "Officials can’t vote in an official capacity. Use a personal citizen account to vote." : view.closedWhy ?? "Voting is closed for this bill.";
   const tap = (s: VoteStance) => {
+    if (!canVote) return toast(whyNot, "info");
     // An account that is not verified can still take back a vote stored earlier.
     if (!signedIn || (!verified && mine?.stance !== s)) return onNeedAccess();
     const before = mine;
@@ -116,8 +119,8 @@ export function ReactionBar({ view, clauseKey, signedIn, verified, isOfficial, o
           const on = mine?.stance === s;
           const n = count(s);
           return (
-            <button key={s} type="button" className={`react ${s} ${on ? "on" : ""}`} aria-pressed={on} aria-label={`${STANCE_LABEL[s]}${n !== null ? `, ${n}` : ""}`} disabled={!canVote || pending}
-              title={canVote ? (on ? `Remove your “${STANCE_LABEL[s]}”` : STANCE_LABEL[s]) : undefined}
+            <button key={s} type="button" className={`react ${s} ${on ? "on" : ""}`} aria-pressed={on} aria-label={`${STANCE_LABEL[s]}${n !== null ? `, ${n}` : ""}`} disabled={pending} aria-disabled={!canVote || undefined}
+              title={canVote ? (on ? `Remove your “${STANCE_LABEL[s]}”` : STANCE_LABEL[s]) : whyNot}
               onClick={() => tap(s)}>
               <span className="emo" aria-hidden="true">{EMOJI[s]}</span><span className="lbl">{STANCE_LABEL[s]}</span>
               {n !== null && <span className="cnt">{fmtNum(n)}</span>}
@@ -142,7 +145,7 @@ export function ReactionBar({ view, clauseKey, signedIn, verified, isOfficial, o
             <button type="button" className="btn sm ghost" disabled={pending} onClick={() => setEditing(false)}>Cancel</button></div>
         </div>
       )}
-      {showClosedNote && !canVote && <div className="faint" style={{ fontSize: 12 }}>{isOfficial ? "Officials can’t vote in an official capacity." : "Voting is closed for this bill."}</div>}
+      {!canVote && showClosedNote && <div className="react-closed">{whyNot}</div>}
     </div>
   );
 }
@@ -207,7 +210,7 @@ export function ViewsTab({ view, onOpenClause }: { view: BillView; onOpenClause:
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="paper">
-      <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>What people think, clause by clause</h2>
+      <h2 style={{ fontSize: 20, margin: "0 0 2px" }}>What people think, clause by clause</h2>
       <p className="muted" style={{ margin: "0 0 6px" }}>Verified people say whether they support, oppose or are unsure about each clause. One vote per person per clause; people can change their vote while public input is open.</p>
       <p className="opinion-note" style={{ marginTop: 0 }}>{OPINION_NOTICE} Splits are shown only for groups of at least {MIN_GROUP_SIZE} people.</p>
       <table className="t views-t">
@@ -229,7 +232,7 @@ export function ViewsTab({ view, onOpenClause }: { view: BillView; onOpenClause:
         })}</tbody>
       </table>
 
-      <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "22px 0 2px" }}>Where people took part from</h2>
+      <h2 style={{ fontSize: 20, margin: "22px 0 2px" }}>Where people took part from</h2>
       <p className="muted" style={{ margin: "0 0 10px" }}>{fmtNum(v.participants)} verified {v.participants === 1 ? "person has" : "people have"} voted on this bill. Regions are where people say they live.</p>
       {v.participation.regions.length || v.participation.other ? (
         <div className="bars">

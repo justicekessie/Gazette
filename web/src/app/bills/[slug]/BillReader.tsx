@@ -4,17 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import type { BillView } from "@/lib/queries";
-import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, MIN_GROUP_SIZE, STANCE_LABEL, VOTE_STANCES, cap, type VoteStance } from "@/lib/domain";
+import { CATEGORY_LABEL, OUTCOME_LABEL, PROPOSAL_STATUS_LABEL, REPORT_CATEGORIES, MIN_GROUP_SIZE, STANCE_LABEL, cap, type VoteStance } from "@/lib/domain";
 import { fmtDate, fmtNum, similarity, subsections } from "@/lib/text";
 import { appealAction, followBillAction, reportAction, resubmitAction, submitProposal, supportProposal, voteOnClause, withdrawClauseVote } from "@/app/actions";
 import { Icon } from "@/components/Icon";
+import { Meter, StageRail } from "@/components/viz";
+import { AskGhazette } from "@/components/AskGhazette";
 import { Diff } from "@/components/Diff";
 import { Modal } from "@/components/Modal";
 import { groupingNote } from "@/lib/themes/note";
 import { useToast } from "@/components/Toaster";
 import { ReactionBar, ViewsTab, VotePanel } from "./ClauseVotes";
 import { Discussion, type ThreadActions } from "./Replies";
-import { ClauseMenu, useLongPress, type MenuSection } from "./ClauseMenu";
+import { CiteText } from "@/components/CiteText";
+import { ClauseMenu, useLongPress, type MenuClause, type MenuSection, type MenuVote } from "./ClauseMenu";
 import { MinorityStatements } from "./MinorityStatements";
 import type { MinorityStatementItem } from "@/lib/services/house";
 
@@ -147,27 +150,33 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
   const menuSections = (key: string): MenuSection[] => {
     const c = view.clauses.find((x) => x.key === key)!;
     const res = view.votes.clauses.find((x) => x.clauseKey === key);
-    const mine = view.myVotes[key]?.stance;
     const canVote = view.open && !isOfficial;
-    const EMO: Record<VoteStance, string> = { support: "👍", oppose: "👎", unsure: "🤔" };
     return [
-      VOTE_STANCES.map((s) => ({
-        key: s, emoji: EMO[s], label: STANCE_LABEL[s], on: mine === s, disabled: !canVote || pending,
-        hint: mine === s ? "tap to remove" : undefined, run: () => voteFromMenu(key, s),
-      })),
       [
-        { key: "propose", emoji: "✏️", label: "Propose a change", disabled: !canVote, run: () => { select(key, { openSheet: true }); if (signedIn) setProposing(true); else router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${key}`)}`); } },
-        { key: "discuss", emoji: "💬", label: "Proposals and discussion", hint: `${forClause(key).length}`, run: () => { setTab("text"); select(key, { openSheet: true }); setSheet("side"); } },
-        { key: "regions", emoji: "🗺️", label: "Results by region", disabled: !res || res.suppressed, hint: res?.suppressed ? `from ${MIN_GROUP_SIZE} voters` : undefined, run: () => { select(key, { openSheet: true }); setSheet("side"); setRegionsOpen(true); } },
-        ...(c.plain ? [{ key: "plain", emoji: "✨", label: "Plain-language summary", on: plain, run: () => setPlain(!plain) }] : []),
-        ...(view.canDraft ? [{ key: "draft", emoji: "🛠️", label: "Open in drafting", run: () => router.push(`/drafting/${view.slug}?clause=${key}`) }] : []),
+        { key: "propose", icon: "plus", label: "Propose a change", disabled: !canVote, run: () => { select(key, { openSheet: true }); if (signedIn) setProposing(true); else router.push(`/signin?next=${encodeURIComponent(`/bills/${view.slug}?clause=${key}`)}`); } },
+        { key: "discuss", icon: "users", label: "Proposals and discussion", hint: `${forClause(key).length}`, run: () => { setTab("text"); select(key, { openSheet: true }); setSheet("side"); } },
+        { key: "regions", icon: "chart", label: "Results by region", disabled: !res || res.suppressed, hint: res?.suppressed ? `from ${MIN_GROUP_SIZE} votes` : undefined, run: () => { select(key, { openSheet: true }); setSheet("side"); setRegionsOpen(true); } },
+        ...(c.plain ? [{ key: "plain", icon: "spark" as const, label: "Plain-language summary", on: plain, run: () => setPlain(!plain) }] : []),
+        ...(view.canDraft ? [{ key: "draft", icon: "branch" as const, label: "Open in the Drafting Room", run: () => router.push(`/drafting/${view.slug}?clause=${key}`) }] : []),
       ],
       [
-        { key: "link", emoji: "🔗", label: "Copy link to this clause", run: () => copy(`${window.location.origin}/bills/${view.slug}?clause=${key}`, "Link copied") },
-        { key: "text", emoji: "📋", label: "Copy clause text", run: () => copy(`${c.num}. ${c.heading}\n${asGazetted ? c.gazettedText : c.text}`, "Clause text copied") },
+        { key: "link", icon: "arrow", label: "Copy link", run: () => copy(`${window.location.origin}/bills/${view.slug}?clause=${key}`, "Link copied") },
+        { key: "text", icon: "doc", label: "Copy text", run: () => copy(`${c.num}. ${c.heading}\n${asGazetted ? c.gazettedText : c.text}`, "Clause text copied") },
       ],
     ];
   };
+  const menuClause = (key: string): MenuClause => {
+    const c = view.clauses.find((x) => x.key === key)!;
+    const res = view.votes.clauses.find((x) => x.clauseKey === key);
+    const split = res && !res.suppressed && res.support !== null ? { support: res.support, unsure: res.unsure ?? 0, oppose: res.oppose ?? 0 } : null;
+    return { num: c.num, heading: c.heading, total: res?.total ?? 0, split, note: res?.suppressed ? `${res.total} vote${res.total === 1 ? "" : "s"} so far · shares shown from ${MIN_GROUP_SIZE}` : undefined };
+  };
+  const menuVotes = (key: string): MenuVote[] => {
+    const mine = view.myVotes[key]?.stance;
+    const canVote = view.open && !isOfficial;
+    return (["support", "unsure", "oppose"] as VoteStance[]).map((s) => ({ key: s, label: STANCE_LABEL[s], on: mine === s, disabled: !canVote || pending, run: () => voteFromMenu(key, s) }));
+  };
+  const menuVoteNote = () => (isOfficial ? "officials do not vote in an official capacity" : !view.open ? (view.closedWhy ?? "voting is closed").replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase()) : undefined);
 
   const onPropose = () => (signedIn ? setProposing(true) : needSignIn());
   const onSupport = (p: Proposal) => {
@@ -202,15 +211,14 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
   return (
     <>
       <div className="bill-head" id="billHead">
-        <div className="crumbs"><Link href="/">Bills</Link> / {view.draft ? "Drafts" : view.committee}</div>
-        {!view.draft && (
-          <div className="house-label">{view.stageKey === "passed" || view.stageKey === "assent"
-            ? <><b>Passed by Parliament.</b> {view.stageKey === "assent" ? "The bill has gone for Presidential assent." : "The House has passed this bill."}</>
-            : <><b>Gazetted, before Parliament.</b> Published in the Gazette and on the House’s record. Changes now go through the committee.</>}</div>
-        )}
-        {view.draft && (
-          <div className="draft-label"><b>Draft, not yet before Parliament.</b> A private member’s bill its sponsors are preparing. It has not been gazetted or laid before the House.{view.draft.member && <> <Link href={`/drafts/${view.slug}`}>Open the drafting workspace</Link></>}</div>
-        )}
+        <div className="bh-kicker">
+          <Link href="/">Bills</Link><span aria-hidden>/</span>{view.draft ? "Drafts" : view.committee || "Before Parliament"}
+          {!view.draft && <span className={`bh-status ${view.stageKey === "passed" || view.stageKey === "assent" ? "passed" : ""}`}>{view.stageKey === "passed" || view.stageKey === "assent"
+            ? view.assent ? <><b>Now law.</b> Assented to on {new Date(view.assent.at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}{view.assent.actNumber ? ` as ${view.assent.actNumber}` : ""}.</>
+              : <><b>Passed by Parliament.</b> {view.stageKey === "assent" ? "Gone for Presidential assent." : "The House has passed this bill."}</>
+            : <><b>Gazetted, before Parliament.</b> Changes now go through the committee.</>}</span>}
+          {view.draft && <span className="bh-status draft"><b>Draft, not yet before Parliament.</b> Not gazetted or laid before the House.{view.draft.member && <> <Link href={`/drafts/${view.slug}`}>Open the drafting workspace</Link></>}</span>}
+        </div>
         <div className="head-grid">
           <div>
             <h1>{view.title}</h1>
@@ -221,21 +229,22 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
                 <><span>Sponsor <b>{view.sponsor}</b></span><span>Gazetted <b>{fmtDate(view.gazettedAt)}</b>{view.notice && <> · {view.notice.documentUrl ? <a href={view.notice.documentUrl} target="_blank" rel="noreferrer">{view.notice.number}</a> : view.notice.number}</>}</span>
                 <span>First reading <b>{view.firstReadingAt ? fmtDate(view.firstReadingAt) : "Not yet set"}</b></span><span>Version <b>v{view.version}</b></span></>
               )}
+              <span className="bill-links"><Link href={`/bills/${view.slug}/for-me`}>What it means for me</Link> · <Link href={`/compare?bill=${view.slug}`}>Compare versions</Link>{!view.draft && <> · <Link href={`/compare?bill=${view.slug}&mode=law`}>Existing law</Link></>}</span>
             </div>
-            <div className="stage-mobile">Stage {view.stage + 1} of {view.stages.length} · <b>{view.stages[view.stage]}</b>{view.open ? ` · ${view.daysLeft} days left` : ""}</div>
-            <div className="stepper">{view.stages.map((s, i) => <div key={s} className={`step ${i < view.stage ? "done" : i === view.stage ? "now" : ""}`}>{s}</div>)}</div>
+            <div className="stage-mobile">Stage {view.stage + 1} of {view.stages.length} · <b>{view.stages[view.stage]}</b>{view.open ? ` · ${view.daysLeft} day${view.daysLeft === 1 ? "" : "s"} left` : ""}</div>
+            <div className="bh-rail"><StageRail stages={view.stages} current={view.stage} /></div>
           </div>
           <div className="card countdown">
             {view.open ? (
               <>
-                <div className="row"><span className="pill green">● {view.draft ? "Open for public consultation" : "Open for public input"}</span></div>
-                <div><span className="big">{view.daysLeft} days</span> <span className="muted">left to contribute</span></div>
-                <div className="progress"><i style={{ width: `${view.pct}%` }} /></div>
+                <span className="kicker" style={{ margin: 0 }}>{view.draft ? "Open for public consultation" : "Open for your say"}</span>
+                <div><span className="big">{view.daysLeft === 0 ? "Closes today" : `${view.daysLeft} day${view.daysLeft === 1 ? "" : "s"}`}</span>{view.daysLeft > 0 && <span className="muted"> left to contribute</span>}</div>
+                <Meter pct={100 - view.pct} tone="green" label="Time left to contribute" />
               </>
             ) : (
               <>
-                <div className="row"><span className="pill blue">{view.stages[view.stage]}</span></div>
-                <div className="muted" style={{ fontSize: 13 }}>Public input has closed. You can still read the bill and see the decision log.</div>
+                <span className="kicker" style={{ margin: 0, color: "var(--muted)" }}>{view.stages[view.stage]}</span>
+                <div className="muted" style={{ fontSize: 12.5 }}>Public input has closed. You can still read the bill and see the decision log.</div>
               </>
             )}
             <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
@@ -258,6 +267,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
       </div>
 
       <HeadHeight />
+      <AskGhazette slug={view.slug} version={String(view.version)} title={view.title} clause={{ key: clause.key, num: clause.num, heading: clause.heading }} aiAvailable={view.aiAvailable} onCite={(k) => { setTab("text"); setAsGazetted(false); select(k, { scroll: true }); }} />
       <div className="reader">
         <aside className="toc" data-sheet="toc" aria-label="Clauses">
           <div className="toc-head"><b>Clauses</b><span className="faint" style={{ marginLeft: 8, fontSize: 12 }}>{view.clauses.length} in {parts.length} parts</span>
@@ -305,7 +315,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
               <div className="paper">
                 <div style={{ textAlign: "center", marginBottom: 10 }}>
                   <div className="faint" style={{ fontSize: 12, letterSpacing: ".12em", textTransform: "uppercase" }}>A Bill entitled</div>
-                  <div style={{ fontFamily: "var(--serif)", fontSize: 19, fontWeight: 600, marginTop: 2 }}>{view.title.replace(/, \d{4}$/, "")}</div>
+                  <div style={{ fontFamily: "var(--serif)", fontSize: 24, marginTop: 4 }}>{view.title.replace(/, \d{4}$/, "")}</div>
                   <div className="muted" style={{ fontFamily: "var(--serif)", fontStyle: "italic", marginTop: 6 }}>{view.summary}</div>
                 </div>
                 {parts.map((p) => (
@@ -321,7 +331,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
                           onClick={() => select(c.key, { openSheet: true })} onKeyDown={(e) => e.key === "Enter" && select(c.key, { openSheet: true })}>
                           <div className="badges">{n > 0 && <span className="pill gold">{n} proposal{n > 1 ? "s" : ""}</span>}</div>
                           <h3 className="c-head"><span className="n">{c.num}.</span>{c.heading}</h3>
-                          <div className="c-text">{subsections(asGazetted ? c.gazettedText : c.text).map((t, i) => <p key={i}>{t}</p>)}</div>
+                          <div className="c-text">{subsections(asGazetted ? c.gazettedText : c.text).filter((t, i) => !(i === 0 && new RegExp(`^\\s*${c.num}\\.?\\s*$`).test(t))).map((t, i) => <p key={i}><CiteText text={t} linkTo={view.constitutionLinks ? "/law/constitution" : null} acts={view.actLinks} /></p>)}</div>
                           {/* Summaries describe the working draft; next to amended gazetted text they would mislead. */}
                           {plain && c.plain && !(asGazetted && c.text !== c.gazettedText) && (
                             <div className="plain"><Icon name="spark" size={14} /><span>
@@ -342,7 +352,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
           {tab === "views" && <ViewsTab view={view} onOpenClause={(k) => { setTab("text"); select(k, { scroll: true, openSheet: true }); }} />}
           {tab === "log" && (
             <div className="paper">
-              <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>Decision log</h2>
+              <h2 style={{ fontSize: 20, margin: "0 0 2px" }}>Decision log</h2>
               <p className="muted" style={{ margin: "0 0 12px" }}>Every proposal and change request receives a recorded decision with a reason. This log is public and permanent.</p>
               {view.decisions.length ? (
                 <table className="t"><thead><tr><th>Clause</th><th>Item</th><th>Decision</th><th>Reason</th><th>Version</th></tr></thead>
@@ -363,12 +373,12 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
             <div className="paper">
               {view.steps.length > 0 && (
                 <>
-                  <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 8px" }}>Steps in the House</h2>
+                  <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>Steps in the House</h2>
                   <table className="t" style={{ marginBottom: 22 }}><thead><tr><th>Date</th><th>Step</th><th>Record</th></tr></thead>
                     <tbody>{view.steps.map((s, i) => <tr key={i}><td>{fmtDate(s.occurredAt)}</td><td><b>{s.stage}</b></td><td className="muted">{s.reference ?? "—"}</td></tr>)}</tbody></table>
                 </>
               )}
-              <h2 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 19, margin: "0 0 2px" }}>Version history</h2>
+              <h2 style={{ fontSize: 20, margin: "0 0 2px" }}>Version history</h2>
               <p className="muted" style={{ margin: "0 0 12px" }}>Version 1.0 is the text as gazetted and never changes. Each adopted amendment creates a new numbered version of the working draft. Every version is hash-chained to the one before it, so the record cannot be quietly altered.</p>
               {view.versions.map((v) => {
                 const c = view.clauses.find((x) => x.key === v.clauseKey);
@@ -402,7 +412,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
             <VotePanel key={`${clause.key}-${regionsOpen}`} initialRegions={regionsOpen} view={view} clauseKey={clause.key} signedIn={signedIn} verified={verified} isOfficial={isOfficial} onNeedAccess={() => needAccess(clause.key)} />
             {view.themes[clause.key]?.themes.length ? <ClauseThemes t={view.themes[clause.key]} /> : (
               <div className="ai-box"><span className="ai-mark"><Icon name="spark" size={13} /> Summary of public input</span>
-                <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporters so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
+                <p>{publicProps.length && lead && top ? <>{fmtNum(total)} supporter{total === 1 ? "" : "s"} so far. Most support <b>{VERB[lead[0]]}</b> this clause. The leading concern: “{top.reason.split(".")[0]}.”</> : "No proposals yet on this clause. Be the first to share a view."}</p></div>
             )}
             <div className="row"><b style={{ fontSize: 14 }}>{propCount} proposal{propCount === 1 ? "" : "s"}</b><span className="spacer" />
               <div className="sort"><button className={sort === "support" ? "on" : ""} onClick={() => setSort("support")}>Most supported</button><button className={sort === "new" ? "on" : ""} onClick={() => setSort("new")}>Newest</button></div></div>
@@ -446,7 +456,7 @@ export function BillReader({ view, signedIn, verified, isOfficial, initialClause
         <button className="btn primary" disabled={!view.open || isOfficial} onClick={onPropose}><Icon name="plus" size={16} /> Propose</button>
       </nav>
 
-      {menu && (() => { const c = view.clauses.find((x) => x.key === menu.key)!; return <ClauseMenu x={menu.x} y={menu.y} title={`Clause ${c.num} · ${c.heading}`} sections={menuSections(menu.key)} onClose={closeMenu} />; })()}
+      {menu && (() => { const c = view.clauses.find((x) => x.key === menu.key)!; return <ClauseMenu x={menu.x} y={menu.y} title={`Clause ${c.num} · ${c.heading}`} clause={menuClause(menu.key)} votes={menuVotes(menu.key)} voteNote={menuVoteNote()} sections={menuSections(menu.key)} onClose={closeMenu} />; })()}
       {proposing && (
         <ProposeModal view={view} canSupport={verified} clauseKey={clause.key} onClose={() => setProposing(false)}
           onDone={(supportedExisting, held) => {

@@ -113,10 +113,10 @@ function ReportDocument({ r }: { r: BillReport }) {
   const quiet = r.clauses.filter((c) => c.proposals === 0 && !c.amendments.length && !voted(c) && !themed(c));
   const detailed = r.clauses.filter((c) => c.proposals > 0 || c.amendments.length || voted(c) || themed(c));
   return (
-    <Document title={pdfText(`${b.title}: report for Members of Parliament`)} author="Gazette" subject="Public participation report" creator="Gazette" producer="Gazette">
+    <Document title={pdfText(`${b.title}: report for Members of Parliament`)} author="Ghazette" subject="Public participation report" creator="Ghazette" producer="Ghazette">
       <Page size="A4" style={s.page} wrap>
         <View style={s.header} fixed>
-          <T style={{ fontSize: 7.5 }}>Gazette · Bill report for Members of Parliament</T>
+          <T style={{ fontSize: 7.5 }}>Ghazette · Bill report for Members of Parliament</T>
           <T style={{ fontSize: 7.5 }}>{b.title}</T>
         </View>
 
@@ -331,10 +331,10 @@ function ReportDocument({ r }: { r: BillReport }) {
 
         <View wrap={false}>
           <T style={s.h2}>About this report</T>
-          <T style={{ marginBottom: 4 }}>Gazette is a public participation platform. Anyone with an account can propose a change, but votes, endorsements and participant counts include only people who verified with a Ghana Card, and each card can verify one account. People choose whether to take part, so these figures show the views of those who did, not of the population: read them as evidence of concerns and arguments, not as a poll.</T>
+          <T style={{ marginBottom: 4 }}>Ghazette is a public participation platform. Anyone with an account can propose a change, but votes, endorsements and participant counts include only people who verified with a Ghana Card, and each card can verify one account. People choose whether to take part, so these figures show the views of those who did, not of the population: read them as evidence of concerns and arguments, not as a poll.</T>
           <T style={{ marginBottom: 4 }}>{`Plain-language summaries are unofficial. They are drafted with AI and checked by the bill's sponsor or the Clerk's Office before they are published. Themes are grouped by AI and checked by a moderator, a drafter, a sponsor or the Clerk's Office; quotes are from published proposals and replies, without names, and reasons given with votes are never quoted. Only the text of the bill has force of law.`}</T>
           <T style={{ marginBottom: 4 }}>{`Moderation on this bill: ${r.moderation.removed} proposal${r.moderation.removed === 1 ? "" : "s"} removed for breaking the community rules, ${r.moderation.held} waiting for review, ${r.moderation.restored} restored on appeal. Removed and waiting proposals are not counted here.`}</T>
-          <T style={s.muted}>{`Privacy: this report names no participant and shows regional counts only for groups of ${r.minGroup} or more people. The full public record, including every proposal and decision, is on the bill's page on Gazette.`}</T>
+          <T style={s.muted}>{`Privacy: this report names no participant and shows regional counts only for groups of ${r.minGroup} or more people. The full public record, including every proposal and decision, is on the bill's page on Ghazette.`}</T>
         </View>
         </View>
         <View style={s.footer} fixed>

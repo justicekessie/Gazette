@@ -1,6 +1,6 @@
-# Gazette web app
+# Ghazette web app
 
-The working application behind the [Gazette PRD](../docs/PRD.md). Citizens register with an email and password, read gazetted bills clause by clause and propose or support changes. Appointed drafters turn proposals into change requests, checked for contradictions. The Merge Panel decides each change with a public reason, and every merge creates a new hash-chained version of the bill. Leadership gets a dashboard and appoints drafters.
+The working application behind the [Ghazette PRD](../docs/PRD.md). Citizens register with an email and password, read gazetted bills clause by clause and propose or support changes. Appointed drafters turn proposals into change requests, checked for contradictions. The Merge Panel decides each change with a public reason, and every merge creates a new hash-chained version of the bill. Leadership gets a dashboard and appoints drafters.
 
 The interactive design reference is [`../prototype/index.html`](../prototype/index.html). The app uses the same design system, including the Compact / Comfortable density switch and the phone layouts.
 
@@ -171,7 +171,7 @@ Emails are written to an outbox inside the transaction that caused them (`EmailO
 |---|---|
 | `EMAIL_PROVIDER` | `resend` (or `brevo`) |
 | `RESEND_API_KEY` | API key (or `BREVO_API_KEY` for Brevo) |
-| `EMAIL_FROM` | e.g. `Gazette <alerts@your-domain>`, on the verified domain |
+| `EMAIL_FROM` | e.g. `Ghazette <alerts@your-domain>`, on the verified domain |
 | `EMAIL_REPLY_TO` | Optional |
 | `PUBLIC_SITE_URL` | Optional; base URL for links (defaults to the Vercel production domain) |
 
@@ -215,6 +215,16 @@ curl -d "sessionId=s1&phoneNumber=%2B233244000000&text=1" localhost:3000/api/cha
 ```
 
 Adding another provider (Hubtel, Arkesel, mNotify) means one more class implementing `PhoneGateway` and a line in `phoneGateway()`.
+
+## Design
+
+Two registers share one set of tokens (`src/app/globals.css`, the "Ghazette redesign" section): public pages read like a quality newspaper on paper-coloured ground; the officials' desks are dense, quiet tools under a dark desk bar that switches between the desks a person can use. Type: the blackletter wordmark, Newsreader for the text of the law, Inter for the interface.
+
+- **Clause fingerprint** (`src/components/viz.tsx`, data in `src/lib/fingerprint.ts`): one bar per clause. Height is how many verified people took part (votes and proposals); colour is where the clause stands: settled, debated (open proposals or a change request), amended since the Gazette, or possible conflict (two change requests on the clause, or an AI check flagged a conflict).
+- **Stage rail, meters, region tiles** (16 regions on a rough geographic grid, shaded by rank).
+- **Desks** (`src/components/Desk.tsx`) open on a headline sentence and key figures, then *Needs you now*, worked out on the server from the record: for example a first reading that passed without being recorded, a Speaker's approval waiting for its Gazette notice, a returned gazettement request, or competing change requests on one clause.
+
+Public pages: the front page (`/`), **What it means for me** (`/bills/[slug]/for-me`: choose who you are, kept on your device, and get cited plain-language points with each clause's status) and **Compare** (`/compare`: version with version, including what the open change requests would do; bill with existing law from the reference library, with differing time limits highlighted; bill with another bill).
 
 ## Moderation
 

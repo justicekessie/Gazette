@@ -5,13 +5,14 @@ import "@fontsource-variable/newsreader";
 import "@fontsource-variable/newsreader/wght-italic.css";
 import "./globals.css";
 import { currentUser, demoMode } from "@/lib/auth";
+import { maintenance } from "@/lib/services/settings";
 import { TopBar } from "@/components/TopBar";
 import { Toaster } from "@/components/Toaster";
 import { densityScript } from "@/components/Density";
 
 export const metadata: Metadata = {
   icons: { icon: "/gazette.png", apple: "/gazette.png" },
-  title: { default: "Gazette — read the bills, shape the law", template: "%s · Gazette" },
+  title: { default: "Ghazette — read the bills, shape the law", template: "%s · Ghazette" },
   description: "Read bills published in the Gazette, propose changes clause by clause, and see what Parliament did with your input.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
@@ -19,6 +20,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   const demo = demoMode();
+  const maint = await maintenance();
   return (
     <html lang="en">
       <head>
@@ -27,12 +29,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body className={demo ? "demo" : undefined}>
+      <body className={demo ? "demo" : undefined} suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: densityScript }} />
         <Toaster>
+          {maint.on && <div className="maint-banner" role="status">{maint.message}</div>}
           <TopBar user={user} demo={demo} />
           <main id="app">{children}</main>
-          <div className="footer-note"><Link href="/transparency">Moderation transparency report</Link> · <Link href="/record">Official record</Link> · <Link href="/privacy">Privacy notice</Link>{demo && " · Demo · sample data · not an official service"}</div>
+          <div className="footer-note"><Link href="/transparency">Moderation transparency report</Link> · <Link href="/record">Official record</Link> · <Link href="/rulings">Rulings</Link> · <Link href="/rules">Moderation rules</Link> · <Link href="/sittings">Order Paper</Link> · <Link href="/law">Law library</Link> · <Link href="/privacy">Privacy notice</Link>{demo && " · Demo · sample data · not an official service"}</div>
         </Toaster>
       </body>
     </html>

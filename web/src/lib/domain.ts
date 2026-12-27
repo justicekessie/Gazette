@@ -72,7 +72,7 @@ export const GAZETTE_NOTICE_DAYS = 14;
 /** Verified capacities a person can hold, separate from their global office. */
 export const AFFILIATION_KINDS = ["mp", "cso", "expert", "office"] as const;
 export type AffiliationKind = (typeof AFFILIATION_KINDS)[number];
-export const OFFICES = ["speaker", "majority_leader", "minority_leader", "committee_chair", "clerk"] as const;
+export const OFFICES = ["speaker", "first_deputy_speaker", "second_deputy_speaker", "majority_leader", "minority_leader", "committee_chair", "clerk"] as const;
 export type Office = (typeof OFFICES)[number];
 export const CAUCUSES = ["majority", "minority", "independent"] as const;
 
