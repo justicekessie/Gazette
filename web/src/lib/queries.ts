@@ -142,6 +142,8 @@ export async function billView(slug: string, user: User | null) {
     themes: Object.fromEntries(themes.byClause),
     translations: bill.track==="gazetted" ? (await records()).translations.filter(t=>t.slug===slug && t.version===bill.currentVersion && bill.clauses.some(c=>c.key===t.key&&c.text===t.original)) : [],
     aiAvailable: !!user && !!process.env.OPENAI_API_KEY && bill.track==="gazetted",
+    // When false the reader falls back to their own device's voice (see Guide.tsx).
+    speechAvailable: (await import("./ai/speech")).speechConfigured(),
     // Citations of the Constitution link to the law library once its text is published.
     constitutionLinks: !!(await db.lawVersion.findFirst({ where: { status: "published", work: { slug: "constitution" } }, select: { id: true } })),
     actLinks: await (await import("./services/law")).publishedActs(),

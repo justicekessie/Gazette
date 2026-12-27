@@ -8,7 +8,7 @@ import { reset } from "./fixtures";
  * deployment ran for weeks with themes grouped by keyword and every summary written by hand.
  */
 
-const KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "AI_ENABLED", "SENTRY_DSN", "NEXT_PUBLIC_SENTRY_DSN"] as const;
+const KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "AI_ENABLED", "ELEVENLABS_API_KEY", "SENTRY_DSN", "NEXT_PUBLIC_SENTRY_DSN"] as const;
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(async () => {
@@ -24,7 +24,7 @@ const find = (services: Awaited<ReturnType<typeof adminDetails>>["services"], na
 describe("administration readiness strip", () => {
   it("names every place the platform asks an AI for help", async () => {
     const { services } = await adminDetails();
-    for (const name of ["Drafting checks", "Proposal screening", "Plain summaries", "Input themes", "Bill import", "Ask Ghazette", "Bill guide"]) {
+    for (const name of ["Drafting checks", "Proposal screening", "Plain summaries", "Input themes", "Bill import", "Ask Ghazette", "Bill guide", "Reading aloud"]) {
       expect(find(services, name), `${name} is missing from the readiness strip`).toBeTruthy();
     }
   });
@@ -49,15 +49,21 @@ describe("administration readiness strip", () => {
     expect(find(services, "Input themes").state).toBe("fallback");
   });
 
-  it("reports every AI feature as on, naming its model, once both keys are set", async () => {
+  it("reports every AI feature as on, naming its model, once every key is set", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-ant-test";
     process.env.OPENAI_API_KEY = "sk-test";
+    process.env.ELEVENLABS_API_KEY = "el-test";
     const { services } = await adminDetails();
-    for (const name of ["Drafting checks", "Proposal screening", "Plain summaries", "Input themes", "Bill import", "Ask Ghazette", "Bill guide"]) {
+    for (const name of ["Drafting checks", "Proposal screening", "Plain summaries", "Input themes", "Bill import", "Ask Ghazette", "Bill guide", "Reading aloud"]) {
       expect(find(services, name).state, name).toBe("on");
       expect(find(services, name).env, name).toBeUndefined();
-      expect(find(services, name).note, name).toMatch(/^(Claude|OpenAI) · \S+/);
+      expect(find(services, name).note, name).toMatch(/^(Claude|OpenAI|ElevenLabs) · \S+/);
     }
+  });
+
+  it("falls back to the reader's own voice when no ElevenLabs key is set", async () => {
+    const { services } = await adminDetails();
+    expect(find(services, "Reading aloud")).toMatchObject({ state: "fallback", note: "The reader's own device voice", env: "ELEVENLABS_API_KEY" });
   });
 
   it("keeps the services that are not AI, and leaves the database on", async () => {
@@ -66,6 +72,6 @@ describe("administration readiness strip", () => {
     for (const name of ["Email", "SMS and USSD", "WhatsApp", "Error monitoring"]) expect(find(services, name)).toBeTruthy();
     expect(find(services, "Error monitoring")).toMatchObject({ state: "off" });
     // Only AI rows carry an env hint; the rest are configured elsewhere and already said "Not configured".
-    expect(services.filter((s) => s.env).every((s) => /AI|summaries|themes|import|Ask|guide|checks|screening/i.test(s.name))).toBe(true);
+    expect(services.filter((s) => s.env).every((s) => /AI|summaries|themes|import|Ask|guide|checks|screening|aloud/i.test(s.name))).toBe(true);
   });
 });

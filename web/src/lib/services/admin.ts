@@ -45,6 +45,7 @@ export async function adminDetails() {
   const { phoneChannelsEnabled } = await import("../channels/gateway");
   const { openaiConfigured, OPENAI_MODEL } = await import("../ai/openai");
   const { aiConfigured, AI_MODEL } = await import("../ai/claude");
+  const { speechConfigured, SPEECH_MODEL } = await import("../ai/speech");
   const roles = ["citizen", "clerk", "speaker", "leader", "moderator", "admin"] as const;
   const [byRole, mfaByRole, mps, mpsMfa, email, sms, chain, recent, escalated, since] = await Promise.all([
     db.user.groupBy({ by: ["role"], where: { deletedAt: null }, _count: { _all: true } }),
@@ -93,6 +94,7 @@ export async function adminDetails() {
       byOpenai("Bill import", "Clauses split by rules"),
       byOpenai("Ask Ghazette", "Clause word-matching"),
       byOpenai("Bill guide", "Clause matching · rewriting off"),
+      ai("Reading aloud", speechConfigured(), "ELEVENLABS_API_KEY", SPEECH_MODEL, "ElevenLabs", "The reader's own device voice"),
     ] satisfies Service[],
     chain,
     recent: recent.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),

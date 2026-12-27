@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { consult } from "@/app/guide-actions";
 import { audiences, rankClauses } from "@/lib/guide";
 import type { BillView } from "@/lib/queries";
@@ -30,25 +30,20 @@ export function Guide({
   const translations = view.translations.filter((t) => t.language === lang);
   const changed = view.clauses.filter((c) => c.text !== c.gazettedText);
   const current = changed.find((c) => c.key === compare) ?? changed[0];
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
-  function listen() {
+  const player = useRef<HTMLAudioElement | null>(null);
+  const stopped = useRef(false);
+  useEffect(() => () => { stopped.current = true; window.speechSynthesis?.cancel(); player.current?.pause(); }, []);
+
+  /** The reader's own device voice. Used when no voice is set up on the server, and if one fails. */
+  function listenOnDevice(from = 0) {
     const engine = window.speechSynthesis;
-    if (!engine) return setError(true);
-    if (speaking) {
-      engine.cancel();
-      setSpeaking(false);
-      return;
-    }
-    setError(false);
-    const queue = view.clauses.flatMap(
+    if (!engine) { setSpeaking(false); return setError(true); }
+    const queue = view.clauses.slice(from).flatMap(
       (c) => (c.num + ". " + c.heading + ". " + c.text).match(/[\s\S]{1,190}(?:\s|$)|[\s\S]{1,190}/g) ?? [],
     );
     function next() {
       const chunk = queue.shift();
-      if (!chunk) {
-        setSpeaking(false);
-        return;
-      }
+      if (!chunk || stopped.current) return setSpeaking(false);
       const speech = new SpeechSynthesisUtterance(chunk);
       speech.lang = "en-GH";
       speech.onend = next;
@@ -58,8 +53,61 @@ export function Guide({
       };
       engine.speak(speech);
     }
-    setSpeaking(true);
     next();
+  }
+
+  /**
+   * The voice set up on the server reads one clause at a time: playback starts quickly, each file is
+   * small enough for mobile data, and the next clause is fetched while the current one plays. If any
+   * clause fails to load the rest is read by the device voice, so the button never simply stops.
+   */
+  async function listenAloud() {
+    const url = (i: number) => `/bills/${encodeURIComponent(view.slug)}/speech?clause=${encodeURIComponent(view.clauses[i].key)}&v=${encodeURIComponent(view.version)}`;
+    const load = async (i: number) => {
+      if (i >= view.clauses.length) return null;
+      const res = await fetch(url(i));
+      if (!res.ok) throw new Error(`clause ${view.clauses[i].key}: ${res.status}`);
+      return URL.createObjectURL(await res.blob());
+    };
+    let href: string | null;
+    try { href = await load(0); } catch { return listenOnDevice(0); }
+    for (let i = 0; href && !stopped.current; i++) {
+      // Fetch the next clause while this one plays, so there is no gap between them.
+      const ahead = load(i + 1).catch(() => null);
+      try {
+        await new Promise<void>((done, fail) => {
+          const audio = new Audio(href!);
+          player.current = audio;
+          audio.onended = () => done();
+          audio.onerror = () => fail(new Error("playback failed"));
+          audio.play().catch(fail);
+        });
+      } catch {
+        URL.revokeObjectURL(href);
+        if (!stopped.current) listenOnDevice(i);
+        return;
+      }
+      URL.revokeObjectURL(href);
+      href = await ahead;
+    }
+    setSpeaking(false);
+  }
+
+  function listen() {
+    if (speaking) {
+      stopped.current = true;
+      window.speechSynthesis?.cancel();
+      player.current?.pause();
+      player.current = null;
+      setSpeaking(false);
+      return;
+    }
+    if (!view.clauses.length) return;
+    setError(false);
+    stopped.current = false;
+    setSpeaking(true);
+    if (view.speechAvailable) void listenAloud();
+    else listenOnDevice(0);
   }
   async function ask() {
     setBusy(true);
@@ -89,7 +137,8 @@ export function Guide({
     <div className="guide">
       <div className="guide-row">
         <strong>Bill guide</strong>
-        <button className="btn" onClick={listen}>
+        <button className="btn" onClick={listen} disabled={!view.clauses.length}
+          title={view.speechAvailable ? "Reads the whole bill aloud, a clause at a time" : "Reads the whole bill aloud using your device's own voice"}>
           {speaking ? "Stop audio" : "Listen in English"}
         </button>
         {view.track === "gazetted" && (
