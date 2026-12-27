@@ -1,6 +1,13 @@
 import { db } from "../db";
 import { DomainError } from "../errors";
 
+/**
+ * One line of the readiness strip on the administration page.
+ * "on": configured. "fallback": its key is missing, but the feature carries on by the method in `note`.
+ * "off": its key is missing and the feature does nothing. `env` names the variable that turns it on.
+ */
+export interface Service { name: string; state: "on" | "fallback" | "off"; note: string; env?: string }
+
 // Resolve the session from the cookie in the server page. Never accept a role from the browser.
 export async function adminOverview(userId: string, sessionId: string) {
   const session = await db.session.findFirst({
@@ -36,8 +43,8 @@ export async function adminDetails() {
   const { verifyAuditChain } = await import("./audit");
   const { emailEnabled } = await import("../email/sender");
   const { phoneChannelsEnabled } = await import("../channels/gateway");
-  const { openaiConfigured } = await import("../ai/openai");
-  const { aiConfigured } = await import("../ai/claude");
+  const { openaiConfigured, OPENAI_MODEL } = await import("../ai/openai");
+  const { aiConfigured, AI_MODEL } = await import("../ai/claude");
   const roles = ["citizen", "clerk", "speaker", "leader", "moderator", "admin"] as const;
   const [byRole, mfaByRole, mps, mpsMfa, email, sms, chain, recent, escalated, since] = await Promise.all([
     db.user.groupBy({ by: ["role"], where: { deletedAt: null }, _count: { _all: true } }),
@@ -57,18 +64,36 @@ export async function adminDetails() {
     db.proposal.count({ where: { moderatedAt: { gte: since }, moderation: "removed" } }),
   ]);
   const n = (rows: { role?: string; status?: string; _count: { _all: number } }[], k: string) => rows.find((r) => (r.role ?? r.status) === k)?._count._all ?? 0;
+
+  /**
+   * Every place the platform asks an AI for help, and what happens when its key is missing. Most
+   * features carry on by another method ("fallback"); a few simply stop ("off"). Each row names the
+   * environment variable that turns it on, so the page can say which key is missing and what it costs.
+   */
+  const claude = aiConfigured();
+  const openai = openaiConfigured();
+  const ai = (name: string, on: boolean, env: string, model: string, provider: string, without: string, stops = false): Service =>
+    on ? { name, state: "on", note: `${provider} · ${model}` } : { name, state: stops ? "off" : "fallback", note: without, env };
+  const byClaude = (name: string, without: string) => ai(name, claude, "ANTHROPIC_API_KEY", AI_MODEL, "Claude", without);
+  const byOpenai = (name: string, without: string, stops = false) => ai(name, openai, "OPENAI_API_KEY", OPENAI_MODEL, "OpenAI", without, stops);
+
   return {
     roles: roles.map((r) => ({ role: r, people: n(byRole, r), mfa: n(mfaByRole, r) })),
     mps: { people: mps, mfa: mpsMfa },
     services: [
-      { name: "Database", ok: true, note: "Connected" },
-      { name: "Email", ok: emailEnabled(), note: emailEnabled() ? `${n(email, "queued")} queued · ${n(email, "failed")} failed` : "Not configured" },
-      { name: "SMS and USSD", ok: phoneChannelsEnabled(), note: phoneChannelsEnabled() ? `${n(sms, "queued")} queued · ${n(sms, "failed")} failed` : "Not configured" },
-      { name: "WhatsApp", ok: !!process.env.WHATSAPP_TOKEN, note: process.env.WHATSAPP_TOKEN ? "Configured" : "Not configured" },
-      { name: "AI review", ok: aiConfigured(), note: aiConfigured() ? "Claude" : "Rule-based checks only" },
-      { name: "Plain summaries", ok: openaiConfigured(), note: openaiConfigured() ? "Configured" : "Not configured" },
-      { name: "Error monitoring", ok: !!process.env.SENTRY_DSN, note: process.env.SENTRY_DSN ? "Sentry" : "Not configured" },
-    ],
+      { name: "Database", state: "on", note: "Connected" },
+      { name: "Email", state: emailEnabled() ? "on" : "off", note: emailEnabled() ? `${n(email, "queued")} queued · ${n(email, "failed")} failed` : "Not configured" },
+      { name: "SMS and USSD", state: phoneChannelsEnabled() ? "on" : "off", note: phoneChannelsEnabled() ? `${n(sms, "queued")} queued · ${n(sms, "failed")} failed` : "Not configured" },
+      { name: "WhatsApp", state: process.env.WHATSAPP_TOKEN ? "on" : "off", note: process.env.WHATSAPP_TOKEN ? "Configured" : "Not configured" },
+      { name: "Error monitoring", state: process.env.SENTRY_DSN ? "on" : "off", note: process.env.SENTRY_DSN ? "Sentry" : "Not configured" },
+      byClaude("Drafting checks", "Rule-based checks only"),
+      byClaude("Proposal screening", "Keyword rules only"),
+      byOpenai("Plain summaries", "Written by hand only", true),
+      byOpenai("Input themes", "Grouped by keyword"),
+      byOpenai("Bill import", "Clauses split by rules"),
+      byOpenai("Ask Ghazette", "Clause word-matching"),
+      byOpenai("Bill guide", "Clause matching · rewriting off"),
+    ] satisfies Service[],
     chain,
     recent: recent.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
     escalated: escalated.map((p) => ({ id: p.id, reason: p.reason, note: p.escalationNote, at: p.escalatedAt!.toISOString(), bill: p.bill.title })),
