@@ -4,19 +4,33 @@ import { DomainError } from "../errors";
 import { audit } from "./audit";
 import { enqueueSms, siteLink } from "./phone";
 import { queueNoticeEmails } from "./email";
+import { drainPush, queuePush } from "./push";
 
 export interface NoticeInput { type: string; title: string; body: string; link: string }
 
 /**
  * Create one in-app notification per distinct user, and queue an email for those who asked for this
- * kind of notification by email at once (see ./email; digests are built later from these rows).
+ * kind of notification by email at once (see ./email; digests are built later from these rows), and
+ * a push notice for the browsers they allowed them on (see ./push).
  */
 export async function notify(tx: Tx, userIds: Iterable<string>, n: NoticeInput) {
   const ids = [...new Set(userIds)].filter(Boolean);
   if (!ids.length) return 0;
   await tx.notification.createMany({ data: ids.map((userId) => ({ userId, ...n })) });
   await queueNoticeEmails(tx, ids, n);
+  const pushes = await queuePush(tx, ids, n);
+  // A push is worth having only if it is prompt, so it is sent once this response is on its way
+  // rather than waiting for the nightly run, which stays as the retry. Outside a request (the cron
+  // itself, a script, a test) there is nothing to run after, and the nightly run sends it.
+  if (pushes) afterResponse(() => drainPush());
   return ids.length;
+}
+
+/** Runs work once the response has been sent, where the runtime offers it; otherwise does nothing. */
+function afterResponse(work: () => Promise<unknown>) {
+  void import("next/server")
+    .then(({ after }) => after(() => work().catch((e) => console.error("[push] drain after response failed", e))))
+    .catch(() => { /* no request to run after: the cron will send it */ });
 }
 
 /**
